@@ -184,7 +184,8 @@ export function initDocumentApproval() {
     var enabled = isReportKindEnabled(kind);
     state.testingSection = kind;
     state.v37ReportTab = 'detail';
-    var readOnly = state.role !== 'tester' || !enabled || mode === 'view' || getReleaseGate().testPass;
+    var readOnly =
+      state.role !== 'tester' || !enabled || mode === 'view' || getReleaseGate().testPass;
     var detail =
       '<div class="v54-report-drawer"><div class="v54-drawer-meta">' +
       '<label>报告名称<input class="input" data-v54-field="name" value="' +
@@ -208,8 +209,7 @@ export function initDocumentApproval() {
     if (readOnly) {
       detail = detail
         .replace(/contenteditable="true"/g, 'contenteditable="false"')
-        .replace(/<button(?=[^>]*data-v491)/g, '<button disabled')
-        .replace(/<textarea(?=[^>]*data-v491-comment)/g, '<textarea disabled');
+        .replace(/<button(?=[^>]*data-v491)/g, '<button disabled');
     }
     var foot = '<button class="btn" data-v54-report="close">关闭</button>';
     if (!readOnly)

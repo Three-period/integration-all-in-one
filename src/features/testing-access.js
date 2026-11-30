@@ -21,6 +21,8 @@ const viewerControls = [
   '[data-v54-report-query]',
   '[data-v37-report-tab]',
   '[data-feedback="view-defect"]',
+  '[data-doc-action="open-comments"]',
+  '[data-doc-action="close-comments"]',
   '[data-action="close-drawer"]',
   '[data-action="close-modal"]',
   'a[href]',

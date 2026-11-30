@@ -331,75 +331,22 @@ function statusTag(stage) {
 }
 
 function pendingRow(req) {
-  const actions = req.stage !== 'testing' && canDecide(req, state.role)
-    ? '<button class="btn" data-approval-action="decide" data-decision="reject" data-id="' +
-      esc(req.id) +
-      '">退回</button><button class="btn primary" data-approval-action="decide" data-decision="approve" data-id="' +
-      esc(req.id) +
-      '">通过</button>'
-    : '<span class="mini-note">等待 ' + esc(approverNames(req.approvers)) + ' 审核</span>';
   return (
-    '<li class="approval-row"><div><strong>' +
+    '<li class="approval-row"><strong>' +
     esc(req.deliverable.title) +
-    '</strong><small>' +
-    esc(req.submitter) +
-    ' 提交 · ' +
-    esc(req.submittedAt) +
-    '</small></div><div class="approval-row-actions">' +
-    actions +
-    '</div></li>'
-  );
-}
-
-function lastDecisionNote(stage) {
-  const decided = requestsOf(state.projectId, stage).filter(
-    (r) => r.status !== APPROVAL_STATUS.PENDING,
-  );
-  const last = decided[decided.length - 1];
-  if (!last) return '';
-  if (last.status === '已失效')
-    return '<p class="approval-last">原版本审核已失效 · ' + esc(last.invalidReason) + '</p>';
-  const d = last.decisions[last.decisions.length - 1];
-  return (
-    '<p class="approval-last ' +
-    (last.status === APPROVAL_STATUS.REJECTED ? 'is-rejected' : '') +
-    '">最近' +
-    (last.status === APPROVAL_STATUS.REJECTED ? '退回' : '通过') +
-    '：' +
-    esc(last.deliverable.title) +
-    ' · ' +
-    esc(APPROVER_ROLES[d.role]) +
-    ' ' +
-    esc(d.user) +
-    ' · ' +
-    esc(d.at) +
-    (d.comment ? '<br>意见：' + esc(d.comment) : '') +
-    '</p>'
+    '</strong><div class="approval-row-actions"><button class="btn" data-approval-action="decide" data-decision="reject" data-id="' +
+    esc(req.id) +
+    '">退回</button><button class="btn primary" data-approval-action="decide" data-decision="approve" data-id="' +
+    esc(req.id) +
+    '">通过</button></div></li>'
   );
 }
 
 function stageChecklist(stage) {
   if (stage === 'design') {
-    const f = getFlow();
-    const locked = isStageDone('design');
     App.designInit();
     return (
-      '<div class="approval-checks"><label class="approval-inline-field">设计类别<select id="v47DesignType" class="input" ' +
-      (locked ? 'disabled' : '') +
-      '>' +
-      ['I', 'II', 'III', 'IV']
-        .map(
-          (v) =>
-            '<option value="' +
-            v +
-            '"' +
-            (f.designType === v ? ' selected' : '') +
-            '>' +
-            v +
-            ' 类</option>',
-        )
-        .join('') +
-      '</select></label>' +
+      '<div class="approval-checks"><span>设计类别 · Ⅱ 类</span>' +
       projectDesignDocTypes()
         .map((t) => {
           const good = !missingDesignReviews([t], state.designRecords).length;
@@ -411,7 +358,7 @@ function stageChecklist(stage) {
             (good ? 'is-ok' : 'is-pending') +
             '">' +
             esc(t) +
-            (good ? ' · 已通过' : reviewing ? ' · 审核中' : ' · 待提交') +
+            (good ? ' · 通过' : reviewing ? ' · 审核中' : ' · 待提交') +
             '</span>'
           );
         })
@@ -452,28 +399,24 @@ function submitButton(stage) {
     (blocker ? ' disabled title="' + esc(blocker) + '"' : '') +
     '>提交' +
     APPROVAL_TITLES[stage] +
-    '</button>' +
-    (blocker ? '<span class="mini-note">' + esc(blocker) + '</span>' : '')
+    '</button>'
   );
 }
 
-/** 阶段审核栏：审核角色、审核状态、待审核记录与提交 / 审核操作。 */
+/** 阶段审核卡片：简要状态、交付物标签和阶段操作。 */
 export function renderApprovalBar(stage) {
   if (!APPROVAL_TITLES[stage]) return '';
-  const pending = pendingOf(state.projectId, stage);
+  const pending =
+    stage === 'design' || stage === 'testing'
+      ? []
+      : pendingOf(state.projectId, stage).filter((req) => canDecide(req, state.role));
   return (
     '<section class="approval-bar" data-approval-stage="' +
     stage +
     '"><div class="approval-bar-head"><div><h3>' +
     APPROVAL_TITLES[stage] +
-    ' ' +
-    statusTag(stage) +
+    (stage === 'design' ? '' : ' ' + statusTag(stage)) +
     '</h3>' +
-    (stage === 'planning'
-      ? '<p>审核角色：' +
-        esc(approverNames(stageApprovers(project(), stage))) +
-        '（任意一位审核即可，可在「基本信息」中调整）</p>'
-      : '') +
     '</div><div class="approval-bar-actions">' +
     submitButton(stage) +
     '</div></div>' +
@@ -481,7 +424,6 @@ export function renderApprovalBar(stage) {
     (pending.length
       ? '<ul class="approval-list">' + pending.map(pendingRow).join('') + '</ul>'
       : '') +
-    lastDecisionNote(stage) +
     '</section>'
   );
 }

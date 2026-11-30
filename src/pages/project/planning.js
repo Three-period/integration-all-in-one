@@ -11,9 +11,9 @@ import { setView } from '../../core/navigation.js';
 import { FINAL_DESIGN_STATUSES, currentDesignRecord } from '../../domain/design.js';
 import { flowNodeState, stageState } from '../../domain/stages.js';
 import { isTestKindEnabled } from '../../domain/testing.js';
-import { approvalRequests, getDevReview, getFlow } from '../../store/lifecycle.js';
+import { approvalRequests, getDevReview } from '../../store/lifecycle.js';
 import { renderFlowDiagram } from './flow-diagram.js';
-import { isStageDone } from '../../features/lifecycle-flow.js';
+import { DEMO_DESIGN_TYPE, isStageDone } from '../../features/lifecycle-flow.js';
 import { stageApprovalStatus } from '../../features/stage-approval.js';
 import { project, state } from '../../store/state.js';
 
@@ -77,7 +77,7 @@ const FLOW_ROWS = [
   },
   {
     title: '分类设计',
-    note: () => getFlow().designType + ' 类项目',
+    note: () => DEMO_DESIGN_TYPE + ' 类项目',
     back: '设计审核不通过返回修改；IV 类项目只评审软件规格书。',
     nodes: [
       ...designNodes('软件规格书', '规格书审核', '软件规格书'),
@@ -227,7 +227,7 @@ function renderPlanning() {
   const p = project();
   const ctx = {
     stageStateOf: (stage) => stageState(stage, isStageDone),
-    designType: getFlow().designType,
+    designType: DEMO_DESIGN_TYPE,
     isTestEnabled: (kind) => isTestKindEnabled(p, kind),
     approvalStatus: (stage) => stageApprovalStatus(stage),
   };

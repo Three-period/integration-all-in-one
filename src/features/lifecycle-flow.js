@@ -212,7 +212,7 @@ function createProject() {
       at: new Date().toISOString(),
     },
     version: p.version || 'V1.0',
-    designType: 'II',
+    designType: DEMO_DESIGN_TYPE,
   };
   state.projectId = id;
   state.projectSection = 'basic';
@@ -223,13 +223,15 @@ function createProject() {
   showToast('项目创建成功；现在可以从立项开始演示');
 }
 
+export const DEMO_DESIGN_TYPE = 'II';
+
 export function designKeysForProject() {
-  return designKeysFor(getFlow().designType);
+  return designKeysFor(DEMO_DESIGN_TYPE);
 }
 
 /** 当前项目设计阶段需要评审的文档类型（含软件规格书），按评审先后排列。 */
 export function projectDesignDocTypes() {
-  return designDocTypes(getFlow().designType);
+  return designDocTypes(DEMO_DESIGN_TYPE);
 }
 
 /** V47 统一 Mock 生命周期与角色门禁 */
@@ -392,13 +394,6 @@ export function initLifecycleFlow() {
         if (target) target.hidden = !target.hidden;
         return;
       }
-    },
-    true,
-  );
-  document.addEventListener(
-    'change',
-    function (e) {
-      if (e.target.id === 'v47DesignType') getFlow().designType = e.target.value;
     },
     true,
   );

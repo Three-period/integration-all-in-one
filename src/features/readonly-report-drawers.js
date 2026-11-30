@@ -10,7 +10,6 @@ export function initReadonlyReportDrawers() {
     return html
       .replace(/contenteditable="true"/g, 'contenteditable="false" aria-readonly="true"')
       .replace(/<button(?=[^>]*data-v491)/g, '<button disabled')
-      .replace(/<textarea(?=[^>]*data-v491-comment)/g, '<textarea disabled')
       .replace(/<input(?=[^>]*data-v37-report-input)/g, '<input disabled');
   }
   document.addEventListener(

@@ -1,3 +1,8 @@
+import {
+  documentToolsPanel,
+  documentToolsToolbar,
+  registerDocumentTools,
+} from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
 import { getDevPrep, getDevReview } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
@@ -219,32 +224,15 @@ function openSelfTestDrawer() {
       '自测报告正文',
       '<div class="v35-notice">当前责任人 ' +
         escText(d.developer) +
-        ' · 自测报告在提交 Commit 前完成，提交后再关联当前版本。</div><div class="v35-field"><label>自测结论（支持在线编辑）</label><div id="v35SelfEditor" contenteditable="true" style="border:1px solid #d6deeb;min-height:130px;padding:12px;line-height:1.7;border-radius:5px" aria-label="自测报告在线编辑">' +
-        escText(record ? record.text : d.selfText) +
+        ' · 自测报告在提交 Commit 前完成，提交后再关联当前版本。</div><div class="v35-field" data-document-tools="self"><div class="v35-row">' +
+        documentToolsToolbar() +
+        '<button type="button" class="btn" data-doc-action="freeze-thread">' +
+        (d.selfFrozen ? '解冻评论' : '冻结评论') +
+        '</button></div><div id="v35SelfEditor" data-doc-editor contenteditable="true" style="border:1px solid #d6deeb;min-height:130px;padding:12px;line-height:1.7;border-radius:5px" aria-label="自测报告在线编辑">' +
+        (d.selfHtml || record?.html || escText(record ? record.text : d.selfText)) +
+        '</div>' +
+        documentToolsPanel() +
         '</div><div class="v35-row">' +
-        devButton('引用选中文字', 'self-quote') +
-        devButton(d.selfFrozen ? '解冻评论' : '冻结评论', 'self-freeze') +
-        '</div><div class="v35-field" style="margin-top:10px"><label>在线评论（Mock）</label><textarea id="v35SelfComment" placeholder="选中文字后引用，再填写评论" ' +
-        (d.selfFrozen ? 'disabled' : '') +
-        '></textarea></div>' +
-        devButton('添加评论', 'self-comment', d.selfFrozen ? 'disabled' : '') +
-        '<div class="v35-list" style="margin-top:9px">' +
-        d.selfComments
-          .map(function (c) {
-            return (
-              '<div class="v35-list-item"><b>' +
-              escText(c.owner) +
-              ' · ' +
-              escText(c.at) +
-              '</b><p>引用：' +
-              escText(c.quote || '全文') +
-              '</p><p>' +
-              escText(c.text) +
-              '</p></div>'
-            );
-          })
-          .join('') +
-        '</div></div><div class="v35-row">' +
         devButton('保存草稿', 'save-self') +
         devButton(
           '提交自测报告',
@@ -676,6 +664,17 @@ App.performAiReview = performAiReview;
 
 /** V35/V45/V46 开发与 AI 检视 */
 export function initDevReview() {
+  registerDocumentTools('self', {
+    document() {
+      const d = getDevReview();
+      return { comments: d.selfComments, frozen: d.selfFrozen };
+    },
+    freezeThread() {
+      const d = getDevReview();
+      d.selfFrozen = !d.selfFrozen;
+      return true;
+    },
+  });
   document.addEventListener('keydown', function (e) {
     if (
       (e.key !== 'Enter' && e.key !== ' ') ||
@@ -836,46 +835,15 @@ export function initDevReview() {
       showToast('Commit 已提交，冒烟与自测两项记录已绑定');
       return;
     }
-    if (act === 'self-quote') {
-      var selection = window.getSelection();
-      d.selfQuote = selection ? selection.toString().trim() : '';
-      showToast(
-        d.selfQuote ? '已引用所选文字' : '请先在自测正文中选中文字',
-        d.selfQuote ? 'success' : 'warn',
-      );
-      return;
-    }
-    if (act === 'self-freeze') {
-      d.selfFrozen = !d.selfFrozen;
-      openSelfTestDrawer();
-      showToast(d.selfFrozen ? '评论已冻结' : '评论已解冻');
-      return;
-    }
-    if (act === 'self-comment') {
-      if (d.selfFrozen) return;
-      var value = document.querySelector('#v35SelfComment').value.trim();
-      if (!value) {
-        showToast('请填写评论内容', 'warn');
-        return;
-      }
-      d.selfComments.push({
-        owner: d.developer,
-        text: value,
-        quote: d.selfQuote || '',
-        at: nowStamp(),
-      });
-      d.selfQuote = '';
-      openSelfTestDrawer();
-      showToast('在线评论已添加');
-      return;
-    }
     if (act === 'save-self' || act === 'submit-self') {
-      var text = document.querySelector('#v35SelfEditor').innerText.trim();
+      const editor = document.querySelector('#v35SelfEditor');
+      const text = editor.innerText.trim();
       if (!text) {
         showToast('请填写自测结论', 'warn');
         return;
       }
       d.selfText = text;
+      d.selfHtml = editor.innerHTML;
       if (act === 'save-self') {
         showToast('自测草稿已保存（Mock）');
         return;
@@ -885,7 +853,7 @@ export function initDevReview() {
         showToast('请先完成冒烟测试', 'warn');
         return;
       }
-      p.self = { text: text, at: nowStamp(), result: '已提交' };
+      p.self = { text, html: d.selfHtml, at: nowStamp(), result: '已提交' };
       logDevEvent('完成自测报告（等待提交 Commit）');
       closeDrawer();
       refreshDevView();

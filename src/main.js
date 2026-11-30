@@ -18,6 +18,7 @@ import './styles/document-approval.css';
 import './styles/review-process.css';
 import './styles/lifecycle.css';
 import './styles/login.css';
+import './styles/document-tools.css';
 import './styles/responsive.css';
 
 import { initTestingAccess } from './features/testing-access.js';
@@ -54,6 +55,7 @@ import { initChangeManagement } from './pages/adjustment/changes.js';
 import { initRiskManagement } from './pages/adjustment/risks.js';
 import { initBugManagement } from './pages/adjustment/bugs.js';
 import { initOperations } from './pages/operations.js';
+import { initDocumentTools } from './components/document-tools.js';
 import { initDocEditor } from './components/doc-editor.js';
 import { initDevReview } from './features/dev-review.js';
 import { initStageProgress } from './features/stage-progress.js';
@@ -112,6 +114,7 @@ const bootSequence = [
   initTestFeedback,
   initDocumentApproval, // V54 文档驱动的阶段审批
   initReadonlyReportDrawers, // V54.1 报告抽屉只读
+  initDocumentTools,
   initReviewProcess, // V56 检视流程 V5
   () => App.render(), // 所有模块注册完成后首次渲染
 ];

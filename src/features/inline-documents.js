@@ -1,10 +1,19 @@
+import {
+  documentToolsPanel,
+  documentToolsToolbar,
+  registerDocumentTools,
+} from '../components/document-tools.js';
 /** 需求 / 设计抽屉内联文档（V47）。 */
 import { getFlow, stageDocs } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
-import { showToast } from '../components/toast.js';
 import { esc } from '../core/dom.js';
 import { logFlowNote } from './lifecycle-flow.js';
 import { state } from '../store/state.js';
+import {
+  isDesignLocked,
+  isDesignTypeApplicable,
+  isPriorDesignApproved,
+} from '../pages/project/design.js';
 
 let baseReqDetailTabBody;
 
@@ -16,8 +25,7 @@ function inlineDocKind(kind) {
     : 'design:' + String(state.designSelected || 'current');
 }
 
-function getInlineDoc(kind) {
-  var key = state.projectId + ':' + inlineDocKind(kind);
+function getInlineDoc(key) {
   return (
     stageDocs[key] ||
     (stageDocs[key] = {
@@ -28,10 +36,17 @@ function getInlineDoc(kind) {
 }
 
 function renderInlineDoc(kind) {
-  var d = getInlineDoc(kind),
-    key = inlineDocKind(kind);
+  const key = inlineDocKind(kind);
+  const d = getInlineDoc(state.projectId + ':' + key);
+  const design = kind === 'design' && App.designCurrentRecord();
+  const readonly =
+    design &&
+    (state.designCategory === '全部' ||
+      !isDesignTypeApplicable(design.docType) ||
+      !isPriorDesignApproved(design.docType) ||
+      (state.designDrawerMode !== 'create' && isDesignLocked(design)));
   return (
-    '<section class="v47-doc" data-v47-rich="' +
+    '<section class="v47-doc" data-document-tools="inline" data-v47-rich="' +
     esc(key) +
     '"><div class="v47-doc-bar"><b style="margin-right:auto">在线富文本正文</b>' +
     [
@@ -44,7 +59,9 @@ function renderInlineDoc(kind) {
     ]
       .map(function (x) {
         return (
-          '<button type="button" data-v47="inline-format" data-format="' +
+          '<button type="button" ' +
+          (readonly ? 'disabled ' : '') +
+          'data-v47="inline-format" data-format="' +
           x[0] +
           '">' +
           x[1] +
@@ -52,37 +69,24 @@ function renderInlineDoc(kind) {
         );
       })
       .join('') +
-    '</div><div class="v47-editor" contenteditable="true" data-v47-inline-editor="' +
+    documentToolsToolbar() +
+    '</div><div class="v47-editor" contenteditable="' +
+    !readonly +
+    '" data-doc-editor data-v47-inline-editor="' +
     esc(key) +
     '">' +
     d.html +
-    '</div><div class="v47-comment"><b>选中文字评论 / 评审讨论</b><div class="mini-note">选取正文后点击「引用选中文字」，可冻结已提交评论。</div><button type="button" class="v47-btn" data-v47="inline-quote">引用选中文字</button><span class="mini-note" data-v47-quote></span><textarea data-v47-comment-input placeholder="输入评审意见或在线评论"></textarea><button type="button" class="v47-btn" data-v47="inline-comment">添加评论</button></div>' +
-    d.comments
-      .map(function (c, i) {
-        return (
-          '<div class="v47-comment">' +
-          esc(c.text) +
-          ' <span class="mini-note">' +
-          (c.frozen ? '已冻结' : '未冻结') +
-          '</span> ' +
-          (c.frozen
-            ? ''
-            : '<button type="button" class="v47-btn" data-v47="inline-freeze" data-index="' +
-              i +
-              '">冻结评论</button>') +
-          '</div>'
-        );
-      })
-      .join('') +
-    '<div style="padding:10px"><button type="button" class="v47-btn" data-v47="inline-save">保存文档正文</button></div></section>'
+    '</div>' +
+    documentToolsPanel() +
+    '</section>'
   );
 }
 
 function saveInlineDoc() {
   var el = document.querySelector('[data-v47-inline-editor]');
-  if (!el) return;
+  if (!el?.isContentEditable) return;
   var key = el.dataset.v47InlineEditor,
-    d = stageDocs[state.projectId + ':' + key];
+    d = getInlineDoc(state.projectId + ':' + key);
   if (d) {
     d.html = el.innerHTML;
     getFlow().docs[key] = d.html;
@@ -94,6 +98,10 @@ function saveInlineDoc() {
 
 /** V47 需求/设计抽屉内联文档 */
 export function initInlineDocuments() {
+  registerDocumentTools('inline', {
+    document: (root) => getInlineDoc(state.projectId + ':' + root.dataset.v47Rich),
+    freezeComment: true,
+  });
   baseReqDetailTabBody = App.reqDetailTabBody;
   App.reqDetailTabBody = function (r) {
     if (state.reqDetailTab === 'detail' || !state.reqDetailTab)
@@ -120,11 +128,8 @@ export function initInlineDocuments() {
       if (!box) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      var kind = box.dataset.v47Rich,
-        key = state.projectId + ':' + kind,
-        d = stageDocs[key],
-        act = n.dataset.v47;
-      if (act === 'inline-format') {
+      if (n.disabled || !editor.isContentEditable) return;
+      if (n.dataset.v47 === 'inline-format') {
         var v = n.dataset.format;
         editor.focus();
         document.execCommand(
@@ -132,38 +137,6 @@ export function initInlineDocuments() {
           false,
           v === 'P' ? 'p' : /^H[1-3]$/.test(v) ? v.toLowerCase() : null,
         );
-        return;
-      }
-      if (act === 'inline-quote') {
-        box.querySelector('[data-v47-quote]').textContent = window.getSelection().toString().trim();
-        return;
-      }
-      if (act === 'inline-save') {
-        saveInlineDoc();
-        showToast('富文本正文已保存');
-        return;
-      }
-      if (act === 'inline-comment') {
-        var txt = box.querySelector('[data-v47-comment-input]').value.trim();
-        if (!txt) {
-          showToast('请填写评论', 'warn');
-          return;
-        }
-        saveInlineDoc();
-        var q = box.querySelector('[data-v47-quote]').textContent.trim();
-        d.comments.push({ text: (q ? '「' + q + '」 · ' : '') + txt, frozen: false });
-        var wrap = box.parentElement;
-        wrap.innerHTML = renderInlineDoc(
-          kind.startsWith('requirement:') ? 'requirement' : 'design',
-        );
-        showToast('评论已添加');
-        return;
-      }
-      if (act === 'inline-freeze') {
-        saveInlineDoc();
-        d.comments[Number(n.dataset.index)].frozen = true;
-        box.outerHTML = renderInlineDoc(kind.startsWith('requirement:') ? 'requirement' : 'design');
-        showToast('评论已冻结');
         return;
       }
     },

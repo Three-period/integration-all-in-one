@@ -1,6 +1,10 @@
+import {
+  documentToolsPanel,
+  documentToolsToolbar,
+  registerDocumentTools,
+} from '../components/document-tools.js';
 /** 测试报告 / 复盘的只读阶段门禁与富文档（V49.1）。 */
 import { App } from '../core/app.js';
-import { showToast } from '../components/toast.js';
 import { esc } from '../core/dom.js';
 import { project, state } from '../store/state.js';
 
@@ -17,10 +21,6 @@ export function initReportStageGate() {
   .v491-editor{min-height:210px;padding:20px;line-height:1.8;outline:0;white-space:normal;overflow-wrap:anywhere}
   .v491-editor:focus{box-shadow:inset 0 0 0 2px #9fc1ef}
   .v491-editor h1{font-size:23px;margin:12px 0}.v491-editor h2{font-size:19px;margin:11px 0}.v491-editor h3{font-size:16px;margin:10px 0}
-  .v491-comment-area{border-top:1px solid #e6eaf0;padding:12px;background:#fcfdff}
-  .v491-comment-line{border:1px solid #e8ebf2;border-radius:6px;padding:9px;margin-top:8px;font-size:12px;background:#fff}
-  .v491-comment-area textarea{width:100%;min-height:58px;margin-top:8px;box-sizing:border-box;padding:9px;border:1px solid #d8dfeb;border-radius:6px}
-  .v491-soft{color:#667085;font-size:12px}.v491-doc-btn{border:1px solid #d7dfe9;background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;margin:5px 5px 0 0;font-size:12px}
   .v49-locked-stage input:disabled,.v49-locked-stage select:disabled,.v49-locked-stage textarea:disabled,.v49-locked-stage button:disabled{cursor:not-allowed!important;opacity:.62}
   .v49-locked-stage [contenteditable="false"]{opacity:.65;cursor:default}
   `;
@@ -60,11 +60,17 @@ export function initReportStageGate() {
     if (!Array.isArray(r.richComments)) r.richComments = [];
     return { item: r, htmlKey: 'richHtml', commentsKey: 'richComments' };
   }
+  registerDocumentTools('report', {
+    document(root) {
+      const d = docFor(root.dataset.v491Doc);
+      return { comments: d.item[d.commentsKey] };
+    },
+    freezeComment: true,
+  });
   function rich(kind) {
-    const d = docFor(kind),
-      list = d.item[d.commentsKey];
+    const d = docFor(kind);
     return (
-      '<section class="v491-doc" data-v491-doc="' +
+      '<section class="v491-doc" data-document-tools="report" data-v491-doc="' +
       e(kind) +
       '"><div class="v491-toolbar"><span style="font-weight:600;font-size:12px;margin-right:8px">富文本正文</span>' +
       [
@@ -85,25 +91,12 @@ export function initReportStageGate() {
             '</button>',
         )
         .join('') +
-      '</div><div class="v491-editor" contenteditable="true" aria-label="在线富文本正文" data-v491-editor>' +
+      documentToolsToolbar() +
+      '</div><div class="v491-editor" contenteditable="true" aria-label="在线富文本正文" data-doc-editor data-v491-editor>' +
       d.item[d.htmlKey] +
-      '</div><div class="v491-comment-area"><strong>正文评论 / 评审讨论</strong><div class="v491-soft">选取正文后引用文字，发表评论；已发表的评论可冻结。</div><button type="button" class="v491-doc-btn" data-v491="quote">引用选中文字</button><span data-v491-quote class="v491-soft"></span><textarea data-v491-comment placeholder="请输入评论或评审意见"></textarea><button type="button" class="v491-doc-btn" data-v491="comment">添加评论</button>' +
-      list
-        .map(
-          (c, i) =>
-            '<div class="v491-comment-line"><div>' +
-            e(c.text) +
-            '</div><div class="v491-soft">' +
-            (c.frozen ? '已冻结' : '未冻结') +
-            (c.frozen
-              ? ''
-              : ' <button type="button" class="v491-doc-btn" data-v491="freeze" data-index="' +
-                i +
-                '">冻结评论</button>') +
-            '</div></div>',
-        )
-        .join('') +
-      '</div></section>'
+      '</div>' +
+      documentToolsPanel() +
+      '</section>'
     );
   }
   function saveRich(root) {
@@ -240,48 +233,12 @@ export function initReportStageGate() {
       ev.stopImmediatePropagation();
       const root = btn.closest('[data-v491-doc]');
       if (!root) return;
-      const kind = root.dataset.v491Doc,
-        editor = root.querySelector('[data-v491-editor]'),
-        d = docFor(kind),
-        cmd = btn.dataset.v491;
-      if (cmd === 'format') {
-        const fmt = btn.dataset.format;
-        editor.focus();
-        document.execCommand(
-          ['p', 'h1', 'h2', 'h3'].includes(fmt) ? 'formatBlock' : fmt,
-          false,
-          ['p', 'h1', 'h2', 'h3'].includes(fmt) ? fmt : null,
-        );
-        return;
-      }
-      if (cmd === 'quote') {
-        root.querySelector('[data-v491-quote]').textContent = String(window.getSelection()).trim();
-        return;
-      }
-      if (cmd === 'comment') {
-        const comment = root.querySelector('[data-v491-comment]').value.trim();
-        if (!comment) {
-          showToast('请输入评论内容', 'warn');
-          return;
-        }
-        saveRich(root);
-        const quote = root.querySelector('[data-v491-quote]').textContent.trim();
-        d.item[d.commentsKey].push({
-          text: (quote ? '「' + quote + '」 · ' : '') + comment,
-          frozen: false,
-        });
-        root.outerHTML = rich(kind);
-        showToast('评论已添加');
-        return;
-      }
-      if (cmd === 'freeze') {
-        saveRich(root);
-        const row = d.item[d.commentsKey][Number(btn.dataset.index)];
-        if (row) row.frozen = true;
-        root.outerHTML = rich(kind);
-        showToast('评论已冻结');
-        return;
-      }
+      const editor = root.querySelector('[data-v491-editor]');
+      if (btn.disabled || !editor.isContentEditable) return;
+      const format = btn.dataset.format;
+      const block = ['p', 'h1', 'h2', 'h3'].includes(format);
+      editor.focus();
+      document.execCommand(block ? 'formatBlock' : format, false, block ? format : null);
     },
     true,
   );
@@ -289,6 +246,8 @@ export function initReportStageGate() {
   function secureStage() {
     document.querySelectorAll('.v49-locked-stage').forEach((root) => {
       root.querySelectorAll('input,select,textarea,button').forEach((el) => {
+        if (el.matches('[data-doc-action="open-comments"], [data-doc-action="close-comments"]'))
+          return;
         if (!el.disabled) {
           el.disabled = true;
           el.setAttribute('aria-disabled', 'true');
