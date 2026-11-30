@@ -28,6 +28,20 @@ const viewerControls = [
   'a[href]',
 ].join(',');
 
+// Access to the return form does not grant access to testing execution or regression.
+const returnEntry = '[data-feedback="open-return"]:not([data-id])';
+const returnModal = '#modalRoot.show:has([data-feedback="submit"]:not([data-id]))';
+const returnFormControls =
+  '[data-return-field], [data-return-kind], [data-feedback="submit"]:not([data-id])';
+
+function isAllowed(el) {
+  return (
+    el.matches(viewerControls) ||
+    (can(state.role, 'testing.returnToDevelopment') &&
+      (el.matches(returnEntry) || (el.closest(returnModal) && el.matches(returnFormControls))))
+  );
+}
+
 function isViewer() {
   return (
     state.view === 'project-lifecycle' &&
@@ -50,7 +64,7 @@ export function initTestingAccess() {
       for (const el of root.querySelectorAll(
         'input,select,textarea,button,[contenteditable="true"]',
       )) {
-        if (el.matches(viewerControls)) continue;
+        if (isAllowed(el)) continue;
         if (el.isContentEditable) el.contentEditable = 'false';
         else el.disabled = true;
       }
@@ -67,7 +81,7 @@ export function initTestingAccess() {
         const el = e.target.closest(
           'button,input,textarea,select,a,[contenteditable],[data-testing-page-action]',
         );
-        if (!el || el.matches(viewerControls)) return;
+        if (!el || isAllowed(el)) return;
         e.preventDefault();
         e.stopImmediatePropagation();
       },

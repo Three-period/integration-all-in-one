@@ -12,6 +12,7 @@ import {
 } from '../store/lifecycle.js';
 import { closeDrawer, closeModal, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
+import { can } from '../domain/permissions.js';
 import { isTestKindEnabled } from '../domain/testing.js';
 import { getReleaseGate } from './version-anchor.js';
 
@@ -248,16 +249,15 @@ function openVersion(d, commit) {
 
 export function returnControl(kind) {
   const gate = getReleaseGate();
-  const reason =
-    state.role !== 'tester'
-      ? '仅测试工程师可退回'
-      : !gate.commit
-        ? '等待检视通过并移交测试版本'
-        : gate.testPass
-          ? '本版本测试审核已通过'
-          : kind && !isTestKindEnabled(project(), kind)
-            ? '项目未启用该测试环节'
-            : '';
+  const reason = !can(state.role, 'testing.returnToDevelopment')
+    ? '仅测试工程师和测试主管可退回'
+    : !gate.commit
+      ? '等待检视通过并移交测试版本'
+      : gate.testPass
+        ? '本版本测试审核已通过'
+        : kind && !isTestKindEnabled(project(), kind)
+          ? '项目未启用该测试环节'
+          : '';
   const context = { kind, commit: gate.commit, project: state.projectId };
   if (reason)
     return (
@@ -272,7 +272,7 @@ export function testingFeedback(section) {
   const gate = getReleaseGate();
   const kind = Object.hasOwn(kinds, section) ? section : '';
   const context = { kind, commit: gate.commit, project: state.projectId };
-  const canReturn = state.role === 'tester' && gate.commit && !gate.testPass;
+  const canVerify = can(state.role, 'testing.execute') && gate.commit && !gate.testPass;
   const rows = projectFeedback().filter((row) => !kind || row.testFeedback.kind === kind);
   return (
     '<section class="card card-pad testing-feedback"><div class="test-return-bar"><div class="test-return-meta"><h3>测试反馈</h3>' +
@@ -283,7 +283,7 @@ export function testingFeedback(section) {
     rows
       .map((row) => {
         const verify =
-          canReturn && row.status === '待回归验证' && row.testFeedback.verifyCommit === gate.commit;
+          canVerify && row.status === '待回归验证' && row.testFeedback.verifyCommit === gate.commit;
         return (
           defectRow(row) +
           (verify
@@ -402,8 +402,12 @@ export function initTestFeedback() {
       showToast('请选择发现问题的测试环节', 'warn');
       return;
     }
+    const permission =
+      !id && (action === 'open-return' || action === 'submit')
+        ? 'testing.returnToDevelopment'
+        : 'testing.execute';
     if (
-      state.role !== 'tester' ||
+      !can(state.role, permission) ||
       pid !== state.projectId ||
       (kind
         ? !Object.hasOwn(kinds, kind) || !isTestKindEnabled(project(), kind)

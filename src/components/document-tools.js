@@ -6,10 +6,13 @@ import { showToast } from './toast.js';
 const adapters = new Map();
 
 export function documentToolsToolbar() {
+  return '<button type="button" data-doc-action="open-comments" aria-expanded="false">评论</button>';
+}
+
+export function documentUploadControl() {
   return (
-    '<button type="button" data-doc-action="upload">上传文档</button>' +
-    '<input type="file" data-doc-file hidden>' +
-    '<button type="button" data-doc-action="open-comments" aria-expanded="false">评论</button>'
+    '<div class="document-tools-upload"><button class="btn" type="button" data-doc-action="upload">上传文档</button>' +
+    '<input type="file" data-doc-file hidden></div>'
   );
 }
 
@@ -107,10 +110,11 @@ export function initDocumentTools() {
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-doc-action]');
     if (!button || button.disabled) return;
-    const root = button.closest('[data-document-tools]');
+    const action = button.dataset.docAction;
+    const upload = button.closest('.document-tools-upload');
+    const root = upload ? upload.previousElementSibling : button.closest('[data-document-tools]');
     const editor = root.querySelector('[data-doc-editor]');
     const adapter = adapters.get(root.dataset.documentTools);
-    const action = button.dataset.docAction;
     if (action === 'open-comments') {
       showComments(root, editor, adapter);
       return;
@@ -124,7 +128,7 @@ export function initDocumentTools() {
     }
     if (!editable(editor)) return;
     if (action === 'upload') {
-      root.querySelector('[data-doc-file]').click();
+      upload.querySelector('[data-doc-file]').click();
       return;
     }
 
@@ -153,17 +157,16 @@ export function initDocumentTools() {
   document.addEventListener('change', (event) => {
     const fileInput = event.target.closest('[data-doc-file]');
     if (!fileInput || !fileInput.files.length) return;
-    const root = fileInput.closest('[data-document-tools]');
+    const root = fileInput.closest('.document-tools-upload').previousElementSibling;
     const editor = root.querySelector('[data-doc-editor]');
-    const file = fileInput.files[0];
     fileInput.value = '';
     if (!editable(editor)) return;
-    editor.innerHTML = '<h2>' + esc(file.name) + '</h2><p>已导入文档（Mock）。此处为演示正文。</p>';
+    editor.innerHTML = '<p>当前为展示文档</p>';
     editor.dispatchEvent(new Event('input', { bubbles: true }));
     const form = root.querySelector('[data-doc-comment-form]');
     form.querySelector('[data-doc-quote]').textContent = '';
     form.querySelector('textarea').value = '';
     form.hidden = true;
-    showToast('文档已导入（Mock）');
+    showToast('已解析为在线文档');
   });
 }

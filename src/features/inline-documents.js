@@ -1,6 +1,7 @@
 import {
   documentToolsPanel,
   documentToolsToolbar,
+  documentUploadControl,
   registerDocumentTools,
 } from '../components/document-tools.js';
 /** 需求 / 设计抽屉内联文档（V47）。 */
@@ -78,7 +79,8 @@ function renderInlineDoc(kind) {
     d.html +
     '</div>' +
     documentToolsPanel() +
-    '</section>'
+    '</section>' +
+    documentUploadControl()
   );
 }
 

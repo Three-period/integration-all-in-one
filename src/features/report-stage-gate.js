@@ -1,6 +1,7 @@
 import {
   documentToolsPanel,
   documentToolsToolbar,
+  documentUploadControl,
   registerDocumentTools,
 } from '../components/document-tools.js';
 /** 测试报告 / 复盘的只读阶段门禁与富文档（V49.1）。 */
@@ -96,7 +97,8 @@ export function initReportStageGate() {
       d.item[d.htmlKey] +
       '</div>' +
       documentToolsPanel() +
-      '</section>'
+      '</section>' +
+      documentUploadControl()
     );
   }
   function saveRich(root) {

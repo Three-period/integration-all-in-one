@@ -1,6 +1,7 @@
 import {
   documentToolsPanel,
   documentToolsToolbar,
+  documentUploadControl,
   registerDocumentTools,
 } from './document-tools.js';
 /** 在线文档编辑器（V33）：生命周期表单中的富文本、评论与版本。 */
@@ -103,6 +104,7 @@ function enhanceDocFields() {
           '" aria-label="在线文档正文"></div>' +
           documentToolsPanel();
         el.after(box);
+        box.insertAdjacentHTML('afterend', documentUploadControl());
         var editor = box.querySelector('.v33-doc-content');
         editor.innerHTML = doc.html;
         el.value = editor.innerText;

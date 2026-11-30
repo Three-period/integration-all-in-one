@@ -1,6 +1,7 @@
 import {
   documentToolsPanel,
   documentToolsToolbar,
+  documentUploadControl,
   registerDocumentTools,
 } from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
@@ -77,11 +78,11 @@ function renderAiModePicker() {
     (repeat
       ? '<option value="pass">自动复检通过（默认：关闭已整改问题）</option><option value="issues">异常演示：复检仍存在问题</option><option value="fail">AI 执行失败 / 无法判断</option>'
       : '<option value="issues">首次检视：生成待整改问题（默认）</option><option value="pass">四类检查通过（无问题）</option><option value="fail">AI 执行失败 / 无法判断</option>') +
-    '</select><div class="v35-mini">' +
+    '</select>' +
     (repeat
-      ? '已识别到新 Commit 对应的待复检问题；默认自动模拟复检成功。若需演示复检失败，可切换异常场景。'
-      : '首次检视默认返回 Mock 问题；整改完成后使用新 Commit 再次申请将自动切换为复检。') +
-    '</div></div>'
+      ? '<div class="v35-mini">已识别到新 Commit 对应的待复检问题；默认自动模拟复检成功。若需演示复检失败，可切换异常场景。</div>'
+      : '') +
+    '</div>'
   );
 }
 
@@ -232,7 +233,9 @@ function openSelfTestDrawer() {
         (d.selfHtml || record?.html || escText(record ? record.text : d.selfText)) +
         '</div>' +
         documentToolsPanel() +
-        '</div><div class="v35-row">' +
+        '</div>' +
+        documentUploadControl() +
+        '<div class="v35-row">' +
         devButton('保存草稿', 'save-self') +
         devButton(
           '提交自测报告',
@@ -279,7 +282,9 @@ function openSmokeDrawer() {
     '冒烟测试 · 执行记录',
     devPanel(
       '平台测试方案（Mock）',
-      '<div class="v35-notice">依据规格书，测试组提前确定测试路径。此处记录第 1 步冒烟测试，完成后才允许填写自测报告；提交 Commit 时关联同一责任人与当前版本。</div><div class="v35-list"><div class="v35-list-item"><strong>SMK-01 基础启动与服务可用性</strong><p>预期：应用正常启动，核心服务可用。</p></div><div class="v35-list-item"><strong>SMK-02 核心功能链路</strong><p>预期：设备连接、数据上报与断线恢复基本可用。</p></div></div><div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
+      '<div class="v35-list"><div class="v35-list-item"><strong>SMK-01 基础启动与服务可用性</strong><p>预期：应用正常启动，核心服务可用。</p></div><div class="v35-list-item"><strong>SMK-02 核心功能链路</strong><p>预期：设备连接、数据上报与断线恢复基本可用。</p></div>' +
+        '<div class="v35-list-item"><strong>SMK-03 异常输入与错误提示</strong><p>预期：系统拒绝无效输入，给出明确提示，仍可继续操作。</p></div>' +
+        '<div class="v35-list-item"><strong>SMK-04 服务重启与状态恢复</strong><p>预期：服务重启后恢复可用，关键配置和状态正确加载。</p></div></div><div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
         ((record ? record.result : d.smokeResult) === '通过' ? 'selected' : '') +
         '>通过</option><option ' +
         ((record ? record.result : d.smokeResult) === '失败' ? 'selected' : '') +
@@ -414,7 +419,6 @@ function openAiReviewDrawer() {
         return d.v45Selection && d.v45Selection.includes(i.id);
       });
     content =
-      '<div class="v35-notice">本页仅列未闭环问题；已完成复检或有效异议裁定的条目移入下方历史。批量认可后问题直接变灰并进入「待复检」，修改代码、重新冒烟及自测、提交新 Commit 后默认模拟复检通过；异议立即生成 R2 待办，不开启 R3 正式检视。</div>' +
       (actionable.length
         ? '<div class="v35-row" style="margin:10px 0"><label><input type="checkbox" data-v45-all ' +
           (allSelection ? 'checked' : '') +

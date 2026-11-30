@@ -12,12 +12,22 @@
   overflow-wrap: anywhere;
 }
 
-[data-document-tools]:has(> [data-doc-editor][contenteditable='false']) [data-doc-action='upload'],
+.document-tools-upload {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+
+[data-v491-doc='retro'] + .document-tools-upload .btn {
+  height: 30px;
+}
+
+[data-document-tools]:has(> [data-doc-editor][contenteditable='false']) + .document-tools-upload,
 [data-document-tools]:has(> [data-doc-editor][contenteditable='false'])
   [data-doc-action='freeze-thread'],
-[data-readonly] [data-doc-action='upload'],
+:is([data-readonly], .v49-locked-stage) .document-tools-upload,
 [data-readonly] [data-doc-action='freeze-thread'],
-body[data-stage-readonly] #drawer [data-doc-action='upload'],
+body[data-stage-readonly] :is(#drawer, #modalRoot) .document-tools-upload,
 body[data-stage-readonly] #drawer [data-doc-action='freeze-thread'] {
   display: none;
 }
