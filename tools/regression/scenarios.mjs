@@ -69,14 +69,21 @@ const ecnAndArchive = [
       '[data-release-field=plannedDate]': '2026-11-30',
     },
   },
-  { sel: '[data-closing-page-action=submit-form]', toast: 'ECN 已提交' },
-  { check: '[data-stage=release].is-current' },
-  { sel: '[data-closing-page-action=archive-all]', toast: '归档完成，版本已正式发布' },
+  { sel: '[data-closing-page-action=submit-form]', toast: '归档完成，版本已正式发布' },
+  { check: '[data-stage=release].is-done' },
+  { sel: '[data-closing-page-action=open-record]' },
+  { check: '.release-materials [data-commit-link]' },
+  { sel: '[data-closing-page-action=open-ecn-detail]' },
+  { check: '#drawer [data-release-field=title][readonly]' },
+  { sel: '[data-closing-page-action=open-record]' },
+  { sel: '[data-closing-page-action=open-documents]' },
+  { check: '.archived-project-docs .archive-doc-item' },
+  nav('project-lifecycle'),
 ];
 
 const closeProject = [
   stage('closing'),
-  { sel: '[data-release-page-action=open-detail]' },
+  { sel: '[data-release-page-action=create]' },
   {
     fill: {
       '[data-release-input=actual]': '2026-11-30',
@@ -85,9 +92,13 @@ const closeProject = [
   },
   { sel: '[data-release-drawer-action=submit]', toast: '项目结项已完成' },
   { check: '[data-stage=closing].is-current' },
+  { check: '[data-release-page-action=open-detail]' },
   { sel: '[data-release-section=review]' },
+  { sel: '[data-release-page-action=create]' },
   { fill: { '[data-v491-doc=retro] [data-doc-editor]': '复盘结论：发布流程已完成' } },
-  { sel: '[data-release-page-action=review-submit]', toast: '项目复盘已完成' },
+  { sel: '[data-release-drawer-action=review-save]', toast: '项目复盘草稿已保存' },
+  { sel: '[data-release-page-action=open-detail]' },
+  { sel: '[data-release-drawer-action=review-submit]', toast: '项目复盘已完成' },
   { check: '[data-stage=closing].is-done' },
 ];
 
@@ -367,7 +378,7 @@ export const scenarios = [
       { sel: '[data-closing-page-action=open-ecn]' },
       ...ecnAndArchive,
       stage('closing'),
-      { sel: '[data-release-page-action=open-detail]' },
+      { absent: '[data-release-page-action=create]' },
       { absent: '[data-release-drawer-action=submit]' },
       login('rdlead'),
       nav('project-lifecycle'),

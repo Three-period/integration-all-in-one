@@ -2,6 +2,7 @@ import {
   documentToolsPanel,
   documentToolsToolbar,
   documentUploadControl,
+  normalizeMockDocument,
   registerDocumentTools,
 } from './document-tools.js';
 /** 在线文档编辑器（V33）：生命周期表单中的富文本、评论与版本。 */
@@ -109,7 +110,7 @@ function enhanceDocFields() {
         el.after(box);
         box.insertAdjacentHTML('afterend', documentUploadControl());
         var editor = box.querySelector('.v33-doc-content');
-        editor.innerHTML = doc.html;
+        editor.innerHTML = normalizeMockDocument(doc.html);
         el.value = editor.innerText;
         editor.addEventListener('input', function () {
           el.value = editor.innerText;

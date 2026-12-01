@@ -2,6 +2,7 @@ import {
   documentToolsPanel,
   documentToolsToolbar,
   documentUploadControl,
+  normalizeMockDocument,
   registerDocumentTools,
 } from '../components/document-tools.js';
 /** 需求 / 设计抽屉内联文档（V47）。 */
@@ -76,7 +77,7 @@ function renderInlineDoc(kind) {
     '" data-doc-editor data-v47-inline-editor="' +
     esc(key) +
     '">' +
-    d.html +
+    normalizeMockDocument(d.html) +
     '</div>' +
     documentToolsPanel() +
     '</section>' +

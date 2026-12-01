@@ -6,8 +6,16 @@ import { showToast } from '../../components/toast.js';
 import { FINAL_DESIGN_STATUSES } from '../../domain/design.js';
 import { can } from '../../domain/permissions.js';
 import { releaseHistory, releaseStatus } from '../../domain/release-gate.js';
-import { getDevReview, getFlow, getVersionAnchor } from '../../store/lifecycle.js';
+import {
+  approvalRequests,
+  getDevReview,
+  getFlow,
+  getVersionAnchor,
+  stageDocs,
+} from '../../store/lifecycle.js';
 import { project, state } from '../../store/state.js';
+import { setView } from '../../core/navigation.js';
+import { archivedCommitLink } from '../../features/test-feedback.js';
 import { getReleaseGate } from '../../features/version-anchor.js';
 import { logFlowNote } from '../../features/lifecycle-flow.js';
 import { nowStamp } from '../../features/dev-review.js';
@@ -93,23 +101,22 @@ function commitData(commit) {
   return 'data-release-commit="' + esc(commit) + '"';
 }
 
-function section(label, key) {
-  return action(
-    label,
-    'section',
-    'data-closing-section="' + key + '"',
-    state.closingSection === key ? 'primary' : '',
-  );
+function section(label, key, style = '') {
+  return action(label, 'section', 'data-closing-section="' + key + '"', style);
 }
 
 function nav() {
+  const active = state.closingSection === 'emergency-form' ? 'home' : state.closingSection;
   return (
     '<aside class="closing-subnav"><div class="closing-subnav-head">发布阶段</div>' +
-    section('发布管理', 'home') +
-    section('ECN 表单', 'ecn') +
-    section('PCN 表单', 'pcn') +
-    section('文档归档', 'archive') +
-    section('版本发布', 'versions') +
+    [
+      ['home', '发布管理'],
+      ['ecn', 'ECN 表单'],
+      ['pcn', 'PCN 表单'],
+      ['versions', '版本发布'],
+    ]
+      .map(([key, label]) => section(label, key, active === key ? 'active' : ''))
+      .join('') +
     '</aside>'
   );
 }
@@ -169,22 +176,37 @@ function historyTable(records) {
   );
 }
 
-function renderHome(gate, records) {
+function releaseEntries(gate) {
+  if (!can(state.role, 'release.manage')) return '';
   const record = gate.record;
-  const actions = !canManage(gate)
-    ? ''
-    : record?.ecn?.submittedAt
-      ? section('查看待归档材料', 'archive')
-      : (record?.dispatch
-          ? ''
-          : record?.dispatchDraft
-            ? section('继续紧急发布', 'emergency-form')
-            : section(record?.ecn ? '继续填写 ECN' : '填写 ECN', 'ecn')) +
-        (!record?.ecn && !record?.dispatch && !record?.dispatchDraft
-          ? section('紧急发布', 'emergency-form')
-          : '');
+  const enabled = canManage(gate);
   return (
-    panel('发布管理', '测试审核通过后可办理 ECN 或临时下发。', baseline(gate), actions) +
+    '<div class="release-entry-actions">' +
+    action(
+      '紧急发布通道',
+      'section',
+      'data-closing-section="emergency-form"' +
+        (!enabled || record?.ecn || record?.dispatch ? ' disabled' : ''),
+      'release-entry',
+    ) +
+    action(
+      'ECN',
+      'section',
+      'data-closing-section="ecn"' +
+        (!enabled || record?.dispatchDraft || (record?.dispatch && !record.ecn?.submittedAt)
+          ? ' disabled'
+          : ''),
+      'release-entry',
+    ) +
+    '</div>'
+  );
+}
+
+function renderHome(gate, records) {
+  return (
+    '<div class="release-summary">' +
+    panel('发布管理', '测试审核通过后可办理 ECN 或临时下发。', baseline(gate)) +
+    '</div>' +
     panel('发布记录', '', historyTable(records))
   );
 }
@@ -192,11 +214,11 @@ function renderHome(gate, records) {
 function renderEcn(gate) {
   const record = gate.record;
   const ecn = record?.ecn;
-  const editable =
+  const canArchive =
     canManage(gate) &&
-    !ecn?.submittedAt &&
     !record?.dispatchDraft &&
-    (!record?.dispatch || state.ecnDispatchCommit === gate.commit);
+    (!record?.dispatch || !!ecn?.submittedAt || state.ecnDispatchCommit === gate.commit);
+  const editable = canArchive && !ecn?.submittedAt;
   if (!ecn && !editable)
     return panel(
       'ECN 工程变更通知',
@@ -210,14 +232,16 @@ function renderEcn(gate) {
     ['关联临时下发', record?.dispatch?.id],
     ['提交时间', ecn?.submittedAt],
   ]);
-  return panel(
-    'ECN 工程变更通知',
-    ecn?.submittedAt ? 'ECN 已提交' : '',
-    meta + '<div class="req-form-grid">' + fields(ecnFields, ecn, !editable) + '</div>',
-    editable
-      ? action('保存草稿', 'save-form', commitData(gate.commit)) +
-          action('提交并进入归档', 'submit-form', commitData(gate.commit), 'primary')
-      : '',
+  return (
+    '<div class="release-edit-form">' +
+    panel(
+      'ECN 工程变更通知',
+      ecn?.submittedAt ? 'ECN 已提交' : '',
+      meta + '<div class="req-form-grid">' + fields(ecnFields, ecn, !editable) + '</div>',
+      (editable ? action('保存草稿', 'save-form', commitData(gate.commit)) : '') +
+        (canArchive ? action('提交归档', 'submit-form', commitData(gate.commit), 'primary') : ''),
+    ) +
+    '</div>'
   );
 }
 
@@ -267,15 +291,19 @@ function renderEmergency(gate) {
   const record = gate.record;
   if (!canManage(gate) || record?.ecn || record?.dispatch)
     return renderHome(gate, releaseHistory(getVersionAnchor()));
-  return panel(
-    '紧急发布',
-    '由有发布权限的角色确认临时下发。',
-    baseline(gate) +
-      '<div class="req-form-grid">' +
-      fields(dispatchFields, record?.dispatchDraft) +
-      '</div>',
-    action('保存草稿', 'save-emergency', commitData(gate.commit)) +
-      action('确认临时下发', 'dispatch-emergency', commitData(gate.commit), 'warning'),
+  return (
+    '<div class="release-edit-form">' +
+    panel(
+      '紧急发布',
+      '由有发布权限的角色确认临时下发。',
+      baseline(gate) +
+        '<div class="req-form-grid">' +
+        fields(dispatchFields, record?.dispatchDraft) +
+        '</div>',
+      action('保存草稿', 'save-emergency', commitData(gate.commit)) +
+        action('确认临时下发', 'dispatch-emergency', commitData(gate.commit), 'warning'),
+    ) +
+    '</div>'
   );
 }
 
@@ -284,36 +312,78 @@ function archiveMaterials(gate) {
   const reports =
     gate.testReview?.reports ||
     (expected.length ? App.getSubmittedTestReports(gate.commit, expected) : []);
-  const source = getDevReview().commits.find((record) => record.commit === gate.commit);
-  const ready = !!(
-    gate.record?.ecn?.submittedAt &&
-    source?.repo &&
-    reports.length &&
-    expected.every((id) =>
+  const d = getDevReview();
+  const source = d.commits.find((record) => record.commit === gate.commit);
+  const missing = [];
+  if (!source?.repo) missing.push('GitLab 代码基线');
+  if (
+    !expected.length ||
+    !expected.every((id) =>
       reports.some((report) => report.id === id && report.commit === gate.commit),
     )
-  );
-  return { ready, reports, source };
+  )
+    missing.push('当前版本已审核的测试报告');
+
+  const withDocument = (kind, item) => ({
+    ...item,
+    html: stageDocs[state.projectId + ':' + kind + ':' + item.id]?.html,
+  });
+  const pcn = pcnRecord();
+  return {
+    missing,
+    snapshot: {
+      status: '已归档',
+      source,
+      planning: approvalRequests.filter(
+        (item) =>
+          item.projectId === state.projectId &&
+          item.stage === 'planning' &&
+          item.status === '已通过',
+      ),
+      requirements: (state.reqRecords || [])
+        .filter((item) => item.status === '已完成')
+        .map((item) => withDocument('requirement', item)),
+      designs: (state.designRecords || [])
+        .filter((item) => FINAL_DESIGN_STATUSES.includes(item.status))
+        .map((item) => withDocument('design', item)),
+      development: {
+        smokes: d.smokes.filter((item) => item.commit === gate.commit),
+        selfTests: d.selfTests.filter((item) => item.commit === gate.commit),
+        runs: d.runs.filter((item) => item.commit === gate.commit),
+        manual: (d.manual || []).filter((item) => item.commit === gate.commit),
+        review: d.approval?.commit === gate.commit ? d.approval : null,
+      },
+      reports: reports.filter(
+        (report) => expected.includes(report.id) && report.commit === gate.commit,
+      ),
+      testReview: {
+        status: gate.testReview.status,
+        reviewer: gate.testReview.reviewer,
+        at: gate.testReview.at,
+      },
+      pcn: pcn?.relatedVersion === gate.version ? pcn : null,
+    },
+  };
 }
 
-function renderArchive(gate) {
-  const archive = gate.record?.archive;
-  const { ready, reports, source } = archive || archiveMaterials(gate);
-  const record = gate.record;
-  const materials = values([
-    ['ECN', record?.ecn?.submittedAt ? record.ecn.id : '待提交'],
-    ['测试报告', reports?.map((report) => report.name).join('、') || '待齐备'],
-    ['GitLab 版本基线', source ? source.repo + ' · ' + gate.commit : '待关联'],
-    ['归档状态', archive ? '已归档 · ' + archive.at : ready ? '待确认归档' : '材料待齐备'],
-  ]);
-  return panel(
-    '文档归档',
-    '归档成功后冻结软件版本并登记正式发布。',
-    materials,
-    ready && canManage(gate)
-      ? action('确认归档', 'archive-all', commitData(gate.commit), 'primary')
-      : '',
-  );
+function publish(record, gate, ecn, snapshot, at, by) {
+  const archive = structuredClone({ ...snapshot, ecn, at, by });
+  Object.assign(record, {
+    changeId: snapshot.source.changeId,
+    repo: snapshot.source.repo,
+    ecn,
+    archive,
+    published: { status: '已发布', commit: gate.commit, version: gate.version, at, by },
+  });
+  getFlow().steps.release = true;
+  const p = project();
+  p.version = gate.version;
+  p.status = '已发布';
+  p.flowStatus = '结项阶段';
+  p.progress = Math.max(Number(p.progress) || 0, 95);
+  state.closingSection = 'versions';
+  logFlowNote('文档已归档，正式发布并冻结 ' + gate.commit);
+  showToast('归档完成，版本已正式发布');
 }
 
 function openRecord(record, gate) {
@@ -324,28 +394,66 @@ function openRecord(record, gate) {
     record.commit === gate.commit &&
     canManage(gate);
   const archive = record.archive;
+  const ecn = archive?.ecn || record.ecn;
+  const code = archivedCommitLink(archive?.source?.repo || record.repo, record.commit);
+  const materials =
+    '<div class="release-materials">' +
+    '<div><strong>项目文档</strong>' +
+    (archive
+      ? action('查看项目文档', 'open-documents', commitData(record.commit))
+      : '<span>暂无归档</span>') +
+    '</div><div><strong>GitLab 代码</strong>' +
+    (code || '<span>暂无代码链接</span>') +
+    '</div><div><strong>ECN 表单</strong>' +
+    (canFill
+      ? action('ECN', 'open-ecn', commitData(record.commit), 'primary')
+      : ecn
+        ? action('查看 ECN', 'open-ecn-detail', commitData(record.commit))
+        : '<span>暂无 ECN</span>') +
+    '</div></div>';
   openDrawer(
     '发布记录 · ' + record.version,
     values([
       ['版本', record.version],
-      ['Commit', record.commit],
       ['状态', releaseStatus(record)],
-      ['GitLab 仓库', archive?.source?.repo || record.repo],
       ['关联变更', record.changeId],
-      ['临时下发编号', record.dispatch?.id],
-      ['下发原因', record.dispatch?.reason],
-      ['下发范围', record.dispatch?.scope],
-      ['下发人', record.dispatch?.by],
-      ['临时下发时间', record.dispatch?.at],
-      ['ECN 编号', record.ecn?.id],
-      ['ECN 变更内容', record.ecn?.changeContent],
-      ['归档材料', archive?.reports?.map((report) => report.name).join('、')],
-      ['归档时间', archive?.at],
       ['正式发布时间', record.published?.at],
       ['发布人', record.published?.by],
-    ]),
-    action('关闭', 'close-drawer') +
-      (canFill ? action('ECN', 'open-ecn', commitData(record.commit), 'primary') : ''),
+      ['归档状态', archive?.status || (archive ? '已归档' : '暂无归档')],
+      ['归档时间', archive?.at],
+      ...(record.dispatch
+        ? [
+            ['临时下发编号', record.dispatch.id],
+            ['下发原因', record.dispatch.reason],
+            ['下发范围', record.dispatch.scope],
+            ['下发人', record.dispatch.by],
+            ['临时下发时间', record.dispatch.at],
+          ]
+        : []),
+    ]) + materials,
+    action('关闭', 'close-drawer'),
+    state.projectId,
+  );
+  document.querySelector('#drawer').classList.add('req-drawer-large');
+}
+
+function openEcnDetail(record) {
+  const ecn = record.archive?.ecn || record.ecn;
+  if (!ecn) return;
+  openDrawer(
+    'ECN 工程变更通知',
+    '<div class="release-edit-form">' +
+      values([
+        ['ECN 编号', ecn.id],
+        ['版本', record.version],
+        ['提交时间', ecn.submittedAt],
+        ['提交人', ecn.by],
+        ['关联临时下发', record.dispatch?.id],
+      ]) +
+      '<div class="req-form-grid">' +
+      fields(ecnFields, ecn, true) +
+      '</div></div>',
+    action('返回发布详情', 'open-record', commitData(record.commit)),
     state.projectId,
   );
 }
@@ -361,7 +469,6 @@ function renderRelease() {
   const pages = {
     ecn: () => renderEcn(gate),
     pcn: renderPcn,
-    archive: () => renderArchive(gate),
     versions: () => panel('版本发布', '', historyTable(records.filter((item) => item.published))),
     'emergency-form': () => renderEmergency(gate),
   };
@@ -370,6 +477,7 @@ function renderRelease() {
     '<div class="closing-reference-page"><div class="closing-stage-layout">' +
     nav() +
     '<main class="closing-main">' +
+    releaseEntries(gate) +
     body +
     '</main></div></div>'
   );
@@ -406,9 +514,17 @@ export function bindReleaseEvents() {
       return;
     }
     if (name === 'close-drawer') return closeDrawer();
-    if (name === 'open-record') {
-      const record = releaseHistory(getVersionAnchor()).find((item) => item.commit === commit);
-      if (record) openRecord(record, gate);
+    if (['open-record', 'open-documents', 'open-ecn-detail'].includes(name)) {
+      const record = releaseHistory(anchor).find((item) => item.commit === commit);
+      if (!record) return;
+      if (name === 'open-record') return openRecord(record, gate);
+      if (name === 'open-ecn-detail') return openEcnDetail(record);
+      if (!record.archive) return;
+      state.archiveOverview = { projectId: state.projectId, commit };
+      state.overviewTab = 'docs';
+      state.projectSection = 'overview';
+      closeDrawer();
+      setView('project-overview');
       return;
     }
     if (!canManage(gate) || commit !== gate.commit) {
@@ -429,25 +545,28 @@ export function bindReleaseEvents() {
     if (
       ['save-form', 'submit-form'].includes(name) &&
       state.closingSection === 'ecn' &&
-      !record.ecn?.submittedAt &&
       !record.dispatchDraft &&
-      (!record.dispatch || state.ecnDispatchCommit === commit)
+      (!record.dispatch || record.ecn?.submittedAt || state.ecnDispatchCommit === commit)
     ) {
-      const data = collect(ecnFields);
-      if (name === 'submit-form' && Object.values(data).some((value) => !value))
+      if (name === 'save-form' && record.ecn?.submittedAt) return;
+      const data = record.ecn?.submittedAt ? record.ecn : collect(ecnFields);
+      if (name === 'submit-form' && Object.keys(ecnFields).some((key) => !data[key]))
         return showToast('请填写完整的 ECN 表单', 'warn');
-      record.ecn = {
+      const ecn = {
         ...record.ecn,
         ...data,
         id: record.ecn?.id || 'ECN-' + project().code + '-' + commit,
-        by,
+        by: record.ecn?.submittedAt ? record.ecn.by : by,
       };
       if (name === 'submit-form') {
-        record.ecn.submittedAt = now;
-        state.closingSection = 'archive';
-        logFlowNote('已提交 ECN ' + record.ecn.id);
+        const { missing, snapshot } = archiveMaterials(gate);
+        if (missing.length) return showToast('归档材料缺少：' + missing.join('、'), 'warn');
+        ecn.submittedAt ||= now;
+        publish(record, gate, ecn, snapshot, now, by);
+      } else {
+        record.ecn = ecn;
+        showToast('ECN 草稿已保存');
       }
-      showToast(name === 'submit-form' ? 'ECN 已提交，等待归档' : 'ECN 草稿已保存');
     } else if (
       ['save-emergency', 'dispatch-emergency'].includes(name) &&
       state.closingSection === 'emergency-form' &&
@@ -466,34 +585,6 @@ export function bindReleaseEvents() {
         logFlowNote('已临时下发 ' + commit + '，待补 ECN');
         showToast('已临时下发，等待补 ECN');
       }
-    } else if (name === 'archive-all' && state.closingSection === 'archive') {
-      const { ready, reports, source } = archiveMaterials(gate);
-      if (!ready) return showToast('归档材料尚未齐备', 'warn');
-      record.changeId = source.changeId;
-      record.repo = source.repo;
-      const pcn = pcnRecord();
-      record.archive = structuredClone({
-        at: now,
-        by,
-        source,
-        ecn: record.ecn,
-        reports,
-        requirements: (state.reqRecords || []).filter((item) => item.status === '已完成'),
-        designs: (state.designRecords || []).filter((item) =>
-          FINAL_DESIGN_STATUSES.includes(item.status),
-        ),
-        pcn: pcn?.relatedVersion === gate.version ? pcn : null,
-      });
-      record.published = { status: '已发布', commit, version: gate.version, at: now, by };
-      getFlow().steps.release = true;
-      const activeProject = project();
-      activeProject.version = gate.version;
-      activeProject.status = '已发布';
-      activeProject.flowStatus = '结项阶段';
-      activeProject.progress = Math.max(Number(activeProject.progress) || 0, 95);
-      state.closingSection = 'versions';
-      logFlowNote('文档已归档，正式发布并冻结 ' + commit);
-      showToast('归档完成，版本已正式发布');
     } else {
       return;
     }

@@ -4946,6 +4946,7 @@ button:disabled {
   min-height: 38px;
   padding: 0 10px;
   border: 0;
+  border-radius: 0;
   border-left: 3px solid transparent;
   background: #fff;
   color: var(--muted);
@@ -4975,6 +4976,112 @@ button:disabled {
 }
 .closing-main {
   min-width: 0;
+}
+.release-entry-actions,
+.release-materials,
+.closure-version-fields {
+  display: grid;
+  gap: 10px;
+}
+.release-entry-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 10px;
+}
+.release-entry-actions .release-entry {
+  justify-content: flex-start;
+  min-height: 42px;
+  height: auto;
+  padding: 7px 9px;
+  border: 1px solid #dae2ed;
+  border-radius: 6px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 650;
+}
+.release-summary {
+  margin-bottom: 10px;
+}
+.release-summary .closing-panel {
+  min-height: 0;
+}
+.release-summary .closing-panel-head {
+  height: auto;
+  padding: 1em 13px;
+}
+.release-summary .closing-form {
+  padding: 1em 13px;
+}
+.release-summary .kv-grid {
+  padding-block: 0;
+}
+.release-edit-form,
+.release-edit-form .kv label,
+.release-edit-form .kv div,
+.release-edit-form .field,
+.release-edit-form .field :is(input, textarea, select) {
+  font-size: 12px;
+}
+.release-edit-form .field :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-family: inherit;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.release-materials,
+.closure-version-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.release-materials > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.archived-project-docs .archive-doc-item {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.archived-project-docs .archive-doc-item p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.closure-version-fields > div {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.closure-version-fields span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.closure-version-fields strong {
+  font-size: 12px;
+}
+.release-stage-layout.closure-stage-layout {
+  align-items: stretch;
+}
+.closure-list {
+  min-width: 0;
+}
+.closure-list .release-table td:nth-child(3),
+.closure-list .release-table td:nth-child(5) {
+  overflow-wrap: anywhere;
+}
+#drawerBody > .closure-version-fields {
+  padding-bottom: 12px;
+}
+@media (max-width: 680px) {
+  .release-materials,
+  .closure-version-fields {
+    grid-template-columns: 1fr;
+  }
 }
 .closing-panel {
   background: #fff;

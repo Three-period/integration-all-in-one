@@ -138,7 +138,7 @@ function commitAddress(address, commit) {
     return '';
   }
 }
-function gitlabLink(url, { mock = false, commit = false } = {}) {
+function gitlabLink(url, { mock = false, commit = false, label = url } = {}) {
   const attributes =
     (commit ? ' data-commit-link' : '') +
     (mock ? ' data-feedback="preview-gitlab"' : ' target="_blank" rel="noopener noreferrer"');
@@ -148,11 +148,18 @@ function gitlabLink(url, { mock = false, commit = false } = {}) {
     '"' +
     attributes +
     '>' +
-    esc(url) +
+    esc(label) +
     '</a>' +
     (mock ? ' <small>示例</small>' : '')
   );
 }
+export function archivedCommitLink(address, commit) {
+  const url = commitAddress(address, commit);
+  return url
+    ? gitlabLink(url, { commit: true, mock: address === SAMPLE_REPO, label: '查看 GitLab 版本' })
+    : '';
+}
+
 function repoLink(address) {
   try {
     const url = new URL(/^[\w.-]+\//.test(address) ? 'https://' + address : address);

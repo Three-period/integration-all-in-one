@@ -2,6 +2,7 @@ import {
   documentToolsPanel,
   documentToolsToolbar,
   documentUploadControl,
+  normalizeMockDocument,
   registerDocumentTools,
 } from '../components/document-tools.js';
 /** 测试报告 / 复盘的只读阶段门禁与富文档（V49.1）。 */
@@ -51,13 +52,7 @@ export function initReportStageGate() {
       return { item: d, htmlKey: 'v491Rich', commentsKey: 'v491Comments' };
     }
     const r = App.getTestReport(kind);
-    if (!r.richHtml)
-      r.richHtml =
-        '<h1>1. 测试概况</h1><p>填写本次' +
-        e(App.testingReportInfo(kind)[0]) +
-        '的测试范围。</p><h2>1.1 执行结果</h2><p>' +
-        e(r.conclusion || '请填写测试结果。') +
-        '</p><h3>1.1.1 异常与风险</h3><p>填写发现的问题与风险。</p>';
+    if (!r.richHtml) r.richHtml = reportTemplate(App.testingReportInfo(kind)[0], r.conclusion);
     if (!Array.isArray(r.richComments)) r.richComments = [];
     return { item: r, htmlKey: 'richHtml', commentsKey: 'richComments' };
   }
@@ -68,10 +63,24 @@ export function initReportStageGate() {
     },
     freezeComment: true,
   });
-  function rich(kind, editable = true) {
-    const d = docFor(kind);
+  function reportTemplate(name, conclusion) {
     return (
-      '<section class="v491-doc" data-document-tools="report" data-v491-doc="' +
+      '<h1>1. 测试概况</h1><p>填写本次' +
+      e(name) +
+      '的测试范围。</p><h2>1.1 执行结果</h2><p>' +
+      e(normalizeMockDocument(conclusion) || '请填写测试结果。') +
+      '</p><h3>1.1.1 异常与风险</h3><p>填写发现的问题与风险。</p>'
+    );
+  }
+
+  function rich(kind, editable = true, options = {}) {
+    const documentType = kind === 'self' ? 'self' : 'report';
+    const doc = kind === 'self' ? null : docFor(kind);
+    const html = options.html ?? doc?.item[doc.htmlKey] ?? '';
+    return (
+      '<section class="v491-doc" data-document-tools="' +
+      documentType +
+      '" data-v491-doc="' +
       e(kind) +
       '"><div class="v491-toolbar"><span style="font-weight:600;font-size:12px;margin-right:8px">富文本正文</span>' +
       [
@@ -94,17 +103,39 @@ export function initReportStageGate() {
             '</button>',
         )
         .join('') +
-      documentToolsToolbar() +
-      '</div><div class="v491-editor" contenteditable="' +
+      (kind === 'self' ? '' : documentToolsToolbar()) +
+      '</div><div class="v491-editor"' +
+      (kind === 'self' ? ' id="v35SelfEditor"' : '') +
+      ' contenteditable="' +
       editable +
       '" aria-label="在线富文本正文" data-doc-editor data-v491-editor>' +
-      d.item[d.htmlKey] +
+      normalizeMockDocument(html) +
       '</div>' +
       documentToolsPanel() +
       '</section>' +
-      documentUploadControl()
+      (editable ? documentUploadControl(options.actions) : '')
     );
   }
+
+  function reportDetail(title, status, body) {
+    return (
+      '<div class="testing-template"><div class="testing-template-head"><span>' +
+      e(title) +
+      ' · ' +
+      e(status) +
+      '</span><span class="mini-note">在线文档 · Mock</span></div><div class="card-pad">' +
+      body +
+      '</div></div>'
+    );
+  }
+
+  App.renderSelfTestDocument = ({ html, text, status, actions }) =>
+    reportDetail(
+      '自测报告',
+      status,
+      rich('self', true, { html: html || reportTemplate('冒烟测试报告', text), actions }),
+    );
+
   function saveRich(root) {
     if (!root) return;
     const kind = root.dataset.v491Doc,
@@ -141,16 +172,7 @@ export function initReportStageGate() {
         .join('') +
       '</div>';
     if (tab === 'detail')
-      return (
-        tabs +
-        '<div class="testing-template"><div class="testing-template-head"><span>' +
-        e(App.testingReportInfo(section)[0]) +
-        ' · ' +
-        e(r.status) +
-        '</span><span class="mini-note">在线文档 · Mock</span></div><div style="padding:15px">' +
-        rich(section) +
-        '</div></div>'
-      );
+      return tabs + reportDetail(App.testingReportInfo(section)[0], r.status, rich(section));
     if (tab === 'version')
       return (
         tabs +
@@ -182,7 +204,7 @@ export function initReportStageGate() {
                 ' · ' +
                 e(h.at) +
                 '</small><div class="mini-note">' +
-                e(h.conclusion) +
+                e(normalizeMockDocument(h.conclusion)) +
                 '</div></div></div>',
             )
             .join('')
@@ -196,35 +218,12 @@ export function initReportStageGate() {
     if (root) saveRich(root);
     return r;
   };
-  App.renderClosingReview = function (editable, commit) {
-    const actions = editable
-      ? ['review-save', 'review-submit']
-          .map(
-            (action) =>
-              '<button class="btn' +
-              (action === 'review-submit' ? ' primary' : '') +
-              '" data-release-page-action="' +
-              action +
-              '" data-release-commit="' +
-              e(commit) +
-              '">' +
-              (action === 'review-submit' ? '提交复盘' : '保存草稿') +
-              '</button>',
-          )
-          .join('')
-      : '';
-    return (
-      '<section class="release-panel"><div class="release-panel-head"><h3>项目复盘</h3>' +
-      '<div class="release-actions">' +
-      actions +
-      '</div></div><div class="release-review">' +
-      '<div class="release-review-editor"><div class="release-review-body" style="padding:14px">' +
-      rich('retro', editable) +
-      '</div></div></div></section>'
-    );
-  };
+  App.renderClosingReview = (editable) =>
+    '<div class="release-review">' + rich('retro', editable) + '</div>';
   App.collectClosingReview = function () {
-    const editor = document.querySelector('[data-v491-doc="retro"] [data-v491-editor]');
+    const editor = document.querySelector(
+      '#drawer.show [data-v491-doc="retro"] [data-v491-editor]',
+    );
     if (!editor?.isContentEditable) return null;
     return { v491Rich: editor.innerHTML, summary: strip(editor.innerHTML) };
   };

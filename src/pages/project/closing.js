@@ -1,26 +1,23 @@
-/** 结项阶段：正式发布后并行办理项目结项与项目复盘。 */
+/** 结项阶段：每个正式发布版本分别保存一份项目结项与复盘。 */
 import { getReleaseGate } from '../../features/version-anchor.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { esc, tag } from '../../core/dom.js';
 import { can } from '../../domain/permissions.js';
+import { releaseHistory } from '../../domain/release-gate.js';
 import { getFlow, getVersionAnchor } from '../../store/lifecycle.js';
 import { project, state } from '../../store/state.js';
 import { nowStamp } from '../../features/dev-review.js';
 import { logFlowNote } from '../../features/lifecycle-flow.js';
 
-function work() {
-  const gate = getReleaseGate();
-  if (!gate.published) return null;
-  if (gate.closing) return gate.closing;
-  const record = { commit: gate.commit, application: {}, retro: {} };
-  (getVersionAnchor().closures ??= []).push(record);
-  return record;
+const sections = { closing: '项目结项', review: '项目复盘' };
+
+function closure(commit) {
+  return getVersionAnchor().closures?.find((item) => item.commit === commit);
 }
 
-export function closingCanEdit(part) {
-  const gate = getReleaseGate();
+function writable(part, gate = getReleaseGate()) {
   return !!(
     gate.published &&
     !gate.closing?.[part]?.submittedAt &&
@@ -28,18 +25,40 @@ export function closingCanEdit(part) {
   );
 }
 
-App.closingReviewRecord = () => work()?.retro || {};
+function publishedFor(commit) {
+  return releaseHistory(getVersionAnchor()).find((item) => item.commit === commit)?.published;
+}
+
+App.closingReviewRecord = () => {
+  const editor = state.closingEditor;
+  if (!editor || editor.projectId !== state.projectId || editor.part !== 'retro') return {};
+  return closure(editor.commit)?.retro || editor.draft;
+};
+
+function versionInfo(published) {
+  return (
+    '<div class="closure-version-fields">' +
+    [
+      ['正式发布版本', published?.version],
+      ['正式发布 Commit', published?.commit],
+      ['正式发布时间', published?.at],
+    ]
+      .map(
+        ([label, value]) =>
+          '<div><span>' + label + '</span><strong>' + esc(value || '—') + '</strong></div>',
+      )
+      .join('') +
+    '</div>'
+  );
+}
 
 function nav() {
   return (
-    '<aside class="release-subnav"><div class="release-subnav-head">结项阶段</div>' +
-    [
-      ['closing', '项目结项'],
-      ['review', '项目复盘'],
-    ]
+    '<aside class="req-category-nav closure-directory"><div class="req-category-head">结项阶段</div>' +
+    Object.entries(sections)
       .map(
         ([key, label]) =>
-          '<button class="' +
+          '<button type="button" class="' +
           (state.releaseSection === key ? 'active' : '') +
           '" data-release-page-action="section" data-release-section="' +
           key +
@@ -53,135 +72,217 @@ function nav() {
 }
 
 function status(record) {
-  return record?.submittedAt
-    ? tag('已完成', 'green')
-    : record?.savedAt
-      ? tag('草稿', 'orange')
-      : tag('待办理', 'gray');
+  return record.submittedAt ? '已完成' : '草稿';
 }
 
-function versionInfo(published) {
-  return (
-    '<div class="kv-grid">' +
-    [
-      ['正式发布版本', published.version],
-      ['正式发布 Commit', published.commit],
-      ['正式发布时间', published.at],
-    ]
-      .map(
-        ([key, value]) =>
-          '<div class="kv"><label>' + key + '</label><div>' + esc(value || '—') + '</div></div>',
-      )
-      .join('') +
-    '</div>'
+function recordsFor(part) {
+  return [...releaseHistory(getVersionAnchor())].reverse().flatMap(({ commit, published }) => {
+    const row = closure(commit)?.[part];
+    return published && (row?.savedAt || row?.submittedAt) ? [{ ...row, published }] : [];
+  });
+}
+
+function renderList(part, gate) {
+  const app = part === 'application';
+  const title = sections[app ? 'closing' : 'review'];
+  const query = (state.closureQuery || '').trim().toLowerCase();
+  const filter = state.closureFilter || '';
+  const rows = recordsFor(part).filter(
+    (row) =>
+      (!filter || status(row) === filter) &&
+      [
+        row.published.version,
+        row.published.commit,
+        project().name,
+        row.by,
+        row.summary,
+        row.delivery,
+      ].some((value) =>
+        String(value || '')
+          .toLowerCase()
+          .includes(query),
+      ),
   );
-}
-
-function renderApplication(gate) {
-  const application = gate.closing?.application;
-  const projectInfo = project();
+  const headers = app
+    ? ['项目名称', '版本', '实际完成时间', '交付数量', '交付物清单', '状态', '办理人', '操作']
+    : ['项目名称', '版本', '复盘摘要', '更新时间', '状态', '办理人', '操作'];
+  const body = rows
+    .map((row) => {
+      const values = app
+        ? [project().name, row.published.version, row.actual, row.outputs, row.delivery]
+        : [project().name, row.published.version, row.summary, row.submittedAt || row.savedAt];
+      return (
+        '<tr>' +
+        values.map((value) => '<td>' + esc(value || '—') + '</td>').join('') +
+        '<td>' +
+        tag(status(row), row.submittedAt ? 'green' : 'orange') +
+        '</td><td>' +
+        esc(row.by || '—') +
+        '</td><td><button class="op" data-release-page-action="open-detail"' +
+        ' data-release-commit="' +
+        esc(row.published.commit) +
+        '">查看详情</button></td></tr>'
+      );
+    })
+    .join('');
+  const create = writable(part, gate)
+    ? '<button class="btn primary" data-release-page-action="create">＋ ' +
+      (recordsFor(part).some((row) => row.published.commit === gate.commit)
+        ? '继续草稿'
+        : app
+          ? '新建结项'
+          : '新建复盘') +
+      '</button>'
+    : '';
   return (
-    '<section class="release-panel"><div class="release-panel-head"><div><h3>项目结项</h3></div></div>' +
-    '<div class="release-table-wrap"><table class="release-table"><thead><tr><th>项目名称</th><th>版本</th>' +
-    '<th>预期完成时间</th><th>实际完成时间</th><th>办理状态</th><th>操作</th></tr></thead><tbody><tr><td>' +
-    esc(projectInfo.name) +
-    '</td><td>' +
-    esc(gate.published.version) +
-    '</td><td>' +
-    esc(projectInfo.end || '—') +
-    '</td><td>' +
-    esc(application?.actual || '—') +
-    '</td><td>' +
-    status(application) +
-    '</td><td><button class="op" data-release-page-action="open-detail">' +
-    (closingCanEdit('application') ? '办理结项' : '查看详情') +
-    '</button></td></tr></tbody></table></div></section>'
+    '<section class="req-list-panel closure-list" aria-label="' +
+    title +
+    '"><div class="req-create-row">' +
+    create +
+    '<button class="btn req-search-icon" type="button" aria-label="搜索" data-release-page-action="focus-search">⌕</button>' +
+    '<button class="btn" data-release-page-action="toggle-filters">筛选</button></div>' +
+    '<div class="req-searchline"><input class="input" data-closure-query aria-label="搜索记录" ' +
+    'placeholder="搜索项目／版本／办理人" value="' +
+    esc(state.closureQuery || '') +
+    '"><span>按状态、版本和办理人查找记录</span></div>' +
+    (state.closureFiltersOpen
+      ? '<div class="req-filter-panel"><label>状态 <select class="input" data-closure-filter>' +
+        ['', '草稿', '已完成']
+          .map(
+            (key) =>
+              '<option value="' +
+              key +
+              '"' +
+              (key === filter ? ' selected' : '') +
+              '>' +
+              (key || '全部') +
+              '</option>',
+          )
+          .join('') +
+        '</select></label></div>'
+      : '') +
+    '<div class="release-table-wrap"><table class="release-table"><thead><tr>' +
+    headers.map((key) => '<th>' + key + '</th>').join('') +
+    '</tr></thead><tbody>' +
+    (body ||
+      '<tr><td colspan="' +
+        headers.length +
+        '">' +
+        (gate.published ? '暂无匹配的记录' : '正式发布后开放办理') +
+        '</td></tr>') +
+    '</tbody></table></div></section>'
   );
 }
 
 function renderClosing() {
-  if (!state.releaseSection) state.releaseSection = 'closing';
+  if (state.closureProject !== state.projectId) {
+    state.closureProject = state.projectId;
+    state.releaseSection = 'closing';
+    state.closureQuery = '';
+    state.closureFilter = '';
+    state.closureFiltersOpen = false;
+  }
   const gate = getReleaseGate();
-  const body = !gate.published
-    ? '<section class="release-panel card-pad"><h3>' +
-      (state.releaseSection === 'review' ? '项目复盘' : '项目结项') +
-      '</h3><p>正式发布后开放办理。</p></section>'
-    : '<div class="card card-pad">' +
-      versionInfo(gate.published) +
-      '<div class="form-foot">项目结项 ' +
-      status(gate.closing?.application) +
-      ' 项目复盘 ' +
-      status(gate.closing?.retro) +
-      '</div></div>' +
-      (state.releaseSection === 'review'
-        ? App.renderClosingReview(closingCanEdit('retro'), gate.commit)
-        : renderApplication(gate));
+  const latest =
+    gate.published ||
+    releaseHistory(getVersionAnchor())
+      .filter((item) => item.published)
+      .at(-1)?.published;
   return (
-    '<div class="release-reference-page"><div class="release-stage-layout">' +
+    '<section class="approval-bar closure-version-card">' +
+    versionInfo(latest) +
+    '</section>' +
+    '<div class="release-reference-page"><div class="release-stage-layout closure-stage-layout">' +
     nav() +
-    '<main class="release-main">' +
-    body +
-    '</main></div></div>'
+    renderList(state.releaseSection === 'review' ? 'retro' : 'application', gate) +
+    '</div></div>'
   );
 }
 App.renderClosing = renderClosing;
 
-function openApplication(gate) {
-  const item = gate.closing?.application || {};
-  const writable = closingCanEdit('application');
-  const readonly = writable ? '' : ' readonly';
+function drawerActions(part, commit, editable) {
+  const data = ' data-release-commit="' + esc(commit) + '"';
+  const button = (key, label, css = '') =>
+    '<button class="btn ' +
+    css +
+    '" data-release-drawer-action="' +
+    key +
+    '"' +
+    data +
+    '>' +
+    label +
+    '</button>';
+  const close = button('cancel', '关闭');
+  return editable
+    ? button(part === 'retro' ? 'review-save' : 'save', '保存草稿') +
+        close +
+        button(
+          part === 'retro' ? 'review-submit' : 'submit',
+          part === 'retro' ? '提交' : '提交结项',
+          'primary',
+        )
+    : close;
+}
+
+function applicationForm(item, commit, editable) {
+  const readonly = editable ? '' : ' readonly';
+  return (
+    '<div class="req-form-grid" data-closing-release-commit="' +
+    esc(commit) +
+    '"><div class="req-form-field"><label>实际完成时间</label><input type="date" ' +
+    'data-release-input="actual" value="' +
+    esc(item.actual || '') +
+    '"' +
+    readonly +
+    '></div>' +
+    '<div class="req-form-field"><label>交付产出数量</label><input type="number" min="0" ' +
+    'data-release-input="outputs" value="' +
+    esc(item.outputs || '') +
+    '"' +
+    readonly +
+    '></div>' +
+    '<div class="req-form-field full"><label>交付物清单</label><textarea data-release-input="delivery"' +
+    readonly +
+    '>' +
+    esc(item.delivery || '') +
+    '</textarea></div></div>'
+  );
+}
+
+function openEditor(part, commit, create) {
+  const gate = getReleaseGate();
+  const published = publishedFor(commit);
+  if (!published) return;
+  const editable = gate.commit === commit && writable(part, gate);
+  const item = closure(commit)?.[part] || {};
+  if (create ? !editable : !item.savedAt && !item.submittedAt) return;
+
+  state.closingEditor = { part, commit, projectId: state.projectId, draft: {} };
+  const title = sections[part === 'retro' ? 'review' : 'closing'];
   openDrawer(
-    '项目结项 · ' + project().name,
-    versionInfo(gate.published) +
-      '<div class="req-form-grid" data-closing-release-commit="' +
-      esc(gate.commit) +
-      '"><div class="req-form-field"><label>实际完成时间</label><input type="date" ' +
-      'data-release-input="actual" value="' +
-      esc(item.actual || '') +
-      '"' +
-      readonly +
-      '></div>' +
-      '<div class="req-form-field"><label>交付产出数量</label><input type="number" min="0" ' +
-      'data-release-input="outputs" value="' +
-      esc(item.outputs || '') +
-      '"' +
-      readonly +
-      '></div>' +
-      '<div class="req-form-field full"><label>交付物清单</label><textarea data-release-input="delivery"' +
-      readonly +
-      '>' +
-      esc(item.delivery || '') +
-      '</textarea></div></div>',
-    '<button class="btn" data-release-drawer-action="cancel">关闭</button>' +
-      (writable
-        ? ['save', 'submit']
-            .map(
-              (action) =>
-                '<button class="btn' +
-                (action === 'submit' ? ' primary' : '') +
-                '" data-release-drawer-action="' +
-                action +
-                '" data-release-commit="' +
-                esc(gate.commit) +
-                '">' +
-                (action === 'submit' ? '提交结项' : '保存草稿') +
-                '</button>',
-            )
-            .join('')
-        : ''),
+    (editable && create ? '新建' : '') + title + ' · ' + published.version,
+    versionInfo(published) +
+      (part === 'retro'
+        ? App.renderClosingReview(editable)
+        : applicationForm(item, commit, editable)),
+    drawerActions(part, commit, editable),
     state.projectId,
   );
   document.querySelector('#drawer').classList.add('req-drawer-large');
 }
 
-function savePart(part, submit, values) {
-  const record = work();
+function savePart(part, commit, submit, content) {
+  let record = closure(commit);
+  if (!record) {
+    record = { commit, application: {}, retro: {} };
+    (getVersionAnchor().closures ??= []).push(record);
+  }
   const at = nowStamp();
-  Object.assign(record[part], values, { savedAt: at, by: state.user.name });
-  const name = part === 'retro' ? '项目复盘' : '项目结项';
+  Object.assign((record[part] ??= {}), content, { savedAt: at, by: state.user.name });
+  const name = sections[part === 'retro' ? 'review' : 'closing'];
   if (submit) {
     record[part].submittedAt = at;
-    logFlowNote(name + '已完成，关联发布 Commit ' + record.commit);
+    logFlowNote(name + '已完成，关联发布 Commit ' + commit);
   }
   if (record.application.submittedAt && record.retro.submittedAt) {
     getFlow().steps.closing = true;
@@ -190,40 +291,58 @@ function savePart(part, submit, values) {
     project().progress = 100;
     logFlowNote('项目结项与复盘均已完成');
   }
+  closeDrawer();
   App.render();
   showToast(name + (submit ? '已完成' : '草稿已保存'));
+}
+
+function inClosing() {
+  return state.view === 'project-lifecycle' && state.lifecycleStage === 'closing';
 }
 
 export function bindClosingEvents() {
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-release-page-action], [data-release-drawer-action]');
-    if (
-      !button ||
-      button.disabled ||
-      state.view !== 'project-lifecycle' ||
-      state.lifecycleStage !== 'closing'
-    )
-      return;
+    if (!button || button.disabled || !inClosing()) return;
     const action = button.dataset.releasePageAction || button.dataset.releaseDrawerAction;
+    const part = state.releaseSection === 'review' ? 'retro' : 'application';
     if (action === 'section') {
       state.releaseSection = button.dataset.releaseSection;
+      state.closureQuery = '';
+      state.closureFilter = '';
+      state.closureFiltersOpen = false;
       App.render();
       return;
     }
-    if (action === 'cancel') return closeDrawer();
+    if (action === 'focus-search') return document.querySelector('[data-closure-query]')?.focus();
+    if (action === 'toggle-filters') {
+      state.closureFiltersOpen = !state.closureFiltersOpen;
+      App.render();
+      return;
+    }
     const gate = getReleaseGate();
-    if (action === 'open-detail' && gate.published) return openApplication(gate);
+    if (action === 'create') return openEditor(part, gate.commit, true);
+    if (action === 'open-detail') return openEditor(part, button.dataset.releaseCommit, false);
+    if (action === 'cancel') return closeDrawer();
 
-    const part = action.startsWith('review-') ? 'retro' : 'application';
-    const submit = action === 'submit' || action === 'review-submit';
-    if (button.dataset.releaseCommit !== gate.commit || !closingCanEdit(part))
+    const editor = state.closingEditor;
+    if (
+      button.dataset.releaseCommit !== gate.commit ||
+      editor?.commit !== gate.commit ||
+      editor.projectId !== state.projectId ||
+      !writable(editor.part, gate)
+    )
       return showToast('当前版本或角色不可办理此操作', 'warn');
 
-    if (part === 'retro') {
+    if (editor.part === 'retro' && ['review-save', 'review-submit'].includes(action)) {
       const content = App.collectClosingReview();
-      if (!content || (submit && !content.summary)) return showToast('请填写项目复盘正文', 'warn');
-      savePart(part, submit, content);
-    } else if (['save', 'submit'].includes(action)) {
+      if (!content || (action === 'review-submit' && !content.summary))
+        return showToast('请填写项目复盘正文', 'warn');
+      savePart('retro', gate.commit, action === 'review-submit', {
+        ...content,
+        v491Comments: App.closingReviewRecord().v491Comments || [],
+      });
+    } else if (editor.part === 'application' && ['save', 'submit'].includes(action)) {
       const values = Object.fromEntries(
         [...document.querySelectorAll('#drawer.show [data-release-input]')].map((input) => [
           input.dataset.releaseInput,
@@ -231,10 +350,23 @@ export function bindClosingEvents() {
         ]),
       );
       if (!Object.hasOwn(values, 'delivery')) return;
-      if (submit && (!values.actual || !values.delivery))
+      if (action === 'submit' && (!values.actual || !values.delivery))
         return showToast('请填写实际完成时间与交付物清单', 'warn');
-      closeDrawer();
-      savePart(part, submit, values);
+      savePart('application', gate.commit, action === 'submit', values);
     }
+  });
+  document.addEventListener('input', (event) => {
+    if (!inClosing() || !event.target.matches('[data-closure-query]')) return;
+    state.closureQuery = event.target.value;
+    const position = event.target.selectionStart;
+    App.render();
+    const field = document.querySelector('[data-closure-query]');
+    field?.focus();
+    field?.setSelectionRange(position, position);
+  });
+  document.addEventListener('change', (event) => {
+    if (!inClosing() || !event.target.matches('[data-closure-filter]')) return;
+    state.closureFilter = event.target.value;
+    App.render();
   });
 }

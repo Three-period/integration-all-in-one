@@ -4,15 +4,26 @@ import { esc } from '../core/dom.js';
 import { showToast } from './toast.js';
 
 const adapters = new Map();
+const previousMock = '当前为展示文档';
+const uploadMock =
+  '当前文档已经上传，并且在线解析为在线文档，但当前为演示功能，所以并不真实体现文档内容，仅表达功能可用';
+
+export function normalizeMockDocument(content) {
+  if (content === previousMock) return uploadMock;
+  if (content === '<p>' + previousMock + '</p>') return '<p>' + uploadMock + '</p>';
+  return content;
+}
 
 export function documentToolsToolbar() {
   return '<button type="button" data-doc-action="open-comments" aria-expanded="false">评论</button>';
 }
 
-export function documentUploadControl() {
+export function documentUploadControl(actions = '') {
   return (
     '<div class="document-tools-upload"><button class="btn" type="button" data-doc-action="upload">上传文档</button>' +
-    '<input type="file" data-doc-file hidden></div>'
+    '<input type="file" data-doc-file hidden>' +
+    actions +
+    '</div>'
   );
 }
 
@@ -74,7 +85,7 @@ function showComments(root, editor, adapter, quote) {
   const panel = root.querySelector('.document-tools-panel');
   if (quote) panel.querySelector('[data-doc-quote]').textContent = quote;
   panel.hidden = false;
-  root.querySelector('[data-doc-action="open-comments"]').setAttribute('aria-expanded', 'true');
+  root.querySelector('[data-doc-action="open-comments"]')?.setAttribute('aria-expanded', 'true');
   updateComments(root, editor, adapter);
 }
 
@@ -123,7 +134,7 @@ export function initDocumentTools() {
       root.querySelector('.document-tools-panel').hidden = true;
       root
         .querySelector('[data-doc-action="open-comments"]')
-        .setAttribute('aria-expanded', 'false');
+        ?.setAttribute('aria-expanded', 'false');
       return;
     }
     if (!editable(editor)) return;
@@ -161,7 +172,7 @@ export function initDocumentTools() {
     const editor = root.querySelector('[data-doc-editor]');
     fileInput.value = '';
     if (!editable(editor)) return;
-    editor.innerHTML = '<p>当前为展示文档</p>';
+    editor.innerHTML = '<p>' + uploadMock + '</p>';
     editor.dispatchEvent(new Event('input', { bubbles: true }));
     const form = root.querySelector('[data-doc-comment-form]');
     form.querySelector('[data-doc-quote]').textContent = '';

@@ -135,13 +135,13 @@
 }
 .v5-gate {
   border: 1px solid #dae2ed;
-  padding: 12px;
+  padding: 7px 9px;
   border-radius: 6px;
 }
 .v5-gate div {
   font-size: 11px;
   color: #667085;
-  margin-top: 8px;
+  margin-top: 4px;
   line-height: 1.6;
 }
 .v5-issue-block {

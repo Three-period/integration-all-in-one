@@ -1,9 +1,4 @@
-import {
-  documentToolsPanel,
-  documentToolsToolbar,
-  documentUploadControl,
-  registerDocumentTools,
-} from '../components/document-tools.js';
+import { normalizeMockDocument, registerDocumentTools } from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
 import { getDevPrep, getDevReview, getVersionAnchor } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
@@ -269,30 +264,22 @@ function openSelfTestDrawer() {
     record = getDevPrep().self || findCurrentRecord(d.selfTests);
   openDevDrawer(
     '自测报告 · 在线编写',
-    devPanel(
-      '自测报告正文',
-      '<div class="v35-notice">当前责任人 ' +
-        escText(d.developer) +
-        ' · 自测报告在提交 Commit 前完成，提交后再关联当前版本。</div><div class="v35-field" data-document-tools="self"><div class="v35-row">' +
-        documentToolsToolbar() +
-        '<button type="button" class="btn" data-doc-action="freeze-thread">' +
-        (d.selfFrozen ? '解冻评论' : '冻结评论') +
-        '</button></div><div id="v35SelfEditor" data-doc-editor contenteditable="true" style="border:1px solid #d6deeb;min-height:130px;padding:12px;line-height:1.7;border-radius:5px" aria-label="自测报告在线编辑">' +
-        (d.selfHtml || record?.html || escText(record ? record.text : d.selfText)) +
-        '</div>' +
-        documentToolsPanel() +
-        '</div>' +
-        documentUploadControl() +
-        '<div class="v35-row">' +
+    App.renderSelfTestDocument({
+      html:
+        d.selfHtml ||
+        record?.html ||
+        (record?.text ? escText(normalizeMockDocument(record.text)) : ''),
+      text: d.selfText,
+      status: record?.result || '草稿',
+      actions:
         devButton('保存草稿', 'save-self') +
         devButton(
           '提交自测报告',
           'submit-self',
           getDevPrep().smoke ? '' : 'disabled title="须先完成冒烟测试"',
           'primary',
-        ) +
-        '</div>',
-    ) +
+        ),
+    }) +
       devPanel(
         '自测报告版本历史',
         d.selfTests.length
@@ -313,7 +300,7 @@ function openSelfTestDrawer() {
                   ' · ' +
                   escText(x.at) +
                   '<p>' +
-                  escText(x.text) +
+                  escText(normalizeMockDocument(x.text)) +
                   '</p></div>'
                 );
               })
