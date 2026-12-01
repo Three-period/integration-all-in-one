@@ -363,7 +363,21 @@ function changeDetailPanel(r) {
     changeField('审核人', 'reviewer', r.reviewer, false, false, false) +
     changeField('变更原因', 'reason', r.reason, true, true, false) +
     changeField('变更内容', 'content', r.content, true, true, false) +
-    '</div><div class="detail-section"><h4>在线评论</h4><div class="change-comment-list">' +
+    '</div>' +
+    (r.softwareBaseline
+      ? '<div class="detail-section"><h4>软件版本追溯</h4>' +
+        changeMetaRow(
+          '原发布版本',
+          r.softwareBaseline.version + ' · ' + r.softwareBaseline.commit,
+        ) +
+        changeMetaRow(
+          'GitLab 新版本',
+          r.softwareVersion.version + ' · ' + r.softwareVersion.commit,
+        ) +
+        changeMetaRow('GitLab 仓库', r.softwareVersion.repo) +
+        '</div>'
+      : '') +
+    '<div class="detail-section"><h4>在线评论</h4><div class="change-comment-list">' +
     (r.comments && r.comments.length
       ? r.comments
           .map(function (c) {

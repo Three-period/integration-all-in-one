@@ -2,7 +2,7 @@
  * 流程视图 · 流程图（桌面 / 平板）。
  *
  * 保留原流程图的拓扑：四个环节分区、I–IV 类设计分支、单板 / 长运测试分叉、
- * 橙色虚线退回路径、紫色特殊流程（ECN / PCN、紧急临时下发）。节点为圆形：
+ * 橙色虚线退回路径、紫色特殊流程（ECN、紧急临时下发）。节点为圆形：
  * 阶段节点为蓝色系，审核节点为红色系；已完成点亮，进行中带外圈，未开始为灰色，
  * 本项目不涉及的分支变淡并以虚线表示。四个环节排成两行，桌面无需横向滚动。
  */
@@ -200,32 +200,48 @@ function nodes(h) {
       y: ROW2_MAIN,
     },
     {
-      key: 'releaseReview',
-      label: '发布评审',
+      key: 'releaseReady',
+      label: '待发布',
       stage: 'release',
-      kind: 'approval',
+      kind: 'content',
       x: c4(0),
       y: ROW2_MAIN,
-      done: h.releaseApproved,
+      done: () => h.releaseGate.testPass,
+    },
+    {
+      key: 'ecn',
+      label: 'ECN',
+      stage: 'release',
+      kind: 'content',
+      x: c4(1),
+      y: ROW2_MAIN,
+      done: () => !!h.releaseGate.record?.ecn?.submittedAt,
     },
     {
       key: 'archive',
       label: '文档归档',
       stage: 'release',
       kind: 'content',
-      x: c4(1),
+      x: c4(2),
       y: ROW2_MAIN,
-      done: h.releaseApproved,
+      done: () => !!h.releaseGate.record?.archive,
     },
     {
       key: 'publish',
-      label: '版本发布',
+      label: '正式发布',
       stage: 'release',
       kind: 'content',
-      x: c4(2),
+      x: c4(3),
       y: ROW2_MAIN,
     },
-    { key: 'closing', label: '结项', stage: 'closing', kind: 'content', x: c4(3), y: ROW2_MAIN },
+    {
+      key: 'closing',
+      label: '结项与复盘',
+      stage: 'closing',
+      kind: 'content',
+      x: c4(4),
+      y: ROW2_MAIN,
+    },
     {
       key: 'end',
       label: '完成',
@@ -233,16 +249,15 @@ function nodes(h) {
       kind: 'end',
       small: true,
       x: c4(4),
-      y: ROW2_MAIN,
+      y: ROW2_L1,
     },
-    { key: 'ecn', label: 'ECN / PCN', stage: 'release', kind: 'special', x: c4(1), y: ROW2_L1 },
     {
       key: 'emergency',
       label: '紧急临时下发',
       lines: ['紧急临时', '下发'],
       stage: 'release',
       kind: 'special',
-      x: c4(1),
+      x: c4(0),
       y: ROW2_L2,
     },
   ];
@@ -336,46 +351,20 @@ function forwardEdges() {
       ],
     },
     { from: 'system', to: 'testReview' },
-    { from: 'testReview', to: 'releaseReview' },
-    { from: 'releaseReview', to: 'archive' },
+    { from: 'testReview', to: 'releaseReady' },
+    { from: 'releaseReady', to: 'ecn' },
+    { from: 'ecn', to: 'archive' },
     { from: 'archive', to: 'publish' },
     { from: 'publish', to: 'closing' },
     { from: 'closing', to: 'end' },
-    {
-      from: 'releaseReview',
-      to: 'ecn',
-      special: true,
-      via: [
-        [c4(0) + P2 / 2, ROW2_MAIN],
-        [c4(0) + P2 / 2, ROW2_L1],
-      ],
-    },
-    {
-      from: 'ecn',
-      to: 'publish',
-      special: true,
-      via: [
-        [c4(2) - P2 / 2, ROW2_L1],
-        [c4(2) - P2 / 2, ROW2_MAIN],
-      ],
-    },
-    {
-      from: 'releaseReview',
-      to: 'emergency',
-      special: true,
-      via: [
-        [c4(0) + P2 / 2, ROW2_MAIN],
-        [c4(0) + P2 / 2, ROW2_L2],
-      ],
-    },
+    { from: 'releaseReady', to: 'emergency', special: true },
     {
       from: 'emergency',
-      to: 'publish',
+      to: 'ecn',
       special: true,
-      via: [
-        [c4(2) - P2 / 2, ROW2_L2],
-        [c4(2) - P2 / 2, ROW2_MAIN],
-      ],
+      label: '补办',
+      labelAt: [c4(1) + 20, ROW2_L1 + 16],
+      via: [[c4(1), ROW2_L2]],
     },
   ];
 }
@@ -392,7 +381,6 @@ const BACK_EDGES = [
   { from: 'detailReviewII', to: 'detailII' },
   { from: 'detailReviewIII', to: 'detailIII' },
   { from: 'testReview', to: 'coding', label: '测试审核不通过：返回开发 / 相关测试环节' },
-  { from: 'releaseReview', to: 'system', label: '不通过，返回整机测试', high: true },
 ];
 
 /* ---------- 绘制 ---------- */
@@ -651,7 +639,7 @@ export function renderFlowDiagram(h) {
     (S04.x + 26) +
     '" y="' +
     (ROW2_L2 + 94) +
-    '">紫色为特殊流程，评审通过后可直接进入版本发布。</text>';
+    '">临时下发后补办 ECN，同样经文档归档完成正式发布。</text>';
 
   return (
     '<svg class="fd-svg" viewBox="0 0 ' +

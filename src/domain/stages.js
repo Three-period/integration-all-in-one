@@ -68,10 +68,7 @@ export function isStageDone(stage, facts) {
   if (stage === 'development') return isHandoffReady(facts.dev);
   if (stage === 'testing') return !!facts.gate.testPass;
   if (stage === 'release') return !!facts.gate.published;
-  if (stage === 'closing') {
-    const gate = facts.gate;
-    return !!(gate.published && gate.closingCommit && gate.closingCommit === gate.commit);
-  }
+  if (stage === 'closing') return !!(facts.gate.published && facts.gate.closingComplete);
   return !!facts.flowSteps[stage];
 }
 

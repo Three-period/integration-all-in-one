@@ -40,16 +40,17 @@ describe('approval flow', () => {
     const r = submit();
     expect(r).toMatchObject({
       status: APPROVAL_STATUS.PENDING,
-      approvers: ['testManager', 'qualityManager'],
+      approvers: ['testManager'],
     });
     expect(canDecide(r, 'testManager')).toBe(true);
+    expect(canDecide(r, 'qualityManager')).toBe(false);
     expect(canDecide(r, 'rdDirector')).toBe(false);
   });
 
   it('approves with any one approver', () => {
     const res = decideApproval(submit(), {
-      role: 'qualityManager',
-      user: '质量主管',
+      role: 'testManager',
+      user: '测试主管',
       decision: 'approve',
       at: 't1',
     });

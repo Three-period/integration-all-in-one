@@ -20,6 +20,8 @@ const PERMISSIONS = {
   'testing.execute': ['tester'],
   /** 测试阶段退回开发整改 */
   'testing.returnToDevelopment': ['tester', 'testManager'],
+  'release.manage': ['project', 'rdManager', 'rdDirector'],
+  'closing.manage': ['project', 'rdManager'],
   /** 冒烟、自测、提交 Commit、申请检视、提测 */
   'dev.submit': ['developer'],
   /** 专业检视、问题裁定、检视准出 */

@@ -58,12 +58,10 @@ import { initOperations } from './pages/operations.js';
 import { initDocumentTools } from './components/document-tools.js';
 import { initDocEditor } from './components/doc-editor.js';
 import { initDevReview } from './features/dev-review.js';
-import { initStageProgress } from './features/stage-progress.js';
 import { initReviewerTasks } from './pages/review/reviewer-tasks.js';
 import { initAssetGallery } from './pages/assets.js';
 import { initReviewEvidence } from './pages/review/evidence.js';
 import { initReportStageGate } from './features/report-stage-gate.js';
-import { initVersionAnchor } from './features/version-anchor.js';
 import { initStageApproval } from './features/stage-approval.js';
 import { initLifecycleFlow } from './features/lifecycle-flow.js';
 import { initInlineDocuments } from './features/inline-documents.js';
@@ -100,12 +98,10 @@ const bootSequence = [
   initOperations, // 运营看板
   initDocEditor, // V33 在线文档编辑器
   initDevReview, // V35/V45/V46 开发与 AI 检视
-  initStageProgress, // V38 跨阶段共享状态
   initReviewerTasks, // V41 检视任务入口与 AI 检视运营
   initAssetGallery, // V42 业务资产管理
   initReviewEvidence, // V43 检视证据抽屉
   initReportStageGate, // V49.1 测试报告 / 复盘只读门禁
-  initVersionAnchor, // V52 跨阶段 Commit 锚点与测试/发布/结项门禁
   initStageApproval, // 阶段审核：提交、审核通过 / 退回
   initLifecycleFlow, // V47 统一 Mock 生命周期与角色门禁
   initInlineDocuments, // V47 需求/设计抽屉内联文档

@@ -36,8 +36,8 @@ export function initReportStageGate() {
   }
   function docFor(kind) {
     if (kind === 'retro') {
-      const d = state.releaseReviewDraft || {};
-      if (!d.v491Rich) {
+      const d = App.closingReviewRecord();
+      if (d.v491Rich == null) {
         d.v491Rich =
           '<h1>1. 项目总结</h1><p>' +
           e(d.summary || '请填写项目复盘总结。') +
@@ -68,7 +68,7 @@ export function initReportStageGate() {
     },
     freezeComment: true,
   });
-  function rich(kind) {
+  function rich(kind, editable = true) {
     const d = docFor(kind);
     return (
       '<section class="v491-doc" data-document-tools="report" data-v491-doc="' +
@@ -85,7 +85,9 @@ export function initReportStageGate() {
       ]
         .map(
           (x) =>
-            '<button type="button" data-v491="format" data-format="' +
+            '<button type="button" ' +
+            (editable ? '' : 'disabled ') +
+            'data-v491="format" data-format="' +
             x[0] +
             '">' +
             x[1] +
@@ -93,7 +95,9 @@ export function initReportStageGate() {
         )
         .join('') +
       documentToolsToolbar() +
-      '</div><div class="v491-editor" contenteditable="true" aria-label="在线富文本正文" data-doc-editor data-v491-editor>' +
+      '</div><div class="v491-editor" contenteditable="' +
+      editable +
+      '" aria-label="在线富文本正文" data-doc-editor data-v491-editor>' +
       d.item[d.htmlKey] +
       '</div>' +
       documentToolsPanel() +
@@ -192,35 +196,46 @@ export function initReportStageGate() {
     if (root) saveRich(root);
     return r;
   };
-  // Existing retrospective save/submit event remains; allow it to read rich text through its existing 'summary' field.
-
-  App.renderClosingReview = function () {
-    const d = state.releaseReviewDraft;
+  App.renderClosingReview = function (editable, commit) {
+    const actions = editable
+      ? ['review-save', 'review-submit']
+          .map(
+            (action) =>
+              '<button class="btn' +
+              (action === 'review-submit' ? ' primary' : '') +
+              '" data-release-page-action="' +
+              action +
+              '" data-release-commit="' +
+              e(commit) +
+              '">' +
+              (action === 'review-submit' ? '提交复盘' : '保存草稿') +
+              '</button>',
+          )
+          .join('')
+      : '';
     return (
-      '<section class="release-panel"><div class="release-panel-head"><div><h3>项目复盘</h3><p>在线编写复盘正文 · ' +
-      e(d.status || '草稿') +
-      '</p></div><div class="release-actions"><button class="btn" data-release-page-action="review-save">保存草稿</button><button class="btn primary" data-release-page-action="review-submit">提交复盘</button></div></div><div class="release-review"><div class="release-review-editor"><div class="release-review-body" style="padding:14px">' +
-      rich('retro') +
+      '<section class="release-panel"><div class="release-panel-head"><h3>项目复盘</h3>' +
+      '<div class="release-actions">' +
+      actions +
+      '</div></div><div class="release-review">' +
+      '<div class="release-review-editor"><div class="release-review-body" style="padding:14px">' +
+      rich('retro', editable) +
       '</div></div></div></section>'
     );
   };
-  // Capture saved text before V37/V37-tab/retrospective handlers and preserve comments on tab change.
+  App.collectClosingReview = function () {
+    const editor = document.querySelector('[data-v491-doc="retro"] [data-v491-editor]');
+    if (!editor?.isContentEditable) return null;
+    return { v491Rich: editor.innerHTML, summary: strip(editor.innerHTML) };
+  };
+
   document.addEventListener(
     'click',
     function (ev) {
-      const b = ev.target.closest(
-        '[data-v37-report-action],[data-v37-report-tab],[data-release-page-action]',
-      );
+      const b = ev.target.closest('[data-v37-report-action],[data-v37-report-tab]');
       if (!b) return;
       if (b.matches('[data-v37-report-action],[data-v37-report-tab]')) {
         const root = document.querySelector('[data-v491-doc="' + state.testingSection + '"]');
-        if (root) saveRich(root);
-      }
-      if (
-        b.dataset.releasePageAction === 'review-save' ||
-        b.dataset.releasePageAction === 'review-submit'
-      ) {
-        const root = document.querySelector('[data-v491-doc="retro"]');
         if (root) saveRich(root);
       }
     },

@@ -5,6 +5,7 @@
  * 规则（或签、退回需填写意见、默认审核角色）见 domain/approvals.js。
  */
 import {
+  APPROVAL_STAGES,
   APPROVAL_STATUS,
   APPROVER_ROLES,
   canDecide,
@@ -106,9 +107,9 @@ function submitBlocker(stage, deliverable) {
       return '请先完成测试退回缺陷的回归验证';
     const check = App.testReportRequirements();
     if (check.missing.length) return '请先提交 ' + check.missing.join('、');
+    if (check.items.find((item) => item.kind === 'system')?.row?.result !== '通过')
+      return '整机测试须通过后才能提交测试审核';
   }
-  if (stage === 'release' && !getReleaseGate().testPass)
-    return '测试审核尚未通过，无法提交发布评审';
   return '';
 }
 
@@ -124,14 +125,6 @@ function describeDeliverable(stage) {
       reportIds: check.items.filter((i) => i.row).map((i) => i.row.id),
     };
   }
-  if (stage === 'release') {
-    const z = getReleaseGate();
-    return {
-      title: '发布评审 · ' + (z.version || p.version || 'V1.0') + ' · ' + z.commit,
-      commit: z.commit,
-      version: z.version || p.version || 'V1.0',
-    };
-  }
   return { title: '' };
 }
 
@@ -140,6 +133,7 @@ function describeDeliverable(stage) {
  * 其余阶段按当前项目数据生成。成功返回 true。
  */
 export function submitStageApproval(stage, deliverable) {
+  if (!APPROVAL_STAGES.includes(stage)) return false;
   const item = deliverable || describeDeliverable(stage);
   const blocker = submitBlocker(stage, item);
   if (blocker) {
@@ -214,33 +208,30 @@ const EFFECTS = {
       reviewer: by.user,
       at: by.at,
       reportIds: req.deliverable.reportIds,
+      ...(approved
+        ? {
+            reports: structuredClone(
+              App.getSubmittedTestReports(req.deliverable.commit, req.deliverable.reportIds),
+            ),
+          }
+        : {}),
     };
     f.steps.testing = approved;
     if (!approved) return;
     p.progress = Math.max(Number(p.progress) || 0, 82);
     p.flowStatus = '发布阶段';
   },
-  release(req, approved, p, f, by) {
-    const x = getVersionAnchor();
-    x.releaseReview = {
-      status: approved ? '已通过' : '已退回',
-      commit: req.deliverable.commit,
-      version: req.deliverable.version,
-      reviewer: by.user,
-      at: by.at,
-    };
-    if (!state.v37PublishReview) state.v37PublishReview = {};
-    state.v37PublishReview[req.projectId] = x.releaseReview;
-  },
 };
 
 /** 测试、发布审核绑定提交时的 Commit；提交后版本变化需重新提交。 */
 function decisionBlocker(req) {
-  if (
-    (req.stage === 'testing' || req.stage === 'release') &&
-    req.deliverable.commit !== getReleaseGate().commit
-  )
+  if (req.stage === 'testing' && req.deliverable.commit !== getReleaseGate().commit)
     return '提交审核后开发移交版本已变化，请退回后重新提交';
+  if (req.stage === 'testing') {
+    const system = App.testReportRequirements().items.find((item) => item.kind === 'system')?.row;
+    if (system?.result !== '通过' || !req.deliverable.reportIds?.includes(system.id))
+      return '整机测试通过后，请基于对应报告重新提交测试审核';
+  }
   return '';
 }
 
@@ -286,7 +277,7 @@ function decide(id, decision, comment) {
 
 function openDecision(id, decision) {
   const req = approvalRequests.find((r) => r.id === id);
-  if (!req) return;
+  if (!req || !canDecide(req, state.role)) return;
   const approve = decision === 'approve';
   const projectName = projects[req.projectId] ? projects[req.projectId].name : req.projectId;
   openModal(
@@ -405,7 +396,7 @@ function submitButton(stage) {
 
 /** 阶段审核卡片：简要状态、交付物标签和阶段操作。 */
 export function renderApprovalBar(stage) {
-  if (!APPROVAL_TITLES[stage]) return '';
+  if (!APPROVAL_STAGES.includes(stage)) return '';
   const pending =
     stage === 'design' || stage === 'testing'
       ? []
@@ -498,34 +489,32 @@ export function renderApproverConfig() {
     '<section class="card card-pad approver-config"><h3 class="section-title">审核人配置 <small>各阶段提交审核后推送给勾选的角色，任意一位审核即可</small></h3><div class="table-scroll"><table class="approver-table"><thead><tr><th>阶段</th>' +
     roles.map((r) => '<th>' + esc(APPROVER_ROLES[r]) + '</th>').join('') +
     '</tr></thead><tbody>' +
-    Object.keys(APPROVAL_TITLES)
-      .map((stage) => {
-        const selected = stageApprovers(p, stage);
-        return (
-          '<tr><th scope="row">' +
-          APPROVAL_TITLES[stage] +
-          '</th>' +
-          roles
-            .map(
-              (r) =>
-                '<td><input type="checkbox" aria-label="' +
-                APPROVAL_TITLES[stage] +
-                ' · ' +
-                esc(APPROVER_ROLES[r]) +
-                '" data-approver-stage="' +
-                stage +
-                '" data-approver-role="' +
-                r +
-                '"' +
-                (selected.includes(r) ? ' checked' : '') +
-                (editable ? '' : ' disabled') +
-                '></td>',
-            )
-            .join('') +
-          '</tr>'
-        );
-      })
-      .join('') +
+    APPROVAL_STAGES.map((stage) => {
+      const selected = stageApprovers(p, stage);
+      return (
+        '<tr><th scope="row">' +
+        APPROVAL_TITLES[stage] +
+        '</th>' +
+        roles
+          .map(
+            (r) =>
+              '<td><input type="checkbox" aria-label="' +
+              APPROVAL_TITLES[stage] +
+              ' · ' +
+              esc(APPROVER_ROLES[r]) +
+              '" data-approver-stage="' +
+              stage +
+              '" data-approver-role="' +
+              r +
+              '"' +
+              (selected.includes(r) ? ' checked' : '') +
+              (editable && stage !== 'testing' ? '' : ' disabled') +
+              '></td>',
+          )
+          .join('') +
+        '</tr>'
+      );
+    }).join('') +
     '</tbody></table></div>' +
     (editable ? '' : '<p class="mini-note">仅产品经理、项目经理可以调整审核人。</p>') +
     '</section>'
@@ -565,6 +554,12 @@ export function initStageApproval() {
     if (!box) return;
     const p = project();
     const stage = box.dataset.approverStage;
+    if (
+      !['product', 'project'].includes(state.role) ||
+      !APPROVAL_STAGES.includes(stage) ||
+      stage === 'testing'
+    )
+      return;
     const selected = stageApprovers(p, stage).filter((r) => r !== box.dataset.approverRole);
     if (box.checked) selected.push(box.dataset.approverRole);
     if (!selected.length) {

@@ -5,7 +5,7 @@ import {
   registerDocumentTools,
 } from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
-import { getDevPrep, getDevReview } from '../store/lifecycle.js';
+import { getDevPrep, getDevReview, getVersionAnchor } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
 import { closeDrawer, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
@@ -22,7 +22,9 @@ import {
 import { isRecheckRun as isRecheckRunRule } from '../domain/review-gates.js';
 import { syncHandoff } from './version-anchor.js';
 import { bindRepairCommit, repairsDue, versionList } from './test-feedback.js';
-import { state } from '../store/state.js';
+import { project, state } from '../store/state.js';
+import { adjustmentProjectId } from '../data/projects.js';
+import { releaseHistory } from '../domain/release-gate.js';
 
 /* V35: Same-task, same-developer, same-commit mock lifecycle for development & review. */
 
@@ -157,6 +159,51 @@ function openDevDrawer(title, body, foot) {
   );
 }
 
+function publishedVersions() {
+  return releaseHistory(getVersionAnchor()).filter((record) => record.published);
+}
+
+function releaseChanges(baseline) {
+  return (state.changeRecords || []).filter(
+    (item) =>
+      adjustmentProjectId(item) === state.projectId &&
+      ['评审通过', '执行变更'].includes(item.status) &&
+      (!item.softwareBaseline || item.softwareBaseline.commit === baseline?.commit),
+  );
+}
+
+function nextReleaseFields(d) {
+  const baseline = publishedVersions().at(-1);
+  if (!baseline) return '';
+  const current = d.commits.find((item) => item.commit === d.commit);
+  return (
+    '<div class="v35-notice">正式发布基线 ' +
+    escText(baseline.version) +
+    ' · ' +
+    escText(baseline.commit) +
+    ' 已冻结。请关联已通过评审的变更，并登记 GitLab 新版本。</div>' +
+    '<div class="v35-field"><label for="releaseChange">关联变更</label><select id="releaseChange">' +
+    '<option value="">请选择</option>' +
+    releaseChanges(baseline)
+      .map(
+        (item) =>
+          '<option value="' +
+          escText(item.id) +
+          '"' +
+          (item.id === current?.changeId ? ' selected' : '') +
+          '>' +
+          escText(item.id + ' · ' + item.name) +
+          '</option>',
+      )
+      .join('') +
+    '</select></div>' +
+    '<div class="v35-field"><label for="nextReleaseVersion">GitLab 新版本</label>' +
+    '<input id="nextReleaseVersion" placeholder="例如 V2.7" value="' +
+    escText(current?.commit !== baseline.commit ? current?.releaseVersion || '' : '') +
+    '"></div>'
+  );
+}
+
 function openRepoDrawer() {
   var d = getDevReview();
   openDevDrawer(
@@ -170,6 +217,7 @@ function openRepoDrawer() {
         '"></div><div class="v35-field"><label>当前 Commit（输入新的提交 SHA / 版本号）</label><input id="v35Commit" placeholder="例如 a7d42f1" value="' +
         escText(d.commit) +
         '"></div>' +
+        nextReleaseFields(d) +
         (repairsDue().length
           ? '<div class="v35-field"><label for="repairSummary">整改说明 *</label><textarea id="repairSummary" required></textarea></div>'
           : '') +
@@ -338,7 +386,8 @@ function openAiReviewDrawer() {
     r = latestAiRun(),
     ready = getDevReadiness(),
     check = aiRequestCheck(ready),
-    can = check.ok;
+    frozen = publishedVersions().some((item) => item.commit === d.commit),
+    can = check.ok && !frozen;
   var tabs =
     '<div class="v35-section-tabs">' +
     [
@@ -378,11 +427,15 @@ function openAiReviewDrawer() {
       devButton(
         '提交 AI 检视申请',
         'request-ai',
-        can ? '' : 'disabled title="' + escText(check.reason) + '"',
+        can ? '' : 'disabled title="' + escText(frozen ? '正式发布版本已冻结' : check.reason) + '"',
         'primary',
       ) +
       '</div>' +
-      (can ? '' : '<div class="v35-notice warn">' + escText(check.reason) + '</div>') +
+      (can
+        ? ''
+        : '<div class="v35-notice warn">' +
+          escText(frozen ? '正式发布版本已冻结，请通过变更提报新版本。' : check.reason) +
+          '</div>') +
       (r
         ? devPanel(
             '当前检视批次 ' + escText(r.id) + ' · ' + escText(r.commit),
@@ -808,12 +861,35 @@ export function initDevReview() {
         showToast('请填写本次 Commit 的整改说明', 'warn');
         return;
       }
+      const history = publishedVersions();
+      const baseline = history.at(-1);
+      const repo = document.querySelector('#v35Repo').value.trim();
+      const releaseVersion = document.querySelector('#nextReleaseVersion')?.value.trim();
+      const changeId = document.querySelector('#releaseChange')?.value;
+      const change = releaseChanges(baseline).find((item) => item.id === changeId);
+      if (
+        baseline &&
+        (!repo ||
+          !change ||
+          !releaseVersion ||
+          history.some((item) => item.version === releaseVersion || item.commit === commit))
+      ) {
+        showToast('已发布版本被冻结，请选择已评审变更，并提供新的 GitLab 版本和 Commit', 'warn');
+        return;
+      }
       const previous = d.commits.find((c) => c.commit === d.commit);
       if (previous) {
         previous.repo ??= d.repo;
         previous.branch ??= d.branch;
       }
-      d.repo = document.querySelector('#v35Repo').value.trim();
+      if (baseline) {
+        change.softwareBaseline ??= { version: baseline.version, commit: baseline.commit };
+        change.softwareVersion = { version: releaseVersion, commit, repo };
+        change.status = '执行变更';
+        project().status = '进行中';
+        project().flowStatus = '开发阶段';
+      }
+      d.repo = repo;
       d.branch = document.querySelector('#v35Branch').value.trim();
       d.commit = commit;
       if (d.reviewV5?.process) d.reviewV5.process.currentCommit = commit;
@@ -824,6 +900,7 @@ export function initDevReview() {
         repo: d.repo,
         branch: d.branch,
         fixSummary,
+        ...(baseline ? { releaseVersion, changeId } : {}),
       });
       d.smokes.push(Object.assign({}, p.smoke, { commit: commit, owner: owner }));
       d.selfTests.push(Object.assign({}, p.self, { commit: commit, owner: owner }));
@@ -883,6 +960,7 @@ export function initDevReview() {
       return;
     }
     if (act === 'request-ai') {
+      if (publishedVersions().some((item) => item.commit === d.commit)) return;
       App.performAiReview(document.querySelector('#v35AiMode').value);
       return;
     }

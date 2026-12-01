@@ -94,6 +94,10 @@ export function initDocumentApproval() {
   }
 
   App.testReportRequirements = reportRequirements;
+  App.getSubmittedTestReports = (commit, ids) =>
+    REPORT_KINDS.flatMap((kind) =>
+      reportRows(kind).filter((row) => row.commit === commit && ids.includes(row.id)),
+    );
 
   // The testing section is now a read-only report index. The existing V491 rich
   // editor (H1/H2/H3, comments, freeze) lives in the right-hand drawer only.
@@ -203,7 +207,20 @@ export function initDocumentApproval() {
       '"></label>' +
       '<label>报告状态<input class="input" readonly value="' +
       escReportText(row.status || '草稿') +
-      '"></label></div>' +
+      '"></label>' +
+      (kind === 'system'
+        ? '<label>整机测试结果<select class="input" data-v54-field="result"' +
+          (readOnly ? ' disabled' : '') +
+          '><option value="">请选择</option>' +
+          ['通过', '未通过']
+            .map(
+              (result) =>
+                '<option' + (row.result === result ? ' selected' : '') + '>' + result + '</option>',
+            )
+            .join('') +
+          '</select></label>'
+        : '') +
+      '</div>' +
       App.renderTestReportBody(kind, 'detail') +
       '</div>';
     if (readOnly) {
@@ -297,7 +314,7 @@ export function initDocumentApproval() {
       App.collectTestReport();
     }
     document.querySelectorAll('#drawer [data-v54-field]').forEach(function (input) {
-      if (input.dataset.v54Field === 'name' || input.dataset.v54Field === 'owner')
+      if (['name', 'owner', 'result'].includes(input.dataset.v54Field))
         row[input.dataset.v54Field] = input.value.trim();
     });
     if (!row.name) {
@@ -306,6 +323,10 @@ export function initDocumentApproval() {
     }
     if (submit && !String(row.conclusion || '').trim()) {
       showToast('请先完成报告正文再提交', 'warn');
+      return;
+    }
+    if (submit && kind === 'system' && !['通过', '未通过'].includes(row.result)) {
+      showToast('请选择整机测试结果', 'warn');
       return;
     }
     row.commit = z.commit;
@@ -319,6 +340,7 @@ export function initDocumentApproval() {
       commit: row.commit,
       status: row.status,
       conclusion: row.conclusion,
+      result: row.result,
       richHtml: row.richHtml,
       at: row.updatedAt,
     });

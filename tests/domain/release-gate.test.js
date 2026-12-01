@@ -1,51 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { computeReleaseGate } from '../../src/domain/release-gate.js';
+import {
+  computeReleaseGate,
+  releaseHistory,
+  releaseStatus,
+} from '../../src/domain/release-gate.js';
 
+const published = { status: '已发布', version: 'V2.6', commit: 'c1' };
 const anchor = (over = {}) => ({
   handoffVersion: 'V2.6',
   testReview: { status: '审核通过', commit: 'c1' },
-  releaseReview: { status: '已通过', commit: 'c1' },
-  published: { status: '已发布', commit: 'c1' },
-  closingCommit: '',
   ...over,
 });
 
 describe('computeReleaseGate', () => {
-  it('passes every gate when all records bind the handoff commit', () => {
-    const gate = computeReleaseGate(anchor(), 'c1');
-    expect(gate).toMatchObject({
-      commit: 'c1',
-      version: 'V2.6',
-      testPass: true,
-      releasePass: true,
-    });
-    expect(gate.published).toEqual({ status: '已发布', commit: 'c1' });
-  });
-
-  it('fails everything without a handoff commit', () => {
-    const gate = computeReleaseGate(anchor(), '');
-    expect(gate.testPass).toBe(false);
-    expect(gate.releasePass).toBe(false);
-    expect(gate.published).toBeNull();
-  });
-
-  it('rejects records bound to another commit', () => {
+  it('opening release requires successful testing for exactly the handoff Commit', () => {
+    expect(computeReleaseGate(anchor(), 'c1')).toMatchObject({ testPass: true, published: null });
     expect(computeReleaseGate(anchor(), 'c2').testPass).toBe(false);
-    const gate = computeReleaseGate(
-      anchor({ releaseReview: { status: '已通过', commit: 'old' } }),
-      'c1',
-    );
-    expect(gate.testPass).toBe(true);
-    expect(gate.releasePass).toBe(false);
-    expect(gate.published).toBeNull();
+    expect(computeReleaseGate(anchor(), '').testPass).toBe(false);
   });
 
-  it('requires an approved test review before release review counts', () => {
-    const gate = computeReleaseGate(
-      anchor({ testReview: { status: '待审核', commit: 'c1' } }),
-      'c1',
-    );
-    expect(gate.testPass).toBe(false);
-    expect(gate.releasePass).toBe(false);
+  it('keeps emergency dispatch and ECN separate from formal publication', () => {
+    const record = { commit: 'c1', dispatch: { id: 'TMP-1' } };
+    expect(releaseStatus(record)).toBe('待补 ECN');
+    record.ecn = { submittedAt: '2026-11-30' };
+    expect(releaseStatus(record)).toBe('待归档');
+    expect(computeReleaseGate(anchor({ releases: [record] }), 'c1').published).toBeNull();
+    record.published = published;
+    expect(releaseStatus(record)).toBe('已补齐 · 正式发布');
+    expect(computeReleaseGate(anchor({ releases: [record] }), 'c1').published).toEqual(published);
+  });
+
+  it('requires both completion records for the published Commit', () => {
+    const closure = { commit: 'c1', application: { submittedAt: '2026-11-30' }, retro: {} };
+    const stored = anchor({ published, closures: [closure] });
+    expect(computeReleaseGate(stored, 'c1').closingComplete).toBe(false);
+    closure.retro.submittedAt = '2026-11-30';
+    expect(computeReleaseGate(stored, 'c1').closingComplete).toBe(true);
+    expect(computeReleaseGate(stored, 'c2').closingComplete).toBe(false);
+  });
+
+  it('retains older published records without creating missing archive facts', () => {
+    const records = releaseHistory(anchor({ published }));
+    expect(records).toEqual([{ ...published, published, legacy: true }]);
+    expect(releaseHistory(anchor({ published, releases: records }))).toEqual(records);
   });
 });

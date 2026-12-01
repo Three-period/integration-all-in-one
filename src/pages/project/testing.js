@@ -1,7 +1,10 @@
 /** 测试阶段：用例、测试报告与缺陷。 */
 import { isTestKindEnabled } from '../../domain/testing.js';
-import { renderVersionBanner } from '../../features/version-anchor.js';
-import { returnControl, projectFeedback, openFeedbackDetail } from '../../features/test-feedback.js';
+import {
+  returnControl,
+  projectFeedback,
+  openFeedbackDetail,
+} from '../../features/test-feedback.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
@@ -789,7 +792,6 @@ function renderTesting() {
         ? renderTestingDefects()
         : App.renderTestingReport(section);
   return (
-    renderVersionBanner() +
     '<div class="testing-reference-page"><div class="testing-stage-layout">' +
     App.testingSubnav() +
     '<main class="testing-main">' +

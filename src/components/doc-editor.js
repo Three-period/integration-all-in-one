@@ -51,6 +51,9 @@ function docFieldContext(el) {
       ':' +
       (insideDrawer ? 'drawer' : 'page')
     );
+  const closingCommit = el.closest('[data-closing-release-commit]')?.dataset.closingReleaseCommit;
+  if (stage === 'closing' && closingCommit && attr === 'delivery')
+    return 'closing:' + state.projectId + ':' + closingCommit + ':' + attr;
   if (
     stage === 'closing' &&
     ['变更内容', '影响范围', '变更原因', '发布内容', '影响范围'].includes(text)

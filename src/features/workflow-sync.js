@@ -24,10 +24,7 @@ const commands = {
   v5: 'dev-submit batch-feedback-save batch-noissue-save batch-meeting meeting-cancel meeting-save manual-save feedback-save approve',
   'v54-report': 'save submit',
   'doc-action': 'post-comment freeze-comment freeze-thread',
-  'v52-release': 'publish',
-  'v37-emergency': 'approve reject',
-  'closing-page-action':
-    'save-form submit-form save-emergency submit-emergency dispatch-emergency archive-all',
+  'closing-page-action': 'save-form submit-form save-emergency dispatch-emergency archive-all',
   'release-page-action': 'review-save review-submit',
   'release-drawer-action': 'save submit',
   'testing-drawer-action': 'save submit save-defect submit-defect',
