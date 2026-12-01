@@ -13,12 +13,33 @@ import { flowNodeState, stageState } from '../../domain/stages.js';
 import { isTestKindEnabled } from '../../domain/testing.js';
 import { approvalRequests, getDevReview } from '../../store/lifecycle.js';
 import { renderFlowDiagram } from './flow-diagram.js';
-import { DEMO_DESIGN_TYPE, isStageDone } from '../../features/lifecycle-flow.js';
-import { getReleaseGate } from '../../features/version-anchor.js';
+import { isStageDone, projectDesignType } from '../../features/lifecycle-flow.js';
+import { getHandoffCommit, getReleaseGate } from '../../features/version-anchor.js';
+import { testPlanState } from '../../features/design-test-plan.js';
 import { stageApprovalStatus } from '../../features/stage-approval.js';
 import { project, state } from '../../store/state.js';
 
 const SUBMITTED = ['待评审', '评审中', '执行变更', ...FINAL_DESIGN_STATUSES];
+
+const TEST_PLAN_NODE = {
+  key: 'testPlan',
+  label: '编写测试总体方案',
+  stage: 'design',
+  target: 'test-plan',
+  kind: 'content',
+  stateOf: testPlanState,
+};
+
+const VERSION_HANDOFF_NODE = {
+  key: 'versionHandoff',
+  label: '版本提测审核',
+  stage: 'development',
+  target: 'version-handoff',
+  kind: 'approval',
+  stateOf() {
+    return getHandoffCommit() ? 'done' : 'pending';
+  },
+};
 
 function designStatus(docType) {
   App.designInit();
@@ -83,7 +104,8 @@ const FLOW_ROWS = [
   },
   {
     title: '分类设计',
-    note: () => DEMO_DESIGN_TYPE + ' 类项目',
+    note: () => projectDesignType() + ' 类项目',
+    parallel: TEST_PLAN_NODE,
     back: '设计审核不通过返回修改；IV 类项目只评审软件规格书。',
     nodes: [
       ...designNodes('软件规格书', '规格书审核', '软件规格书'),
@@ -102,13 +124,14 @@ const FLOW_ROWS = [
         kind: 'content',
         done: () => !!getDevReview().formalRequest,
       },
+      VERSION_HANDOFF_NODE,
       {
-        label: '代码检视',
-        stage: 'development',
+        label: '冒烟测试',
+        stage: 'testing',
+        target: 'smoke-report',
         kind: 'content',
-        done: () => !!getDevReview().approval,
+        done: () => reportReady('smoke'),
       },
-      { label: '冒烟测试', stage: 'testing', kind: 'content', done: () => reportReady('smoke') },
       {
         label: '单板测试',
         stage: 'testing',
@@ -154,6 +177,7 @@ const FLOW_ROWS = [
 const STATE_LABELS = { done: '已完成', current: '进行中', pending: '未开始', skipped: '不涉及' };
 
 function nodeState(node, ctx) {
+  if (node.stateOf) return node.stateOf();
   const value = flowNodeState(node, ctx);
   if (value === 'current' && node.done && node.done()) return 'done';
   return value;
@@ -168,7 +192,7 @@ function renderNode(node, value, index, prevDone) {
         : node.kind === 'approval'
           ? '审'
           : String(index + 1);
-  const target = node.target === 'basic' ? 'basic' : node.stage;
+  const target = node.target || node.stage;
   return (
     '<li class="lc-node is-' +
     value +
@@ -227,6 +251,8 @@ function renderDiagram(ctx) {
     requirementSubmitted: () =>
       (state.reqRecords || []).some((r) => ['待评审', '已完成'].includes(r.status)),
     releaseGate: getReleaseGate(),
+    testPlan: TEST_PLAN_NODE,
+    versionHandoff: VERSION_HANDOFF_NODE,
   });
 }
 
@@ -234,7 +260,7 @@ function renderPlanning() {
   const p = project();
   const ctx = {
     stageStateOf: (stage) => stageState(stage, isStageDone),
-    designType: DEMO_DESIGN_TYPE,
+    designType: projectDesignType(),
     isTestEnabled: (kind) => isTestKindEnabled(p, kind),
     approvalStatus: (stage) => stageApprovalStatus(stage),
   };
@@ -257,7 +283,13 @@ function renderPlanning() {
       (row.note ? '<span class="tag blue">' + esc(row.note()) + '</span>' : '') +
       '</header><ol class="lc-track">' +
       items +
-      '</ol><p class="lc-row-back">' +
+      '</ol>' +
+      (row.parallel
+        ? '<p class="lc-row-back">需求审核通过后并行开启</p><ol class="lc-track">' +
+          renderNode(row.parallel, nodeState(row.parallel, ctx), 0, false) +
+          '</ol>'
+        : '') +
+      '<p class="lc-row-back">' +
       row.back +
       '</p></section>'
     );
@@ -281,11 +313,25 @@ export function bindFlowViewEvents() {
     const el = e.target.closest('[data-flow-view-action="node"]');
     if (!el) return;
     e.preventDefault();
-    const stage = el.dataset.flowStage;
+    let stage = el.dataset.flowStage;
     if (stage === 'basic') {
       state.projectSection = 'basic';
       setView('project-basic');
       return;
+    }
+    if (stage === 'test-plan') {
+      stage = 'design';
+      App.designInit();
+      state.designTestPlanOpen = true;
+    }
+    if (stage === 'version-handoff') {
+      stage = 'development';
+      state.developmentView = 'reviewer';
+    }
+    if (stage === 'smoke-report') {
+      stage = 'testing';
+      App.testingInit();
+      state.testingSection = 'smoke';
     }
     state.lifecycleStage = stage;
     state.projectSection = 'lifecycle';

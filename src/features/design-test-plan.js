@@ -1,0 +1,99 @@
+/** 设计阶段的测试总体方案。各章节分开保存，冒烟工作台可直接引用固定章节。 */
+import { documentFormattingButtons } from '../components/document-tools.js';
+import { isStageDone } from './lifecycle-flow.js';
+import { can } from '../domain/permissions.js';
+import { esc } from '../core/dom.js';
+import { getFlow } from '../store/lifecycle.js';
+import { state } from '../store/state.js';
+
+const sections = [
+  ['overview', '总体测试方案'],
+  ['smoke', '冒烟测试方案'],
+];
+
+export function testPlanState() {
+  if (!isStageDone('requirements')) return 'pending';
+  return getFlow().docs.testPlan ? 'done' : 'current';
+}
+
+function canEditTestPlan() {
+  return can(state.role, 'design.editTestPlan') && isStageDone('requirements');
+}
+
+const allowedTags = new Set(['b', 'strong', 'i', 'em', 'p', 'div', 'br', 'ul', 'ol', 'li']);
+
+/** 保留编辑工具产生的格式，移除外部富文本的属性与可执行内容。 */
+function safeSectionHtml(html) {
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  parsed.body.querySelectorAll('script, style, template').forEach((node) => node.remove());
+  if (!parsed.body.textContent.trim()) return '';
+  function render(node) {
+    if (node.nodeType === Node.TEXT_NODE) return esc(node.textContent);
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const tag = node.localName;
+    const content = Array.from(node.childNodes, render).join('');
+    if (!allowedTags.has(tag)) return content;
+    return tag === 'br' ? '<br>' : '<' + tag + '>' + content + '</' + tag + '>';
+  }
+  return Array.from(parsed.body.childNodes, render).join('');
+}
+
+export function renderTestPlan() {
+  const editable = canEditTestPlan();
+  const plan = getFlow().docs.testPlan || {};
+  return (
+    '<section class="req-list-panel design-test-plan" data-test-plan>' +
+    '<div class="req-create-row"><strong>测试总体方案</strong></div>' +
+    '<div class="design-test-plan-body">' +
+    sections
+      .map(
+        ([key, title]) =>
+          '<h4>' +
+          title +
+          '</h4><div class="v33-doc">' +
+          (editable
+            ? '<div class="v33-doc-toolbar">' + documentFormattingButtons() + '</div>'
+            : '') +
+          '<div class="v33-doc-content" data-test-plan-section="' +
+          key +
+          '" contenteditable="' +
+          editable +
+          '" role="textbox" aria-multiline="true" aria-readonly="' +
+          !editable +
+          '" aria-label="' +
+          title +
+          '">' +
+          (plan[key] || (editable ? '' : '<span class="mini-note">待补充</span>')) +
+          '</div></div>',
+      )
+      .join('') +
+    (editable
+      ? '<button class="btn primary" type="button" data-design-page-action="save-test-plan">保存</button>'
+      : '') +
+    '</div></section>'
+  );
+}
+
+export function saveTestPlan(root) {
+  if (!root || state.lifecycleStage !== 'design' || !canEditTestPlan()) return false;
+  const plan = Object.fromEntries(
+    sections.map(([key]) => [
+      key,
+      safeSectionHtml(root.querySelector('[data-test-plan-section="' + key + '"]').innerHTML),
+    ]),
+  );
+  const docs = getFlow().docs;
+  if (sections.some(([key]) => plan[key])) docs.testPlan = plan;
+  else delete docs.testPlan;
+  return true;
+}
+
+export function renderSmokePlan() {
+  const html = getFlow().docs.testPlan?.smoke;
+  return (
+    '<p class="mini-note">来源：设计阶段 / 测试文档 / 测试总体方案</p>' +
+    (html
+      ? '<div class="v33-doc"><div class="v33-doc-content">' + html + '</div></div>'
+      : '<div class="v35-empty">待补充</div>')
+  );
+}

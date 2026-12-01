@@ -18,6 +18,10 @@ export function documentToolsToolbar() {
   return '<button type="button" data-doc-action="open-comments" aria-expanded="false">评论</button>';
 }
 
+export function documentFormattingButtons() {
+  return '<button type="button" data-v33-doc-cmd="bold">加粗</button><button type="button" data-v33-doc-cmd="italic">斜体</button><button type="button" data-v33-doc-cmd="insertUnorderedList">列表</button>';
+}
+
 export function documentUploadControl(actions = '') {
   return (
     '<div class="document-tools-upload"><button class="btn" type="button" data-doc-action="upload">上传文档</button>' +

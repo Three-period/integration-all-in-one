@@ -6,6 +6,7 @@ import {
   isPriorDesignApproved as isPriorDesignApprovedRule,
 } from '../../domain/design.js';
 import { projectDesignDocTypes } from '../../features/lifecycle-flow.js';
+import { renderTestPlan, saveTestPlan } from '../../features/design-test-plan.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, modalForm, openDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
@@ -187,6 +188,7 @@ function designInit() {
     if (pid !== 'thermal') state.designRecords ??= [];
     state.v53DesignLoadedProject = pid;
     state.designCategory = '全部';
+    state.designTestPlanOpen = false;
     state.designSelected = null;
     state.designQuery = '';
     state.designStatusFilter = '全部';
@@ -598,15 +600,42 @@ function openDesignChange() {
   );
 }
 
-function baseRenderDesign() {
-  App.designInit();
-  var categories = [
+function renderDesignNavigation() {
+  const categories = [
     ['全部', '全部设计文档'],
     ['软件规格书', '软件规格书'],
     ['软件架构设计', '软件架构设计'],
     ['概要设计', '概要设计'],
     ['详细设计', '详细设计'],
   ];
+  const testPlanOpen = state.designTestPlanOpen;
+  return (
+    '<aside class="req-category-nav"><div class="req-category-head">设计文档</div>' +
+    categories
+      .map(
+        ([key, label]) =>
+          '<button class="' +
+          (!testPlanOpen && state.designCategory === key ? 'active' : '') +
+          (key !== '全部' && !isDesignTypeApplicable(key) ? ' v53-doc-inactive' : '') +
+          '" data-design-page-action="category" data-design-category="' +
+          key +
+          '"><span>' +
+          label +
+          '</span><span class="req-category-count">' +
+          designCategoryCount(key) +
+          '</span></button>',
+      )
+      .join('') +
+    '<div class="req-category-head design-test-documents-head">测试文档</div>' +
+    '<button type="button" class="' +
+    (testPlanOpen ? 'active' : '') +
+    '" data-design-page-action="open-test-plan"' +
+    (testPlanOpen ? ' aria-current="page"' : '') +
+    '>测试总体方案</button></aside>'
+  );
+}
+
+function baseRenderDesign() {
   var rows = App.designRows();
   var selected =
     rows.find(function (item) {
@@ -654,23 +683,9 @@ function baseRenderDesign() {
     })
     .join('');
   return (
-    '<div class="design-reference-page"><div class="req-page-grid req-page-grid-table-only"><aside class="req-category-nav"><div class="req-category-head">设计文档</div>' +
-    categories
-      .map(function (item) {
-        return (
-          '<button class="' +
-          (state.designCategory === item[0] ? 'active' : '') +
-          '" data-design-page-action="category" data-design-category="' +
-          item[0] +
-          '"><span>' +
-          item[1] +
-          '</span><span class="req-category-count">' +
-          designCategoryCount(item[0]) +
-          '</span></button>'
-        );
-      })
-      .join('') +
-    '</aside><section class="req-list-panel"><div class="req-create-row"><button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button><button class="btn req-search-icon" data-design-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-design-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-design-search placeholder="搜索文档名称 / 版本号 / 处理人" value="' +
+    '<div class="design-reference-page"><div class="req-page-grid req-page-grid-table-only">' +
+    renderDesignNavigation() +
+    '<section class="req-list-panel"><div class="req-create-row"><button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button><button class="btn req-search-icon" data-design-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-design-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-design-search placeholder="搜索文档名称 / 版本号 / 处理人" value="' +
     esc(state.designQuery) +
     '"><span>状态、优先级、文档类型等条件</span></div>' +
     (state.designFiltersOpen
@@ -709,22 +724,15 @@ function baseRenderDesign() {
 /** 按项目类别标记不适用的分类，控制「新建」可用性并显示只读原因。 */
 function renderDesign() {
   App.designInit();
+  if (state.designTestPlanOpen)
+    return (
+      '<div class="design-reference-page"><div class="req-page-grid req-page-grid-table-only">' +
+      renderDesignNavigation() +
+      renderTestPlan() +
+      '</div></div>'
+    );
   var html = baseRenderDesign(),
-    current = state.designCategory,
-    allowed = projectDesignDocTypes();
-  html = html.replace(
-    /(<button class=")([^"]*)(" data-design-page-action="category" data-design-category=")([^"]+)(")/g,
-    function (_, a, classes, b, kind, c) {
-      return (
-        a +
-        classes +
-        (kind !== '全部' && allowed.indexOf(kind) < 0 ? ' v53-doc-inactive' : '') +
-        b +
-        kind +
-        c
-      );
-    },
-  );
+    current = state.designCategory;
   if (current === '全部' || !isDesignTypeApplicable(current)) {
     html = html.replace(
       '<button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button>',
@@ -760,8 +768,20 @@ export function bindDesignEvents() {
     e.stopPropagation();
     var action = el.dataset.designPageAction;
     if (action === 'category') {
+      state.designTestPlanOpen = false;
       state.designCategory = el.dataset.designCategory || '全部';
       App.render();
+      return;
+    }
+    if (action === 'open-test-plan') {
+      state.designTestPlanOpen = true;
+      App.render();
+      return;
+    }
+    if (action === 'save-test-plan') {
+      if (!saveTestPlan(el.closest('[data-test-plan]'))) return;
+      App.render();
+      showToast('测试总体方案已保存');
       return;
     }
     if (action === 'focus-search') {

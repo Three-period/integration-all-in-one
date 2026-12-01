@@ -4083,6 +4083,16 @@ button:disabled {
   font-weight: 650;
   color: var(--ink);
 }
+.design-test-documents-head {
+  border-top: 1px solid var(--line);
+}
+.design-test-plan-body {
+  padding: 14px;
+}
+.design-test-plan-body h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
 .req-category-nav button {
   display: flex;
   align-items: center;

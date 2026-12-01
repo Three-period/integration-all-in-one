@@ -44,6 +44,10 @@ const reviewerApproves = [
   { selectAll: { '#drawer select': '无新增问题' } },
   { sel: '[data-v5=manual-save]' },
   { sel: '[data-v5=approve]', toast: '正式检视通过' },
+  { check: '[data-testing-section=smoke].active' },
+  stage('planning'),
+  { check: '.fd-node.is-done[data-flow-stage=version-handoff]' },
+  { check: '.fd-node.is-current[data-flow-stage=smoke-report]' },
 ];
 
 const testerSubmitsReports = [
@@ -117,6 +121,40 @@ const releaseAndClose = [
 ];
 
 export const scenarios = [
+  {
+    name: '测试总体方案由测试工程师编辑，开发冒烟仅引用已保存章节',
+    steps: [
+      login('dev'),
+      nav('project-lifecycle'),
+      stage('development'),
+      { sel: '[data-v35=open][data-kind=smoke]' },
+      { check: '#drawerBody .v35-empty' },
+      { sel: '[data-action=close-drawer]' },
+      login('qa'),
+      nav('project-lifecycle'),
+      stage('design'),
+      { sel: '[data-design-page-action=open-test-plan]' },
+      {
+        fill: {
+          '[data-test-plan-section=overview]': '<i>总体测试范围</i>',
+          '[data-test-plan-section=smoke]': '<strong>设备启动检查</strong>',
+        },
+      },
+      { sel: '[data-design-page-action=save-test-plan]', toast: '测试总体方案已保存' },
+      stage('planning'),
+      { check: '.fd-node.is-done[data-flow-stage=test-plan]' },
+      login('dev'),
+      nav('project-lifecycle'),
+      stage('design'),
+      { sel: '[data-design-page-action=open-test-plan]' },
+      { check: '[data-test-plan-section=smoke][contenteditable=false] strong' },
+      { absent: '[data-design-page-action=save-test-plan]' },
+      stage('development'),
+      { sel: '[data-v35=open][data-kind=smoke]' },
+      { check: '#drawerBody .v33-doc-content strong' },
+      { absent: '#drawerBody .v33-doc-content i' },
+    ],
+  },
   {
     name: '测试退回、修复送检、回归失败与同一缺陷关闭',
     steps: [
@@ -295,6 +333,14 @@ export const scenarios = [
   {
     name: '新项目：立项审核 → 未开始阶段只读 → 需求审核（先退回）→ 设计文档逐份审核 → 设计阶段完成',
     steps: [
+      login('qa'),
+      nav('portfolio'),
+      { sel: '[data-action=open-project][data-project=gateway]' },
+      nav('project-lifecycle'),
+      stage('design'),
+      { sel: '[data-design-page-action=open-test-plan]' },
+      { check: '[data-test-plan-section=smoke][contenteditable=false]' },
+      { absent: '[data-design-page-action=save-test-plan]' },
       login('pjm'),
       nav('portfolio'),
       { sel: '[data-action=open-project][data-project=gateway]' },
@@ -321,6 +367,15 @@ export const scenarios = [
       { sel: '[data-req-action=submit]', toast: '已提交需求审核' },
       login('rdlead'),
       ...decideFirst('approve', '', '需求审核已通过'),
+      login('qa'),
+      nav('portfolio'),
+      { sel: '[data-action=open-project][data-project=gateway]' },
+      nav('project-lifecycle'),
+      stage('planning'),
+      { check: '.fd-node.is-current[data-flow-stage=test-plan]' },
+      stage('design'),
+      { sel: '[data-design-page-action=open-test-plan]' },
+      { check: '[data-test-plan-section=smoke][contenteditable=true]' },
       ...['软件规格书', '概要设计', '详细设计'].flatMap((type) => [
         login('pm'),
         nav('project-lifecycle'),
