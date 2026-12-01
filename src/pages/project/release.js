@@ -413,24 +413,28 @@ function openRecord(record, gate) {
     '</div></div>';
   openDrawer(
     '发布记录 · ' + record.version,
-    values([
-      ['版本', record.version],
-      ['状态', releaseStatus(record)],
-      ['关联变更', record.changeId],
-      ['正式发布时间', record.published?.at],
-      ['发布人', record.published?.by],
-      ['归档状态', archive?.status || (archive ? '已归档' : '暂无归档')],
-      ['归档时间', archive?.at],
-      ...(record.dispatch
-        ? [
-            ['临时下发编号', record.dispatch.id],
-            ['下发原因', record.dispatch.reason],
-            ['下发范围', record.dispatch.scope],
-            ['下发人', record.dispatch.by],
-            ['临时下发时间', record.dispatch.at],
-          ]
-        : []),
-    ]) + materials,
+    '<div class="project-detail-content release-record-detail"><div class="release-record-summary">' +
+      values([
+        ['版本', record.version],
+        ['状态', releaseStatus(record)],
+        ['关联变更', record.changeId],
+        ['正式发布时间', record.published?.at],
+        ['发布人', record.published?.by],
+        ['归档状态', archive?.status || (archive ? '已归档' : '暂无归档')],
+        ['归档时间', archive?.at],
+        ...(record.dispatch
+          ? [
+              ['临时下发编号', record.dispatch.id],
+              ['下发原因', record.dispatch.reason],
+              ['下发范围', record.dispatch.scope],
+              ['下发人', record.dispatch.by],
+              ['临时下发时间', record.dispatch.at],
+            ]
+          : []),
+      ]) +
+      '</div>' +
+      materials +
+      '</div>',
     action('关闭', 'close-drawer'),
     state.projectId,
   );
@@ -474,10 +478,11 @@ function renderRelease() {
   };
   const body = pages[state.closingSection]?.() || renderHome(gate, records);
   return (
-    '<div class="closing-reference-page"><div class="closing-stage-layout">' +
+    '<div class="closing-reference-page">' +
+    releaseEntries(gate) +
+    '<div class="closing-stage-layout">' +
     nav() +
     '<main class="closing-main">' +
-    releaseEntries(gate) +
     body +
     '</main></div></div>'
   );
@@ -521,6 +526,7 @@ export function bindReleaseEvents() {
       if (name === 'open-ecn-detail') return openEcnDetail(record);
       if (!record.archive) return;
       state.archiveOverview = { projectId: state.projectId, commit };
+      state.overviewDocStage = null;
       state.overviewTab = 'docs';
       state.projectSection = 'overview';
       closeDrawer();

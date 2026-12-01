@@ -5,6 +5,10 @@ import { $ } from './dom.js';
 import { state } from '../store/state.js';
 
 export function setView(view) {
+  if (state.view === 'project-overview' && view !== 'project-overview') {
+    state.archiveOverview = null;
+    state.overviewDocStage = null;
+  }
   state.view = view;
   App.render();
   $('.workspace').scrollTop = 0;

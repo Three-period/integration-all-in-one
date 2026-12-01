@@ -163,6 +163,11 @@ export function bindGlobal() {
         state.projectSection = 'overview';
         setView('project-overview');
         break;
+      case 'project-doc-stage':
+        state.overviewDocStage = { projectId: state.projectId, label: el.dataset.docStage };
+        App.render();
+        $('.doc-tree button[aria-pressed="true"]')?.focus();
+        break;
       case 'lifecycle-stage':
         state.lifecycleStage = el.dataset.stage;
         state.projectSection = 'lifecycle';

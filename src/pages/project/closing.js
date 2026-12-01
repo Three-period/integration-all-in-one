@@ -261,10 +261,12 @@ function openEditor(part, commit, create) {
   const title = sections[part === 'retro' ? 'review' : 'closing'];
   openDrawer(
     (editable && create ? '新建' : '') + title + ' · ' + published.version,
-    versionInfo(published) +
+    '<div class="project-detail-content closure-drawer-content">' +
+      versionInfo(published) +
       (part === 'retro'
         ? App.renderClosingReview(editable)
-        : applicationForm(item, commit, editable)),
+        : applicationForm(item, commit, editable)) +
+      '</div>',
     drawerActions(part, commit, editable),
     state.projectId,
   );

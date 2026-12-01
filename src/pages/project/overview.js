@@ -33,12 +33,15 @@ function overviewMembers() {
 }
 
 function archiveDocs(record) {
-  const { archive, version, commit } = record;
+  const { archive = {}, version, commit } = record || {};
   const text = (html) => {
     const fragment = document.createElement('template');
     fragment.innerHTML = html || '';
     return fragment.content.textContent.trim();
   };
+  const closure = commit
+    ? getVersionAnchor().closures?.find((item) => item.commit === commit)
+    : null;
   const groups = [
     [
       '立项',
@@ -119,38 +122,70 @@ function archiveDocs(record) {
       ],
     ],
   ];
-  const code = archivedCommitLink(archive.source?.repo, commit);
+  groups.push([
+    '结项',
+    [
+      ...(closure?.application?.submittedAt ? [['项目结项', closure.application.delivery]] : []),
+      ...(closure?.retro?.submittedAt
+        ? [['项目复盘', text(closure.retro.v491Rich || closure.retro.summary)]]
+        : []),
+    ],
+  ]);
+  const selected =
+    state.overviewDocStage?.projectId === state.projectId &&
+    groups.find(([label]) => label === state.overviewDocStage.label);
+  const [stage, items] = selected || groups.find(([, docs]) => docs.length) || groups[0];
+  const tree = groups
+    .map(
+      ([label, docs]) =>
+        '<button type="button" data-action="project-doc-stage" data-doc-stage="' +
+        esc(label) +
+        '" class="' +
+        (label === stage ? 'active' : '') +
+        '" aria-pressed="' +
+        (label === stage) +
+        '">' +
+        label +
+        '<span>' +
+        docs.length +
+        '</span></button>',
+    )
+    .join('');
+  const documents = items
+    .map(
+      ([title, body]) =>
+        '<details class="archive-doc-item"><summary>' +
+        esc(title || '未命名交付物') +
+        '</summary><p>' +
+        esc(body || '暂无正文快照') +
+        '</p></details>',
+    )
+    .join('');
+  const code = stage === '发布' && record ? archivedCommitLink(archive.source?.repo, commit) : '';
   return (
-    '<div class="card card-pad archived-project-docs"><h3 class="section-title">发布归档 · ' +
-    esc(version) +
-    '</h3><p class="mini-note">' +
-    esc(archive.status || '已归档') +
-    ' · ' +
-    esc(archive.at || '—') +
-    '</p>' +
-    groups
-      .map(
-        ([label, items]) =>
-          '<section class="detail-section"><h4>' +
-          label +
-          '</h4>' +
-          (items.length
-            ? items
-                .map(
-                  ([title, body]) =>
-                    '<details class="archive-doc-item"><summary>' +
-                    esc(title || '未命名交付物') +
-                    '</summary><p>' +
-                    esc(body || '暂无正文快照') +
-                    '</p></details>',
-                )
-                .join('')
-            : '<p class="mini-note">无归档材料</p>') +
-          '</section>',
-      )
-      .join('') +
-    '<section class="detail-section"><h4>GitLab 代码</h4>' +
-    (code || '<p>暂无链接</p>') +
+    '<div class="card doc-layout archived-project-docs">' +
+    '<nav class="doc-tree" aria-label="文档阶段">' +
+    tree +
+    '</nav>' +
+    '<section class="doc-main" data-current-doc-stage="' +
+    esc(stage) +
+    '">' +
+    '<h3 class="section-title">' +
+    stage +
+    '阶段文档</h3>' +
+    (record
+      ? '<p class="mini-note">发布版本 ' +
+        esc(version) +
+        ' · ' +
+        esc(archive.status || '已归档') +
+        ' · ' +
+        esc(archive.at || '—') +
+        '</p>'
+      : '') +
+    '<div class="doc-list">' +
+    (documents || '<p class="mini-note">此阶段暂无文档快照</p>') +
+    '</div>' +
+    (code ? '<div class="detail-section"><h4>GitLab 代码</h4>' + code + '</div>' : '') +
     '</section></div>'
   );
 }
@@ -160,9 +195,7 @@ function overviewDocs() {
   const picked =
     state.archiveOverview?.projectId === state.projectId &&
     records.find((item) => item.commit === state.archiveOverview.commit);
-  const record = picked || records.at(-1);
-  if (record) return archiveDocs(record);
-  return `<div class="card doc-layout"><div class="doc-tree"><button class="active">规划 <span>2</span></button><button>需求 <span>6</span></button><button>设计 <span>8</span></button><button>开发 <span>12</span></button><button>测试 <span>9</span></button><button>发布 <span>3</span></button><button>结项 <span>0</span></button></div><div class="doc-main"><div class="page-head" style="margin-bottom:13px"><div><h3 class="section-title" style="margin:0">设计阶段文档</h3><p class="subtitle">所有生命周期阶段提交的文档自动归档，旧版本可回溯。</p></div><button class="btn" data-action="open-doc">打开文档中心</button></div><div class="doc-list"><div class="doc-row"><div class="doc-icon">DOC</div><div class="grow"><strong>软件规格书</strong><small>当前版本 V1.3 · 何盈 · 2026-08-08 18:20</small></div>${tag('已评审', 'green')}<button class="op" data-action="open-doc">预览</button><button class="op" data-action="versions">版本</button></div><div class="doc-row"><div class="doc-icon">DOC</div><div class="grow"><strong>架构设计说明书</strong><small>当前版本 V1.1 · 李明 · 2026-08-04 11:30</small></div>${tag('已评审', 'green')}<button class="op" data-action="open-doc">预览</button><button class="op" data-action="versions">版本</button></div><div class="doc-row"><div class="doc-icon">PDF</div><div class="grow"><strong>接口协议与数据字典</strong><small>当前版本 V1.0 · 王凯 · 2026-07-28 15:16</small></div>${tag('草稿', 'gray')}<button class="op" data-action="open-doc">预览</button><button class="op" data-action="versions">版本</button></div></div></div></div>`;
+  return archiveDocs(picked || records.at(-1));
 }
 
 export function renderProjectOverview() {

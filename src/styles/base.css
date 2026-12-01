@@ -2386,6 +2386,7 @@ button:disabled {
   display: block;
 }
 .drawer {
+  --drawer-title-font-size: 15px;
   position: fixed;
   top: 0;
   right: -520px;
@@ -2410,7 +2411,7 @@ button:disabled {
   justify-content: space-between;
 }
 .drawer-head h3 {
-  font-size: 15px;
+  font-size: var(--drawer-title-font-size);
   margin: 0;
 }
 .drawer-body {
@@ -5030,19 +5031,40 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 5px;
 }
-.release-materials,
 .closure-version-fields {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.project-detail-content {
+  --detail-inset: 22px;
+  padding: 18px var(--detail-inset) 22px;
+}
+.closure-drawer-content > :is(.req-form-grid, .release-review) {
+  padding-inline: 0;
+}
+.release-record-detail {
+  --card-inset: 10px;
+  padding-inline: var(--card-inset);
+}
+.release-record-summary,
+.release-materials > div {
+  padding-inline: calc(var(--detail-inset) - var(--card-inset) - 1px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.release-record-summary {
+  margin-bottom: 12px;
+  background: var(--white);
 }
 .release-materials > div {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow-wrap: anywhere;
+  padding-block: 11px;
+}
+.release-materials strong {
+  font-size: var(--drawer-title-font-size);
 }
 .archived-project-docs .archive-doc-item {
   padding: 7px 0;
@@ -5074,11 +5096,10 @@ button:disabled {
 .closure-list .release-table td:nth-child(5) {
   overflow-wrap: anywhere;
 }
-#drawerBody > .closure-version-fields {
+.closure-drawer-content > .closure-version-fields {
   padding-bottom: 12px;
 }
 @media (max-width: 680px) {
-  .release-materials,
   .closure-version-fields {
     grid-template-columns: 1fr;
   }
