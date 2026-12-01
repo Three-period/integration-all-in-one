@@ -20,6 +20,7 @@ import { bindRepairCommit, repairsDue, versionList } from './test-feedback.js';
 import { project, state } from '../store/state.js';
 import { adjustmentProjectId } from '../data/projects.js';
 import { releaseHistory } from '../domain/release-gate.js';
+import { renderSmokePlan } from './design-test-plan.js';
 
 /* V35: Same-task, same-developer, same-commit mock lifecycle for development & review. */
 
@@ -316,10 +317,9 @@ function openSmokeDrawer() {
   openDevDrawer(
     '冒烟测试 · 执行记录',
     devPanel(
-      '平台测试方案（Mock）',
-      '<div class="v35-list"><div class="v35-list-item"><strong>SMK-01 基础启动与服务可用性</strong><p>预期：应用正常启动，核心服务可用。</p></div><div class="v35-list-item"><strong>SMK-02 核心功能链路</strong><p>预期：设备连接、数据上报与断线恢复基本可用。</p></div>' +
-        '<div class="v35-list-item"><strong>SMK-03 异常输入与错误提示</strong><p>预期：系统拒绝无效输入，给出明确提示，仍可继续操作。</p></div>' +
-        '<div class="v35-list-item"><strong>SMK-04 服务重启与状态恢复</strong><p>预期：服务重启后恢复可用，关键配置和状态正确加载。</p></div></div><div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
+      '冒烟测试方案',
+      renderSmokePlan() +
+        '<div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
         ((record ? record.result : d.smokeResult) === '通过' ? 'selected' : '') +
         '>通过</option><option ' +
         ((record ? record.result : d.smokeResult) === '失败' ? 'selected' : '') +
@@ -785,18 +785,19 @@ export function initDevReview() {
       if (prep) records.unshift({ ...prep, commit: '待提交 Commit', owner: d.developer });
       openDrawer(
         smoke ? '冒烟测试记录' : '自测报告',
-        records
-          .map((row) =>
-            devPanel(
-              esc(row.commit),
-              '<p>' +
-                esc([row.owner, row.at, row.result].filter(Boolean).join(' · ')) +
-                '</p><p>' +
-                esc(row.text) +
-                '</p>',
-            ),
-          )
-          .join('') || '<p>暂无记录。</p>',
+        (smoke ? devPanel('冒烟测试方案', renderSmokePlan()) : '') +
+          (records
+            .map((row) =>
+              devPanel(
+                esc(row.commit),
+                '<p>' +
+                  esc([row.owner, row.at, row.result].filter(Boolean).join(' · ')) +
+                  '</p><p>' +
+                  esc(row.text) +
+                  '</p>',
+              ),
+            )
+            .join('') || '<p>暂无记录。</p>'),
       );
       return;
     }

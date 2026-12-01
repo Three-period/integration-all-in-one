@@ -15,7 +15,7 @@ import {
   getDevReadiness,
   isRecheckRun,
 } from '../../features/dev-review.js';
-import { getHandoffCommit, syncHandoff } from '../../features/version-anchor.js';
+import { syncHandoff } from '../../features/version-anchor.js';
 import { project, state } from '../../store/state.js';
 import {
   MANUAL_CHECKS as CHECKS,
@@ -480,9 +480,9 @@ function exitPanel(d, m) {
       '</div></div></div>' +
       '<div class="v5-row"><button class="btn primary" data-v5="approve" ' +
       (!done || already || !can(state.role, 'review.perform') ? 'disabled' : '') +
-      '>确认检视通过并进入测试节点</button>' +
+      '>确认检视通过并进入冒烟测试</button>' +
       (already
-        ? '<span class="tag green">已准出 · ' + h(m.process.approval.commit) + '</span>'
+        ? '<span class="tag green">版本提测审核通过 · ' + h(m.process.approval.commit) + '</span>'
         : '') +
       '</div>',
   );
@@ -1244,29 +1244,29 @@ function approve(d, m) {
   m.process.approval = record;
   d.approval = { commit: d.commit, at: at, reviewer: ACTOR, processId: record.processId };
   d.handoff = true;
-  syncHandoff();
-  logDevEvent('检视过程 ' + m.process.id + ' 已准出，正式移交 ' + d.commit + ' 至测试');
-  m.tasks.forEach(function (t) {
-    t.status = '已完成';
-  });
-  syncHandoff();
-  if (getHandoffCommit() !== d.commit) {
+  if (syncHandoff() !== d.commit) {
     m.process.approval = null;
     d.approval = null;
     d.handoff = false;
     showToast('移交 Commit 校验失败', 'warn');
     return;
   }
+  logDevEvent('检视过程 ' + m.process.id + ' 已通过版本提测审核，移交 ' + d.commit + ' 至冒烟测试');
+  m.tasks.forEach(function (t) {
+    t.status = '已完成';
+  });
   var p = project();
   p.status = '进行中';
   p.flowStatus = '测试阶段';
   markFeedbackReviewed(d.commit, at);
   p.progress = Math.max(Number(p.progress) || 0, 60);
   state.lifecycleStage = 'testing';
+  App.testingInit();
+  state.testingSection = 'smoke';
   state.projectSection = 'lifecycle';
   state.view = 'project-lifecycle';
   App.render();
-  showToast('正式检视通过，已进入测试节点（Mock）');
+  showToast('正式检视通过，版本提测审核通过，已进入冒烟测试');
 }
 
 function updateDevDrawer() {

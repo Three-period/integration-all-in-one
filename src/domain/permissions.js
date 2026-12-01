@@ -18,6 +18,7 @@ const PERMISSIONS = {
   'dev.workspace': Object.keys(ROLE_LABELS),
   /** 测试阶段执行、提交及回归验证 */
   'testing.execute': ['tester'],
+  'design.editTestPlan': ['tester'],
   /** 测试阶段退回开发整改 */
   'testing.returnToDevelopment': ['tester', 'testManager'],
   'release.manage': ['project', 'rdManager', 'rdDirector'],

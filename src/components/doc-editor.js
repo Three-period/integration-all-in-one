@@ -1,4 +1,5 @@
 import {
+  documentFormattingButtons,
   documentToolsPanel,
   documentToolsToolbar,
   documentUploadControl,
@@ -97,7 +98,8 @@ function enhanceDocFields() {
         box.dataset.v33Key = key;
         box.dataset.documentTools = 'form';
         box.innerHTML =
-          '<div class="v33-doc-toolbar"><button type="button" data-v33-doc-cmd="bold">加粗</button><button type="button" data-v33-doc-cmd="italic">斜体</button><button type="button" data-v33-doc-cmd="insertUnorderedList">列表</button>' +
+          '<div class="v33-doc-toolbar">' +
+          documentFormattingButtons() +
           documentToolsToolbar() +
           '<button type="button" data-doc-action="freeze-thread"' +
           (doc.creator && doc.creator !== '何盈' && doc.creator !== '自动带出' ? ' disabled' : '') +
@@ -144,7 +146,8 @@ export function initDocEditor() {
     e.preventDefault();
     editor.focus();
     document.execCommand(button.dataset.v33DocCmd, false, null);
-    box.previousElementSibling.value = editor.innerText;
+    if (box.previousElementSibling?.matches('textarea'))
+      box.previousElementSibling.value = editor.innerText;
   });
   document.addEventListener('change', function (e) {
     if (e.target.matches('[data-v33-developer]')) {

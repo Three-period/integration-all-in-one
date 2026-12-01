@@ -22,13 +22,15 @@ const c1 = (i) => S01.x + 8 + P1 / 2 + i * P1;
 const c2 = (i) => S02.x + 8 + P1 / 2 + i * P1;
 const ROW1_MAIN = 96;
 const LANES = [196, 296, 396, 496]; // I / II / III / IV 类
+const TEST_PLAN_Y = 326;
 
-// 第二行：03 开发与测试（6 列）+ 04 审核、发布与结项（5 列），列距 98。
+// 第二行：03 开发与测试（7 列）+ 04 审核、发布与结项（5 列）。
 const P2 = 98;
+const P3 = 84;
 const ROW2_TOP = 600;
 const S03 = { x: 0, y: ROW2_TOP, w: 604, h: 410, title: '03 开发与测试' };
 const S04 = { x: 620, y: ROW2_TOP, w: W - 620, h: 410, title: '04 审核、发布与结项' };
-const c3 = (i) => S03.x + 8 + P2 / 2 + i * P2;
+const c3 = (i) => S03.x + 8 + P3 / 2 + i * P3;
 const c4 = (i) => S04.x + 8 + P2 / 2 + i * P2;
 const ROW2_MAIN = ROW2_TOP + 96;
 const ROW2_L1 = ROW2_TOP + 196;
@@ -95,6 +97,12 @@ function nodes(h) {
       y: ROW1_MAIN,
     },
     {
+      ...h.testPlan,
+      lines: ['编写测试', '总体方案'],
+      x: c2(0),
+      y: TEST_PLAN_Y,
+    },
+    {
       key: 'spec',
       label: '拟制软件规格书',
       lines: ['拟制软件', '规格书'],
@@ -154,12 +162,19 @@ function nodes(h) {
       y: ROW2_MAIN,
     },
     {
+      ...h.versionHandoff,
+      lines: ['版本提测', '审核'],
+      x: c3(1),
+      y: ROW2_MAIN,
+    },
+    {
       key: 'smoke',
       label: '冒烟测试',
       stage: 'testing',
+      target: 'smoke-report',
       kind: 'content',
       report: 'smoke',
-      x: c3(1),
+      x: c3(2),
       y: ROW2_MAIN,
     },
     {
@@ -169,7 +184,7 @@ function nodes(h) {
       kind: 'content',
       report: 'single',
       testKind: 'single',
-      x: c3(2),
+      x: c3(3),
       y: ROW2_L1,
     },
     {
@@ -179,7 +194,7 @@ function nodes(h) {
       kind: 'content',
       report: 'long',
       testKind: 'long',
-      x: c3(3),
+      x: c3(4),
       y: ROW2_L2,
     },
     {
@@ -188,7 +203,7 @@ function nodes(h) {
       stage: 'testing',
       kind: 'content',
       report: 'system',
-      x: c3(4),
+      x: c3(5),
       y: ROW2_MAIN,
     },
     {
@@ -196,7 +211,7 @@ function nodes(h) {
       label: '测试审核',
       stage: 'testing',
       kind: 'approval',
-      x: c3(5),
+      x: c3(6),
       y: ROW2_MAIN,
     },
     {
@@ -290,6 +305,14 @@ function forwardEdges() {
     { from: 'planningReview', to: 'reqCollect' },
     { from: 'reqCollect', to: 'reqReview' },
     { from: 'reqReview', to: 'spec' },
+    {
+      from: 'reqReview',
+      to: 'testPlan',
+      via: [
+        [S02.x - 8, ROW1_MAIN],
+        [S02.x - 8, TEST_PLAN_Y],
+      ],
+    },
     { from: 'spec', to: 'specReview' },
     branch('archI', LANES[0]),
     branch('summaryII', LANES[1]),
@@ -308,46 +331,47 @@ function forwardEdges() {
     toCoding('detailReviewII', LANES[1]),
     toCoding('detailReviewIII', LANES[2]),
     toCoding('noDesign', LANES[3]),
-    { from: 'coding', to: 'smoke' },
-    { from: 'smoke', to: 'system', label: '免单板', labelAt: [c3(2.5), ROW2_MAIN - 7] },
+    { from: 'coding', to: 'versionHandoff' },
+    { from: 'versionHandoff', to: 'smoke' },
+    { from: 'smoke', to: 'system', label: '免单板', labelAt: [c3(3.5), ROW2_MAIN - 7] },
     {
       from: 'smoke',
       to: 'single',
       via: [
-        [c3(1) + P2 / 2, ROW2_MAIN],
-        [c3(1) + P2 / 2, ROW2_L1],
+        [c3(2.5), ROW2_MAIN],
+        [c3(2.5), ROW2_L1],
       ],
       label: '需单板',
-      labelAt: [c3(1) + P2 / 2 + 6, ROW2_MAIN + 52],
+      labelAt: [c3(2.5) + 6, ROW2_MAIN + 52],
       anchor: 'start',
     },
     {
       from: 'single',
       to: 'system',
       via: [
-        [c3(4) - P2 / 2, ROW2_L1],
-        [c3(4) - P2 / 2, ROW2_MAIN],
+        [c3(4.5), ROW2_L1],
+        [c3(4.5), ROW2_MAIN],
       ],
       label: '免长运',
-      labelAt: [c3(3), ROW2_L1 - 7],
+      labelAt: [c3(4), ROW2_L1 - 7],
     },
     {
       from: 'single',
       to: 'long',
       via: [
-        [c3(2) + P2 / 2, ROW2_L1],
-        [c3(2) + P2 / 2, ROW2_L2],
+        [c3(3.5), ROW2_L1],
+        [c3(3.5), ROW2_L2],
       ],
       label: '需长运',
-      labelAt: [c3(2) + P2 / 2 + 6, ROW2_L1 + 52],
+      labelAt: [c3(3.5) + 6, ROW2_L1 + 52],
       anchor: 'start',
     },
     {
       from: 'long',
       to: 'system',
       via: [
-        [c3(4) - P2 / 2, ROW2_L2],
-        [c3(4) - P2 / 2, ROW2_MAIN],
+        [c3(4.5), ROW2_L2],
+        [c3(4.5), ROW2_MAIN],
       ],
     },
     { from: 'system', to: 'testReview' },

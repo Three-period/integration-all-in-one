@@ -225,13 +225,17 @@ function createProject() {
 
 export const DEMO_DESIGN_TYPE = 'II';
 
+export function projectDesignType() {
+  return getFlow().designType || DEMO_DESIGN_TYPE;
+}
+
 export function designKeysForProject() {
-  return designKeysFor(DEMO_DESIGN_TYPE);
+  return designKeysFor(projectDesignType());
 }
 
 /** 当前项目设计阶段需要评审的文档类型（含软件规格书），按评审先后排列。 */
 export function projectDesignDocTypes() {
-  return designDocTypes(DEMO_DESIGN_TYPE);
+  return designDocTypes(projectDesignType());
 }
 
 /** V47 统一 Mock 生命周期与角色门禁 */
