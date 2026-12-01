@@ -8,12 +8,8 @@ import { confirmProjectDeletion, requestProjectDeletion } from '../pages/portfol
 import { selectTestingSample } from '../data/testing-sample.js';
 import { projects, removeDeletedProjectSamples } from '../data/projects.js';
 import { defaultLayouts } from '../data/roles.js';
-import {
-  closeCustomizer,
-  openCustomizer,
-  renderCustomizer,
-} from '../pages/workbench/customizer.js';
-import { saveCurrentLayout } from '../store/layout.js';
+import { closeCustomizer, openCustomizer } from '../pages/workbench/customizer.js';
+import { currentLayout, saveCurrentLayout } from '../store/layout.js';
 import { project, state } from '../store/state.js';
 
 export function bindPageEvents() {
@@ -95,12 +91,16 @@ export function bindGlobal() {
         break;
       case 'toggle-layout':
         state.editingLayout = !state.editingLayout;
-        if (state.editingLayout) openCustomizer(false);
-        else closeCustomizer();
+        if (state.editingLayout) {
+          state.draftVisible = currentLayout().slice();
+          openCustomizer();
+        } else closeCustomizer();
         App.render();
         break;
       case 'close-customizer':
         closeCustomizer();
+        state.editingLayout = false;
+        App.render();
         break;
       case 'save-layout':
         saveCurrentLayout();
@@ -111,7 +111,7 @@ export function bindGlobal() {
         break;
       case 'reset-layout':
         state.draftVisible = defaultLayouts[state.role].slice();
-        renderCustomizer();
+        App.render();
         showToast('已恢复当前角色默认布局');
         break;
       case 'open-testing-sample':
@@ -162,6 +162,11 @@ export function bindGlobal() {
         state.overviewTab = el.dataset.tab;
         state.projectSection = 'overview';
         setView('project-overview');
+        break;
+      case 'project-doc-stage':
+        state.overviewDocStage = { projectId: state.projectId, label: el.dataset.docStage };
+        App.render();
+        $('.doc-tree button[aria-pressed="true"]')?.focus();
         break;
       case 'lifecycle-stage':
         state.lifecycleStage = el.dataset.stage;

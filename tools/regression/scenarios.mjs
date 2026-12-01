@@ -53,26 +53,67 @@ const testerSubmitsReports = [
   ...['smoke', 'single', 'long', 'system'].flatMap((kind) => [
     { sel: `[data-testing-section=${kind}]` },
     { sel: '[data-v54-report=new]' },
+    ...(kind === 'system' ? [{ select: { '[data-v54-field=result]': '通过' } }] : []),
     { sel: '[data-v54-report=submit]' },
   ]),
   { sel: '[data-approval-action=submit][data-stage=testing]', toast: '已提交测试审核' },
+];
+
+const ecnAndArchive = [
+  {
+    fill: {
+      '[data-release-field=title]': '温控固件发布',
+      '[data-release-field=reason]': '发布已通过测试版本',
+      '[data-release-field=changeContent]': '交付新版本',
+      '[data-release-field=impactScope]': '温控固件',
+      '[data-release-field=plannedDate]': '2026-11-30',
+    },
+  },
+  { sel: '[data-closing-page-action=submit-form]', toast: '归档完成，版本已正式发布' },
+  { check: '[data-stage=release].is-done' },
+  { sel: '[data-closing-page-action=open-record]' },
+  { check: '.release-materials [data-commit-link]' },
+  { sel: '[data-closing-page-action=open-code-detail]' },
+  { check: '#drawerBody [data-commit-link]' },
+  { sel: '#drawerFoot [data-closing-page-action=open-record]' },
+  { sel: '[data-closing-page-action=open-ecn-detail]' },
+  { check: '#drawer [data-release-field=title][readonly]' },
+  { sel: '[data-closing-page-action=open-record]' },
+  { sel: '[data-closing-page-action=open-documents]' },
+  { check: '.archived-project-docs .archive-doc-item' },
+  nav('project-lifecycle'),
+];
+
+const closeProject = [
+  stage('closing'),
+  { sel: '[data-release-page-action=create]' },
+  {
+    fill: {
+      '[data-release-input=actual]': '2026-11-30',
+      '.v33-doc-content': '正式发布版本及测试报告',
+    },
+  },
+  { sel: '[data-release-drawer-action=submit]', toast: '项目结项已完成' },
+  { check: '[data-stage=closing].is-current' },
+  { check: '[data-release-page-action=open-detail]' },
+  { check: '[data-release-page-action=create]:disabled' },
+  { check: '#closure-create-reason' },
+  { sel: '[data-release-section=review]' },
+  { sel: '[data-release-page-action=create]' },
+  { fill: { '[data-v491-doc=retro] [data-doc-editor]': '复盘结论：发布流程已完成' } },
+  { sel: '[data-release-drawer-action=review-save]', toast: '项目复盘草稿已保存' },
+  { sel: '[data-release-page-action=create]:enabled' },
+  { sel: '[data-release-drawer-action=review-submit]', toast: '项目复盘已完成' },
+  { check: '[data-stage=closing].is-done' },
 ];
 
 const releaseAndClose = [
   login('pjm'),
   nav('project-lifecycle'),
   stage('release'),
-  { sel: '[data-approval-action=submit][data-stage=release]', toast: '已提交发布评审' },
-  login('director'),
-  ...decideFirst('approve', '', '发布评审已通过'),
-  login('pjm'),
-  nav('project-lifecycle'),
-  stage('release'),
-  { sel: '[data-closing-section=versions]' },
-  { sel: '[data-v52-release=publish]', toast: '版本已发布' },
-  stage('closing'),
-  { sel: '[data-release-page-action=open-detail]' },
-  { sel: '[data-release-drawer-action=submit]' },
+  { sel: '[data-closing-section=ecn]' },
+  ...ecnAndArchive,
+  ...closeProject,
 ];
 
 export const scenarios = [
@@ -164,7 +205,7 @@ export const scenarios = [
     ],
   },
   {
-    name: '主流程：开发 → 检视 → 测试审核（先退回）→ 发布评审 → 发布 → 结项',
+    name: '主流程：开发 → 检视 → 测试审核（先退回）→ ECN → 归档发布 → 结项与复盘',
     steps: [
       ...developerSubmitsForReview('pass'),
       { sel: '[data-v5=dev-submit]' },
@@ -179,12 +220,35 @@ export const scenarios = [
       nav('project-lifecycle'),
       stage('testing'),
       { sel: '[data-approval-action=submit][data-stage=testing]', toast: '已提交测试审核' },
-      login('qalead'),
+      login('testlead'),
       ...decideFirst('approve', '补充后通过', '测试审核已通过'),
       ...releaseAndClose,
       stage('planning'),
       { check: '.lc-node.kind-end.is-done' },
       { check: '[data-stage=closing].is-done' },
+      nav('project-adjustment'),
+      { sel: '[data-change-page-action=create]' },
+      {
+        fill: {
+          '[data-change-input=name]': '发布后软件变更',
+          '[data-change-input=content]': '修正固件配置',
+        },
+      },
+      { sel: '[data-change-drawer-action=save]', toast: '变更草稿已保存' },
+      { select: { '[data-change-inline=status][data-change-id^=CHG-NEW-]': '评审通过' } },
+      ...developerSubmitsForReview('pass').slice(0, 12),
+      { sel: '[data-v35=save-repo]', toast: '已发布版本被冻结' },
+      { selectFirst: '#releaseChange' },
+      { fill: { '#nextReleaseVersion': 'V2.7' } },
+      { sel: '[data-v35=save-repo]', toast: 'Commit 已提交' },
+      stage('release'),
+      { sel: '[data-closing-section=versions]' },
+      { check: '[data-closing-page-action=open-record]' },
+      { sel: '[data-closing-page-action=open-record]' },
+      { sel: '[data-closing-page-action=open-code-detail]' },
+      { check: '#drawerBody [data-commit-link]' },
+      { sel: '#drawerFoot [data-closing-page-action=open-record]' },
+      { absent: '[data-closing-page-action=archive-all]' },
     ],
   },
   {
@@ -288,7 +352,7 @@ export const scenarios = [
     ],
   },
   {
-    name: '发布评审退回后重新提交，发布并结项',
+    name: '紧急临时下发无需审批，补 ECN 后归档发布',
     steps: [
       ...developerSubmitsForReview('pass'),
       { sel: '[data-v5=dev-submit]' },
@@ -297,13 +361,38 @@ export const scenarios = [
       ...testerSubmitsReports,
       login('testlead'),
       ...decideFirst('approve', '', '测试审核已通过'),
-      login('pjm'),
+      login('qa'),
       nav('project-lifecycle'),
       stage('release'),
-      { sel: '[data-approval-action=submit][data-stage=release]', toast: '已提交发布评审' },
-      login('qalead'),
-      ...decideFirst('reject', '归档文档不完整', '发布评审已退回'),
-      ...releaseAndClose,
+      { absent: '[data-closing-section=emergency-form]' },
+      { sel: '[data-closing-section=ecn]' },
+      { absent: '[data-closing-page-action=submit-form]' },
+      login('director'),
+      nav('project-lifecycle'),
+      stage('release'),
+      { sel: '[data-closing-section=pcn]' },
+      { check: '[data-release-field=title][readonly]' },
+      { absent: '[data-closing-page-action=save-form]' },
+      { sel: '[data-closing-section=home]' },
+      { sel: '[data-closing-section=emergency-form]' },
+      {
+        fill: {
+          '[data-release-field=reason]': '现场临时验证',
+          '[data-release-field=scope]': '试点设备',
+        },
+      },
+      { sel: '[data-closing-page-action=dispatch-emergency]', toast: '已临时下发' },
+      { absent: '[data-stage=closing].is-current' },
+      { sel: '[data-closing-page-action=open-record]' },
+      { sel: '[data-closing-page-action=open-ecn]' },
+      ...ecnAndArchive,
+      stage('closing'),
+      { check: '[data-release-page-action=create]:disabled' },
+      { check: '#closure-create-reason' },
+      { absent: '[data-release-drawer-action=submit]' },
+      login('rdlead'),
+      nav('project-lifecycle'),
+      ...closeProject,
     ],
   },
 ];
@@ -338,6 +427,12 @@ export function runStep(s) {
   if (s.fill) return setValues(s.fill, false);
   if (s.select) return setValues(s.select, false);
   if (s.selectAll) return setValues(s.selectAll, true);
+  if (s.selectFirst) {
+    const select = document.querySelector(s.selectFirst);
+    const option = select?.options[1];
+    if (!option?.value) return 'NO OPTION ' + s.selectFirst;
+    return setValues({ [s.selectFirst]: option.value }, false);
+  }
   const el = [...document.querySelectorAll(s.sel)].filter(visible)[s.nth || 0];
   if (!el) return 'NOT FOUND ' + s.sel;
   el.click();

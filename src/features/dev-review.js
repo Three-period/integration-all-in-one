@@ -1,5 +1,6 @@
+import { normalizeMockDocument, registerDocumentTools } from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
-import { getDevPrep, getDevReview } from '../store/lifecycle.js';
+import { getDevPrep, getDevReview, getVersionAnchor } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
 import { closeDrawer, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
@@ -16,7 +17,9 @@ import {
 import { isRecheckRun as isRecheckRunRule } from '../domain/review-gates.js';
 import { syncHandoff } from './version-anchor.js';
 import { bindRepairCommit, repairsDue, versionList } from './test-feedback.js';
-import { state } from '../store/state.js';
+import { project, state } from '../store/state.js';
+import { adjustmentProjectId } from '../data/projects.js';
+import { releaseHistory } from '../domain/release-gate.js';
 
 /* V35: Same-task, same-developer, same-commit mock lifecycle for development & review. */
 
@@ -72,11 +75,11 @@ function renderAiModePicker() {
     (repeat
       ? '<option value="pass">自动复检通过（默认：关闭已整改问题）</option><option value="issues">异常演示：复检仍存在问题</option><option value="fail">AI 执行失败 / 无法判断</option>'
       : '<option value="issues">首次检视：生成待整改问题（默认）</option><option value="pass">四类检查通过（无问题）</option><option value="fail">AI 执行失败 / 无法判断</option>') +
-    '</select><div class="v35-mini">' +
+    '</select>' +
     (repeat
-      ? '已识别到新 Commit 对应的待复检问题；默认自动模拟复检成功。若需演示复检失败，可切换异常场景。'
-      : '首次检视默认返回 Mock 问题；整改完成后使用新 Commit 再次申请将自动切换为复检。') +
-    '</div></div>'
+      ? '<div class="v35-mini">已识别到新 Commit 对应的待复检问题；默认自动模拟复检成功。若需演示复检失败，可切换异常场景。</div>'
+      : '') +
+    '</div>'
   );
 }
 
@@ -151,6 +154,51 @@ function openDevDrawer(title, body, foot) {
   );
 }
 
+function publishedVersions() {
+  return releaseHistory(getVersionAnchor()).filter((record) => record.published);
+}
+
+function releaseChanges(baseline) {
+  return (state.changeRecords || []).filter(
+    (item) =>
+      adjustmentProjectId(item) === state.projectId &&
+      ['评审通过', '执行变更'].includes(item.status) &&
+      (!item.softwareBaseline || item.softwareBaseline.commit === baseline?.commit),
+  );
+}
+
+function nextReleaseFields(d) {
+  const baseline = publishedVersions().at(-1);
+  if (!baseline) return '';
+  const current = d.commits.find((item) => item.commit === d.commit);
+  return (
+    '<div class="v35-notice">正式发布基线 ' +
+    escText(baseline.version) +
+    ' · ' +
+    escText(baseline.commit) +
+    ' 已冻结。请关联已通过评审的变更，并登记 GitLab 新版本。</div>' +
+    '<div class="v35-field"><label for="releaseChange">关联变更</label><select id="releaseChange">' +
+    '<option value="">请选择</option>' +
+    releaseChanges(baseline)
+      .map(
+        (item) =>
+          '<option value="' +
+          escText(item.id) +
+          '"' +
+          (item.id === current?.changeId ? ' selected' : '') +
+          '>' +
+          escText(item.id + ' · ' + item.name) +
+          '</option>',
+      )
+      .join('') +
+    '</select></div>' +
+    '<div class="v35-field"><label for="nextReleaseVersion">GitLab 新版本</label>' +
+    '<input id="nextReleaseVersion" placeholder="例如 V2.7" value="' +
+    escText(current?.commit !== baseline.commit ? current?.releaseVersion || '' : '') +
+    '"></div>'
+  );
+}
+
 function openRepoDrawer() {
   var d = getDevReview();
   openDevDrawer(
@@ -164,6 +212,7 @@ function openRepoDrawer() {
         '"></div><div class="v35-field"><label>当前 Commit（输入新的提交 SHA / 版本号）</label><input id="v35Commit" placeholder="例如 a7d42f1" value="' +
         escText(d.commit) +
         '"></div>' +
+        nextReleaseFields(d) +
         (repairsDue().length
           ? '<div class="v35-field"><label for="repairSummary">整改说明 *</label><textarea id="repairSummary" required></textarea></div>'
           : '') +
@@ -215,45 +264,22 @@ function openSelfTestDrawer() {
     record = getDevPrep().self || findCurrentRecord(d.selfTests);
   openDevDrawer(
     '自测报告 · 在线编写',
-    devPanel(
-      '自测报告正文',
-      '<div class="v35-notice">当前责任人 ' +
-        escText(d.developer) +
-        ' · 自测报告在提交 Commit 前完成，提交后再关联当前版本。</div><div class="v35-field"><label>自测结论（支持在线编辑）</label><div id="v35SelfEditor" contenteditable="true" style="border:1px solid #d6deeb;min-height:130px;padding:12px;line-height:1.7;border-radius:5px" aria-label="自测报告在线编辑">' +
-        escText(record ? record.text : d.selfText) +
-        '</div><div class="v35-row">' +
-        devButton('引用选中文字', 'self-quote') +
-        devButton(d.selfFrozen ? '解冻评论' : '冻结评论', 'self-freeze') +
-        '</div><div class="v35-field" style="margin-top:10px"><label>在线评论（Mock）</label><textarea id="v35SelfComment" placeholder="选中文字后引用，再填写评论" ' +
-        (d.selfFrozen ? 'disabled' : '') +
-        '></textarea></div>' +
-        devButton('添加评论', 'self-comment', d.selfFrozen ? 'disabled' : '') +
-        '<div class="v35-list" style="margin-top:9px">' +
-        d.selfComments
-          .map(function (c) {
-            return (
-              '<div class="v35-list-item"><b>' +
-              escText(c.owner) +
-              ' · ' +
-              escText(c.at) +
-              '</b><p>引用：' +
-              escText(c.quote || '全文') +
-              '</p><p>' +
-              escText(c.text) +
-              '</p></div>'
-            );
-          })
-          .join('') +
-        '</div></div><div class="v35-row">' +
+    App.renderSelfTestDocument({
+      html:
+        d.selfHtml ||
+        record?.html ||
+        (record?.text ? escText(normalizeMockDocument(record.text)) : ''),
+      text: d.selfText,
+      status: record?.result || '草稿',
+      actions:
         devButton('保存草稿', 'save-self') +
         devButton(
           '提交自测报告',
           'submit-self',
           getDevPrep().smoke ? '' : 'disabled title="须先完成冒烟测试"',
           'primary',
-        ) +
-        '</div>',
-    ) +
+        ),
+    }) +
       devPanel(
         '自测报告版本历史',
         d.selfTests.length
@@ -274,7 +300,7 @@ function openSelfTestDrawer() {
                   ' · ' +
                   escText(x.at) +
                   '<p>' +
-                  escText(x.text) +
+                  escText(normalizeMockDocument(x.text)) +
                   '</p></div>'
                 );
               })
@@ -291,7 +317,9 @@ function openSmokeDrawer() {
     '冒烟测试 · 执行记录',
     devPanel(
       '平台测试方案（Mock）',
-      '<div class="v35-notice">依据规格书，测试组提前确定测试路径。此处记录第 1 步冒烟测试，完成后才允许填写自测报告；提交 Commit 时关联同一责任人与当前版本。</div><div class="v35-list"><div class="v35-list-item"><strong>SMK-01 基础启动与服务可用性</strong><p>预期：应用正常启动，核心服务可用。</p></div><div class="v35-list-item"><strong>SMK-02 核心功能链路</strong><p>预期：设备连接、数据上报与断线恢复基本可用。</p></div></div><div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
+      '<div class="v35-list"><div class="v35-list-item"><strong>SMK-01 基础启动与服务可用性</strong><p>预期：应用正常启动，核心服务可用。</p></div><div class="v35-list-item"><strong>SMK-02 核心功能链路</strong><p>预期：设备连接、数据上报与断线恢复基本可用。</p></div>' +
+        '<div class="v35-list-item"><strong>SMK-03 异常输入与错误提示</strong><p>预期：系统拒绝无效输入，给出明确提示，仍可继续操作。</p></div>' +
+        '<div class="v35-list-item"><strong>SMK-04 服务重启与状态恢复</strong><p>预期：服务重启后恢复可用，关键配置和状态正确加载。</p></div></div><div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
         ((record ? record.result : d.smokeResult) === '通过' ? 'selected' : '') +
         '>通过</option><option ' +
         ((record ? record.result : d.smokeResult) === '失败' ? 'selected' : '') +
@@ -345,7 +373,8 @@ function openAiReviewDrawer() {
     r = latestAiRun(),
     ready = getDevReadiness(),
     check = aiRequestCheck(ready),
-    can = check.ok;
+    frozen = publishedVersions().some((item) => item.commit === d.commit),
+    can = check.ok && !frozen;
   var tabs =
     '<div class="v35-section-tabs">' +
     [
@@ -385,11 +414,15 @@ function openAiReviewDrawer() {
       devButton(
         '提交 AI 检视申请',
         'request-ai',
-        can ? '' : 'disabled title="' + escText(check.reason) + '"',
+        can ? '' : 'disabled title="' + escText(frozen ? '正式发布版本已冻结' : check.reason) + '"',
         'primary',
       ) +
       '</div>' +
-      (can ? '' : '<div class="v35-notice warn">' + escText(check.reason) + '</div>') +
+      (can
+        ? ''
+        : '<div class="v35-notice warn">' +
+          escText(frozen ? '正式发布版本已冻结，请通过变更提报新版本。' : check.reason) +
+          '</div>') +
       (r
         ? devPanel(
             '当前检视批次 ' + escText(r.id) + ' · ' + escText(r.commit),
@@ -426,7 +459,6 @@ function openAiReviewDrawer() {
         return d.v45Selection && d.v45Selection.includes(i.id);
       });
     content =
-      '<div class="v35-notice">本页仅列未闭环问题；已完成复检或有效异议裁定的条目移入下方历史。批量认可后问题直接变灰并进入「待复检」，修改代码、重新冒烟及自测、提交新 Commit 后默认模拟复检通过；异议立即生成 R2 待办，不开启 R3 正式检视。</div>' +
       (actionable.length
         ? '<div class="v35-row" style="margin:10px 0"><label><input type="checkbox" data-v45-all ' +
           (allSelection ? 'checked' : '') +
@@ -676,6 +708,17 @@ App.performAiReview = performAiReview;
 
 /** V35/V45/V46 开发与 AI 检视 */
 export function initDevReview() {
+  registerDocumentTools('self', {
+    document() {
+      const d = getDevReview();
+      return { comments: d.selfComments, frozen: d.selfFrozen };
+    },
+    freezeThread() {
+      const d = getDevReview();
+      d.selfFrozen = !d.selfFrozen;
+      return true;
+    },
+  });
   document.addEventListener('keydown', function (e) {
     if (
       (e.key !== 'Enter' && e.key !== ' ') ||
@@ -805,12 +848,35 @@ export function initDevReview() {
         showToast('请填写本次 Commit 的整改说明', 'warn');
         return;
       }
+      const history = publishedVersions();
+      const baseline = history.at(-1);
+      const repo = document.querySelector('#v35Repo').value.trim();
+      const releaseVersion = document.querySelector('#nextReleaseVersion')?.value.trim();
+      const changeId = document.querySelector('#releaseChange')?.value;
+      const change = releaseChanges(baseline).find((item) => item.id === changeId);
+      if (
+        baseline &&
+        (!repo ||
+          !change ||
+          !releaseVersion ||
+          history.some((item) => item.version === releaseVersion || item.commit === commit))
+      ) {
+        showToast('已发布版本被冻结，请选择已评审变更，并提供新的 GitLab 版本和 Commit', 'warn');
+        return;
+      }
       const previous = d.commits.find((c) => c.commit === d.commit);
       if (previous) {
         previous.repo ??= d.repo;
         previous.branch ??= d.branch;
       }
-      d.repo = document.querySelector('#v35Repo').value.trim();
+      if (baseline) {
+        change.softwareBaseline ??= { version: baseline.version, commit: baseline.commit };
+        change.softwareVersion = { version: releaseVersion, commit, repo };
+        change.status = '执行变更';
+        project().status = '进行中';
+        project().flowStatus = '开发阶段';
+      }
+      d.repo = repo;
       d.branch = document.querySelector('#v35Branch').value.trim();
       d.commit = commit;
       if (d.reviewV5?.process) d.reviewV5.process.currentCommit = commit;
@@ -821,6 +887,7 @@ export function initDevReview() {
         repo: d.repo,
         branch: d.branch,
         fixSummary,
+        ...(baseline ? { releaseVersion, changeId } : {}),
       });
       d.smokes.push(Object.assign({}, p.smoke, { commit: commit, owner: owner }));
       d.selfTests.push(Object.assign({}, p.self, { commit: commit, owner: owner }));
@@ -836,46 +903,15 @@ export function initDevReview() {
       showToast('Commit 已提交，冒烟与自测两项记录已绑定');
       return;
     }
-    if (act === 'self-quote') {
-      var selection = window.getSelection();
-      d.selfQuote = selection ? selection.toString().trim() : '';
-      showToast(
-        d.selfQuote ? '已引用所选文字' : '请先在自测正文中选中文字',
-        d.selfQuote ? 'success' : 'warn',
-      );
-      return;
-    }
-    if (act === 'self-freeze') {
-      d.selfFrozen = !d.selfFrozen;
-      openSelfTestDrawer();
-      showToast(d.selfFrozen ? '评论已冻结' : '评论已解冻');
-      return;
-    }
-    if (act === 'self-comment') {
-      if (d.selfFrozen) return;
-      var value = document.querySelector('#v35SelfComment').value.trim();
-      if (!value) {
-        showToast('请填写评论内容', 'warn');
-        return;
-      }
-      d.selfComments.push({
-        owner: d.developer,
-        text: value,
-        quote: d.selfQuote || '',
-        at: nowStamp(),
-      });
-      d.selfQuote = '';
-      openSelfTestDrawer();
-      showToast('在线评论已添加');
-      return;
-    }
     if (act === 'save-self' || act === 'submit-self') {
-      var text = document.querySelector('#v35SelfEditor').innerText.trim();
+      const editor = document.querySelector('#v35SelfEditor');
+      const text = editor.innerText.trim();
       if (!text) {
         showToast('请填写自测结论', 'warn');
         return;
       }
       d.selfText = text;
+      d.selfHtml = editor.innerHTML;
       if (act === 'save-self') {
         showToast('自测草稿已保存（Mock）');
         return;
@@ -885,7 +921,7 @@ export function initDevReview() {
         showToast('请先完成冒烟测试', 'warn');
         return;
       }
-      p.self = { text: text, at: nowStamp(), result: '已提交' };
+      p.self = { text, html: d.selfHtml, at: nowStamp(), result: '已提交' };
       logDevEvent('完成自测报告（等待提交 Commit）');
       closeDrawer();
       refreshDevView();
@@ -911,6 +947,7 @@ export function initDevReview() {
       return;
     }
     if (act === 'request-ai') {
+      if (publishedVersions().some((item) => item.commit === d.commit)) return;
       App.performAiReview(document.querySelector('#v35AiMode').value);
       return;
     }

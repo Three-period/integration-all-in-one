@@ -11,9 +11,10 @@ import { setView } from '../../core/navigation.js';
 import { FINAL_DESIGN_STATUSES, currentDesignRecord } from '../../domain/design.js';
 import { flowNodeState, stageState } from '../../domain/stages.js';
 import { isTestKindEnabled } from '../../domain/testing.js';
-import { approvalRequests, getDevReview, getFlow } from '../../store/lifecycle.js';
+import { approvalRequests, getDevReview } from '../../store/lifecycle.js';
 import { renderFlowDiagram } from './flow-diagram.js';
-import { isStageDone } from '../../features/lifecycle-flow.js';
+import { DEMO_DESIGN_TYPE, isStageDone } from '../../features/lifecycle-flow.js';
+import { getReleaseGate } from '../../features/version-anchor.js';
 import { stageApprovalStatus } from '../../features/stage-approval.js';
 import { project, state } from '../../store/state.js';
 
@@ -30,7 +31,12 @@ function designStatus(docType) {
 
 function reportReady(kind) {
   const item = App.testReportRequirements().items.find((i) => i.kind === kind);
-  return !!(item && item.ready && !item.skipped);
+  return !!(
+    item &&
+    item.ready &&
+    !item.skipped &&
+    (kind !== 'system' || item.row?.result === '通过' || getReleaseGate().testPass)
+  );
 }
 
 /** 一份设计文档对应「编写」与「审核」两个节点。 */
@@ -77,7 +83,7 @@ const FLOW_ROWS = [
   },
   {
     title: '分类设计',
-    note: () => getFlow().designType + ' 类项目',
+    note: () => DEMO_DESIGN_TYPE + ' 类项目',
     back: '设计审核不通过返回修改；IV 类项目只评审软件规格书。',
     nodes: [
       ...designNodes('软件规格书', '规格书审核', '软件规格书'),
@@ -123,22 +129,23 @@ const FLOW_ROWS = [
   },
   {
     title: '发布与结项',
-    back: '发布评审不通过返回整机测试；ECN / PCN、紧急临时下发在发布阶段办理。',
+    back: '需要临时下发时，经紧急发布通道下发后补办 ECN。',
     nodes: [
+      { label: '待发布', stage: 'release', kind: 'content', done: () => getReleaseGate().testPass },
       {
-        label: '发布评审',
+        label: 'ECN',
         stage: 'release',
-        kind: 'approval',
-        done: () => stageApprovalStatus('release') === '已通过',
+        kind: 'content',
+        done: () => !!getReleaseGate().record?.ecn?.submittedAt,
       },
       {
         label: '文档归档',
         stage: 'release',
         kind: 'content',
-        done: () => stageApprovalStatus('release') === '已通过',
+        done: () => !!getReleaseGate().record?.archive,
       },
-      { label: '版本发布', stage: 'release', kind: 'content' },
-      { label: '结项', stage: 'closing', kind: 'content' },
+      { label: '正式发布', stage: 'release', kind: 'content' },
+      { label: '结项与复盘', stage: 'closing', kind: 'content' },
       { label: '完成', stage: 'closing', kind: 'end' },
     ],
   },
@@ -219,7 +226,7 @@ function renderDiagram(ctx) {
     planningSubmitted: () => !!stageApprovalStatus('planning'),
     requirementSubmitted: () =>
       (state.reqRecords || []).some((r) => ['待评审', '已完成'].includes(r.status)),
-    releaseApproved: () => stageApprovalStatus('release') === '已通过',
+    releaseGate: getReleaseGate(),
   });
 }
 
@@ -227,7 +234,7 @@ function renderPlanning() {
   const p = project();
   const ctx = {
     stageStateOf: (stage) => stageState(stage, isStageDone),
-    designType: getFlow().designType,
+    designType: DEMO_DESIGN_TYPE,
     isTestEnabled: (kind) => isTestKindEnabled(p, kind),
     approvalStatus: (stage) => stageApprovalStatus(stage),
   };

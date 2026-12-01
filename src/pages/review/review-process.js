@@ -246,10 +246,12 @@ function selectedIssues(d, m) {
 function evidencePanel(d) {
   return devPanel(
     '检视资料',
-    versionList(d) +
+    '<div class="review-evidence">' +
+      versionList(d) +
       '<div class="v5-evidence"><b>需求与设计依据</b><p>软件规格书、架构、概要、详细设计</p><button class="v43-evidence-link" data-v43="design">查看设计依据 ›</button></div>' +
       '<div class="v5-evidence"><b>AI 检视资料</b><p>文件一致性、文件正确性、方案与代码一致性、点检项检查</p><button class="btn" data-v5="ai-details">查看四项检视详细资料</button></div>' +
-      feedbackEvidence(),
+      feedbackEvidence() +
+      '</div>',
   );
 }
 
@@ -312,11 +314,12 @@ function roundsPanel(d, m) {
     .join('');
   return devPanel(
     '检视人工介入轮次',
-    control +
+    '<div class="review-rounds">' +
+      control +
       '<div class="table-wrap"><table class="v5-table"><thead><tr><th>待办</th><th>过程</th><th>轮次</th><th>Commit / AI</th><th>裁定数</th><th>状态</th><th>发起人 / 时间</th><th>操作</th></tr></thead><tbody>' +
       (rows ||
         '<tr><td colspan="8" class="v5-empty">暂无符合条件的人工检视待办。开发工程师提交正式人工检视后才会生成任务。</td></tr>') +
-      '</tbody></table></div>',
+      '</tbody></table></div></div>',
   );
 }
 
@@ -1284,7 +1287,6 @@ function updateDevDrawer() {
   block.className = 'v35-panel v5-dev-review-entry';
   block.innerHTML =
     '<div class="v35-panel-head"><h3>开发提交人工检视 · V5</h3></div><div class="v35-panel-body">' +
-    '<p class="v5-note">开发异议先暂存，不即时生成待办；每次确需人工介入时才生成 REV 轮次。纯 AI 复检不生成待办。</p>' +
     '<div class="v35-notice ' +
     (check.ok ? '' : 'warn') +
     '">' +

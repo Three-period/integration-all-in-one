@@ -1,0 +1,101 @@
+[data-document-tools]:has(> .document-tools-panel:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 36%);
+}
+
+[data-document-tools] > :first-child {
+  grid-column: 1 / -1;
+}
+
+[data-doc-editor] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.document-tools-upload {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+[data-v491-doc='retro'] + .document-tools-upload .btn {
+  height: 30px;
+}
+
+[data-document-tools]:has(> [data-doc-editor][contenteditable='false']) + .document-tools-upload,
+[data-document-tools]:has(> [data-doc-editor][contenteditable='false'])
+  [data-doc-action='freeze-thread'],
+:is([data-readonly], .v49-locked-stage) .document-tools-upload,
+[data-readonly] [data-doc-action='freeze-thread'],
+body[data-stage-readonly] :is(#drawer, #modalRoot) .document-tools-upload,
+body[data-stage-readonly] #drawer [data-doc-action='freeze-thread'] {
+  display: none;
+}
+
+[data-document-tools] [hidden] {
+  display: none;
+}
+
+.document-tools-panel {
+  max-height: 330px;
+  overflow-y: auto;
+  padding: 12px;
+  color: var(--text);
+  background: var(--white);
+  border-inline-start: 1px solid var(--line);
+}
+
+.document-tools-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.document-tools-panel header button,
+.document-comment button {
+  border: 0;
+  border-radius: 4px;
+  background: #eef2f7;
+  color: inherit;
+  cursor: pointer;
+}
+
+.document-tools-panel blockquote {
+  margin: 6px 0;
+  padding: 3px 8px;
+  border-inline-start: 2px solid var(--blue);
+  overflow-wrap: anywhere;
+}
+
+.document-tools-panel textarea {
+  width: 100%;
+  min-height: 64px;
+  margin: 6px 0;
+  resize: vertical;
+}
+
+.document-comment {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.document-comment small,
+.document-comment button {
+  margin-inline-end: 6px;
+}
+
+@media (max-width: 600px) {
+  [data-document-tools]:has(> .document-tools-panel:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-tools-panel {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+}

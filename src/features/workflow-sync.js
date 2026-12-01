@@ -16,21 +16,16 @@ const commands = {
   action: 'confirm-delete-project open-testing-sample',
   feedback: 'submit close-verified',
   'approval-action': 'submit confirm',
-  v47: 'create-project save-basic inline-save inline-comment inline-freeze',
+  v47: 'create-project save-basic',
   'req-action': 'save submit comment',
   'req-page-action': 'save submit create-and-continue',
   'design-drawer-action': 'save submit comment request-change',
-  v35: 'save-repo self-freeze self-comment save-self submit-self submit-smoke request-ai request-formal batch-fix confirm-fix mark-fix confirm-dispute-batch confirm-dispute verdict offline-save save-manual approve handoff',
+  v35: 'save-repo save-self submit-self submit-smoke request-ai request-formal batch-fix confirm-fix mark-fix confirm-dispute-batch confirm-dispute verdict offline-save save-manual approve handoff',
   v5: 'dev-submit batch-feedback-save batch-noissue-save batch-meeting meeting-cancel meeting-save manual-save feedback-save approve',
   'v54-report': 'save submit',
-  v491: 'comment freeze',
-  'v33-doc-cmd': 'add freeze',
-  'v52-release': 'publish',
-  'v37-emergency': 'approve reject',
-  'closing-page-action':
-    'save-form submit-form save-emergency submit-emergency dispatch-emergency archive-all',
-  'release-page-action': 'review-save review-submit',
-  'release-drawer-action': 'save submit',
+  'doc-action': 'post-comment freeze-comment freeze-thread',
+  'closing-page-action': 'save-form submit-form save-emergency dispatch-emergency',
+  'release-drawer-action': 'save submit review-save review-submit',
   'testing-drawer-action': 'save submit save-defect submit-defect',
   'testing-page-action': 'modal-save execute-case',
   'change-drawer-action': 'save submit continue comment link',
@@ -43,7 +38,6 @@ const clickSelector = Object.entries(commands)
   )
   .join(',');
 const changeSelector = [
-  '#v47DesignType',
   '[data-approver-stage]',
   '[data-req-inline-field]',
   '[data-req-inline-input]',
@@ -158,7 +152,7 @@ export function initWorkflowSync() {
         return;
       }
       const before = JSON.stringify(workflowData());
-      for (const box of dirtyDocuments) {
+      for (const box of control.hasAttribute('data-doc-action') ? [] : dirtyDocuments) {
         if (!box.isConnected) dirtyDocuments.delete(box);
         else if (form?.contains(box) && onlineDocs[box.dataset.v33Key]) {
           onlineDocs[box.dataset.v33Key].html = box.querySelector('.v33-doc-content').innerHTML;
@@ -203,9 +197,13 @@ export function initWorkflowSync() {
   window.addEventListener('pageshow', receive);
   window.addEventListener('focus', receive);
   document.addEventListener('input', (e) => {
-    if (e.target.closest('#appView') && !e.target.matches('input[type=checkbox]'))
+    if (
+      e.target.closest('#appView') &&
+      !e.target.matches('input[type=checkbox]') &&
+      !e.target.closest('[data-doc-comment-form]')
+    )
       dirtyInput = e.target;
-    const box = e.target.closest('.v33-doc');
+    const box = e.target.matches('[data-doc-editor]') && e.target.closest('.v33-doc');
     if (box) dirtyDocuments.add(box);
   });
   const overlays = new MutationObserver(renderIfReady);

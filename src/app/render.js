@@ -46,6 +46,6 @@ function render() {
   $('#appView').innerHTML = html;
   removeDeletedProjectSamples($('#appView'));
   bindPageEvents();
-  if (state.customizerOpen) openCustomizer(false);
+  if (state.customizerOpen) openCustomizer();
 }
 App.render = render;

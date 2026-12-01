@@ -5,7 +5,7 @@ import { ROLE_LABELS } from '../domain/permissions.js';
 export const roles = ROLE_LABELS;
 
 export const widgetMeta = {
-  notices: ['项目通知',''],
+  notices: ['项目通知', ''],
   summary: ['数据摘要', '本人参与项目与关键指标'],
   todo: ['我的待办', '待审批、任务、缺陷与需求'],
   activity: ['最近动态', '@我的评论与对象变更'],
@@ -32,7 +32,7 @@ export const rolePolicy = {
     'risks',
     'team',
   ],
-  developer: ['summary', 'todo', 'activity', 'projects', 'development', 'testing'],
+  developer: ['summary', 'notices', 'todo', 'activity', 'projects', 'development', 'testing'],
   tester: ['summary', 'todo', 'activity', 'projects', 'testing', 'risks'],
 };
 
@@ -47,7 +47,7 @@ const APPROVER_WIDGETS = ['summary', 'approvals', 'todo', 'activity', 'projects'
 export const defaultLayouts = {
   product: ['summary', 'todo', 'activity', 'projects', 'requirements', 'approvals', 'risks'],
   project: ['summary', 'todo', 'activity', 'projects', 'development', 'testing', 'risks', 'team'],
-  developer: ['summary', 'todo', 'activity', 'development', 'testing', 'projects'],
+  developer: ['summary', 'notices', 'todo', 'activity', 'development', 'testing', 'projects'],
   tester: ['summary', 'todo', 'activity', 'testing', 'projects', 'risks'],
 };
 

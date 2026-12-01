@@ -62,12 +62,12 @@ describe('isStageDone', () => {
       testPass: true,
       published: { status: '已发布' },
       commit: 'c1',
-      closingCommit: 'c1',
+      closingComplete: true,
     };
     expect(isStageDone('testing', { gate })).toBe(true);
     expect(isStageDone('release', { gate })).toBe(true);
     expect(isStageDone('closing', { gate })).toBe(true);
-    expect(isStageDone('closing', { gate: { ...gate, closingCommit: 'old' } })).toBe(false);
+    expect(isStageDone('closing', { gate: { ...gate, closingComplete: false } })).toBe(false);
     expect(isStageDone('release', { gate: { ...gate, published: null } })).toBe(false);
   });
 

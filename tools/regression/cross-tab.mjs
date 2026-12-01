@@ -164,7 +164,7 @@ try {
     await tab.waitForSelector('[data-approval-action=confirm]', { visible: true });
   }
   await Promise.all(approvers.map((tab) => tab.click('[data-approval-action=confirm]')));
-  await manager.waitForSelector('.approval-last');
+  await manager.waitForSelector('[data-approval-stage=planning] .tag.green');
   await manager.evaluate(runStep, { nav: 'project-lifecycle' });
   await manager.waitForSelector('[data-stage=requirements].is-current');
   const records = await manager.evaluate(() => {

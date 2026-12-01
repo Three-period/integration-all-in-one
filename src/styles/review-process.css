@@ -39,6 +39,27 @@
   border-bottom: 1px solid #e6eaf1;
   padding: 11px 0;
 }
+.review-evidence > .v5-evidence > b {
+  font-size: 13px;
+}
+
+.v35-panel-body:has(> .review-rounds) {
+  padding-block: 10px;
+}
+
+.review-rounds {
+  display: grid;
+  gap: 10px;
+}
+
+.review-rounds > .v5-toolbar {
+  padding: 0;
+}
+
+.review-rounds > .v5-toolbar label {
+  margin: 0;
+}
+
 .v5-evidence:last-child {
   border-bottom: 0;
 }
@@ -114,13 +135,13 @@
 }
 .v5-gate {
   border: 1px solid #dae2ed;
-  padding: 12px;
+  padding: 7px 9px;
   border-radius: 6px;
 }
 .v5-gate div {
   font-size: 11px;
   color: #667085;
-  margin-top: 8px;
+  margin-top: 4px;
   line-height: 1.6;
 }
 .v5-issue-block {

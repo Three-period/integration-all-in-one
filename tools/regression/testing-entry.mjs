@@ -47,8 +47,15 @@ try {
     await tab.click('[data-action=open-project][data-project=demo-testing-handoff]');
     assert.equal(await tab.evaluate(runStep, { nav: 'project-lifecycle' }), 'ok');
     await tab.click('[data-action=lifecycle-stage][data-stage=testing]');
-    await tab.waitForSelector('.test-return-bar button:disabled');
-    assert.match(await tab.$eval('.test-return-bar', (e) => e.innerText), /仅测试工程师/);
+    if (user === 'testlead') {
+      await tab.waitForSelector(entry + ':enabled', { visible: true });
+    } else {
+      await tab.waitForSelector('.test-return-bar button:disabled');
+      assert.match(
+        await tab.$eval('.test-return-bar', (e) => e.innerText),
+        /仅测试工程师和测试主管/,
+      );
+    }
     await tab.click('[data-testing-section=cases]');
     await tab.waitForSelector('[data-testing-page-action=create-case]:disabled');
     await tab.click('button[data-testing-page-action=open-case]');
@@ -149,9 +156,41 @@ try {
     await qa.$$eval('.testing-feedback [data-feedback=view-defect]', (els) => els.length),
     1,
   );
+  await qa.bringToFront();
+  await fresh();
+  assert.equal(await qa.evaluate(loginAs, 'qa'), 'ok');
+  await qa.click('[data-action=open-testing-sample]');
+  await qa.waitForSelector(entry + ':enabled');
+  assert.equal(await qa.evaluate(loginAs, 'testlead'), 'ok');
+  assert.equal(await qa.evaluate(runStep, { nav: 'portfolio' }), 'ok');
+  await qa.click('[data-action=open-project][data-project=demo-testing-handoff]');
+  assert.equal(await qa.evaluate(runStep, { nav: 'project-lifecycle' }), 'ok');
+  await qa.click('[data-action=lifecycle-stage][data-stage=testing]');
+  await qa.click('[data-testing-section=cases]');
+  await qa.click('button[data-testing-page-action=open-case]');
+  await qa.waitForSelector('#drawer.show [data-testing-drawer-action=submit]:disabled');
+  await qa.waitForSelector('#toastRoot .toast', { hidden: true });
+  await clickDrawer(qa, '[data-feedback=open-return]');
+  await qa.waitForSelector('#modalRoot.show [data-return-kind]:enabled', { visible: true });
+  await qa.select('[data-return-kind]', 'smoke');
+  for (const [field, value] of Object.entries({
+    phenomenon: '测试主管发现设备启动失败',
+    requirement: '修复启动流程',
+    expected: '设备正常启动',
+  })) {
+    await qa.type('[data-return-field=' + field + ']', value);
+  }
+  await qa.click('[data-feedback=submit]');
+  await qa.waitForSelector('[data-stage=development].is-current');
+  await qa.waitForSelector('#modalRoot.show', { hidden: true });
+  assert.match(
+    await qa.$eval('.testing-feedback', (el) => el.innerText),
+    /测试主管发现设备启动失败[\s\S]*待整改/,
+  );
+
   assert.deepEqual(errors, []);
   console.log(
-    'PASS 测试示例首屏、八种只读角色、报告详情无退回按钮、测试页实际点击退回、缺陷同步、示例链接和刷新恢复',
+    'PASS 测试工程师与测试主管从现有入口退回、用例执行权限、缺陷同步、示例链接和刷新恢复',
   );
 } finally {
   await browser.close();

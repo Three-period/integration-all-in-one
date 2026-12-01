@@ -47,6 +47,7 @@ const developmentFields = [
   'smokeResult',
   'smokeText',
   'selfText',
+  'selfHtml',
   'selfComments',
   'selfFrozen',
   'v47NeedsNewCommit',

@@ -1,8 +1,11 @@
 /** 项目概况：仪表盘、甘特图、成员与文档。 */
 import { App } from '../../core/app.js';
 import { commonHead } from '../../components/shell.js';
-import { person, tag } from '../../core/dom.js';
+import { esc, person, tag } from '../../core/dom.js';
 import { renderProjectShell } from './shell.js';
+import { releaseHistory } from '../../domain/release-gate.js';
+import { getVersionAnchor } from '../../store/lifecycle.js';
+import { archivedCommitLink } from '../../features/test-feedback.js';
 import { state } from '../../store/state.js';
 
 function overviewDashboard() {
@@ -29,8 +32,170 @@ function overviewMembers() {
   return `<div class="card"><div class="card-head"><span class="card-title">项目组成员</span><button class="btn primary" data-action="add-member">＋ 添加成员</button></div><div class="table-wrap"><table class="table"><thead><tr><th>成员</th><th>角色</th><th>部门</th><th>当前负载</th><th>任务数</th><th>加入时间</th><th>操作</th></tr></thead><tbody><tr><td>${person('王凯', '王')}</td><td>${tag('项目负责人', 'blue')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:86%;background:var(--blue)"></div></div>86%</div></td><td>12</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button></td></tr><tr><td>${person('何盈', '何')}</td><td>${tag('产品经理', 'purple')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:68%;background:var(--green)"></div></div>68%</div></td><td>8</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr><tr><td>${person('赵敏', '赵')}</td><td>${tag('测试工程师', 'green')}</td><td>质量部</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:112%;background:var(--orange)"></div></div><span class="down">112%</span></div></td><td>15</td><td>2026-05-02</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr></tbody></table></div><div class="card-pad mini-note">成员负载 = 全局非完成任务预估工时 / 标准日工时；超过 100% 黄色预警，超过 120% 红色预警。</div></div>`;
 }
 
+function archiveDocs(record) {
+  const { archive = {}, version, commit } = record || {};
+  const text = (html) => {
+    const fragment = document.createElement('template');
+    fragment.innerHTML = html || '';
+    return fragment.content.textContent.trim();
+  };
+  const closure = commit
+    ? getVersionAnchor().closures?.find((item) => item.commit === commit)
+    : null;
+  const groups = [
+    [
+      '立项',
+      (archive.planning || []).map((item) => [item.deliverable?.title || '立项审核', item.status]),
+    ],
+    [
+      '需求',
+      (archive.requirements || []).map((item) => [
+        item.title,
+        text(item.html || item.summary || item.content),
+      ]),
+    ],
+    [
+      '设计',
+      (archive.designs || []).map((item) => [
+        item.title || item.name || item.docType,
+        text(item.html || item.summary || item.content),
+      ]),
+    ],
+    [
+      '开发',
+      [
+        ...(archive.development?.smokes || []).map((item) => ['开发冒烟测试', item.text]),
+        ...(archive.development?.selfTests || []).map((item) => [
+          '自测报告',
+          item.text || text(item.html),
+        ]),
+        ...(archive.development?.runs || []).map((item) => [
+          'AI 检视 · ' + (item.id || commit),
+          [item.result, ...(item.checks || []).map((check) => check.name + ' · ' + check.result)]
+            .filter(Boolean)
+            .join('；'),
+        ]),
+        ...(archive.development?.manual || []).map((item) => [
+          '人工检视 · ' + item.kind,
+          [item.result, item.text].filter(Boolean).join(' · '),
+        ]),
+        ...(archive.development?.review
+          ? [
+              [
+                '人工检视准出',
+                [archive.development.review.reviewer, archive.development.review.at]
+                  .filter(Boolean)
+                  .join(' · '),
+              ],
+            ]
+          : []),
+      ],
+    ],
+    [
+      '测试',
+      [
+        ...(archive.reports || []).map((item) => [
+          item.name || '测试报告',
+          text(item.richHtml || item.conclusion),
+        ]),
+        ...(archive.testReview
+          ? [
+              [
+                '测试审核',
+                [archive.testReview.status, archive.testReview.reviewer, archive.testReview.at]
+                  .filter(Boolean)
+                  .join(' · '),
+              ],
+            ]
+          : []),
+      ],
+    ],
+    [
+      '发布',
+      [
+        ...(archive.ecn
+          ? [[archive.ecn.id + ' · ' + archive.ecn.title, archive.ecn.changeContent]]
+          : []),
+        ...(archive.pcn
+          ? [[archive.pcn.id + ' · ' + archive.pcn.title, archive.pcn.changeContent]]
+          : []),
+      ],
+    ],
+  ];
+  groups.push([
+    '结项',
+    [
+      ...(closure?.application?.submittedAt ? [['项目结项', closure.application.delivery]] : []),
+      ...(closure?.retro?.submittedAt
+        ? [['项目复盘', text(closure.retro.v491Rich || closure.retro.summary)]]
+        : []),
+    ],
+  ]);
+  const selected =
+    state.overviewDocStage?.projectId === state.projectId &&
+    groups.find(([label]) => label === state.overviewDocStage.label);
+  const [stage, items] = selected || groups.find(([, docs]) => docs.length) || groups[0];
+  const tree = groups
+    .map(
+      ([label, docs]) =>
+        '<button type="button" data-action="project-doc-stage" data-doc-stage="' +
+        esc(label) +
+        '" class="' +
+        (label === stage ? 'active' : '') +
+        '" aria-pressed="' +
+        (label === stage) +
+        '">' +
+        label +
+        '<span>' +
+        docs.length +
+        '</span></button>',
+    )
+    .join('');
+  const documents = items
+    .map(
+      ([title, body]) =>
+        '<details class="archive-doc-item"><summary>' +
+        esc(title || '未命名交付物') +
+        '</summary><p>' +
+        esc(body || '暂无正文快照') +
+        '</p></details>',
+    )
+    .join('');
+  const code = stage === '发布' && record ? archivedCommitLink(archive.source?.repo, commit) : '';
+  return (
+    '<div class="card doc-layout archived-project-docs">' +
+    '<nav class="doc-tree" aria-label="文档阶段">' +
+    tree +
+    '</nav>' +
+    '<section class="doc-main" data-current-doc-stage="' +
+    esc(stage) +
+    '">' +
+    '<h3 class="section-title">' +
+    stage +
+    '阶段文档</h3>' +
+    (record
+      ? '<p class="mini-note">发布版本 ' +
+        esc(version) +
+        ' · ' +
+        esc(archive.status || '已归档') +
+        ' · ' +
+        esc(archive.at || '—') +
+        '</p>'
+      : '') +
+    '<div class="doc-list">' +
+    (documents || '<p class="mini-note">此阶段暂无文档快照</p>') +
+    '</div>' +
+    (code ? '<div class="detail-section"><h4>GitLab 代码</h4>' + code + '</div>' : '') +
+    '</section></div>'
+  );
+}
+
 function overviewDocs() {
-  return `<div class="card doc-layout"><div class="doc-tree"><button class="active">规划 <span>2</span></button><button>需求 <span>6</span></button><button>设计 <span>8</span></button><button>开发 <span>12</span></button><button>测试 <span>9</span></button><button>发布 <span>3</span></button><button>结项 <span>0</span></button></div><div class="doc-main"><div class="page-head" style="margin-bottom:13px"><div><h3 class="section-title" style="margin:0">设计阶段文档</h3><p class="subtitle">所有生命周期阶段提交的文档自动归档，旧版本可回溯。</p></div><button class="btn" data-action="open-doc">打开文档中心</button></div><div class="doc-list"><div class="doc-row"><div class="doc-icon">DOC</div><div class="grow"><strong>软件规格书</strong><small>当前版本 V1.3 · 何盈 · 2026-08-08 18:20</small></div>${tag('已评审', 'green')}<button class="op" data-action="open-doc">预览</button><button class="op" data-action="versions">版本</button></div><div class="doc-row"><div class="doc-icon">DOC</div><div class="grow"><strong>架构设计说明书</strong><small>当前版本 V1.1 · 李明 · 2026-08-04 11:30</small></div>${tag('已评审', 'green')}<button class="op" data-action="open-doc">预览</button><button class="op" data-action="versions">版本</button></div><div class="doc-row"><div class="doc-icon">PDF</div><div class="grow"><strong>接口协议与数据字典</strong><small>当前版本 V1.0 · 王凯 · 2026-07-28 15:16</small></div>${tag('草稿', 'gray')}<button class="op" data-action="open-doc">预览</button><button class="op" data-action="versions">版本</button></div></div></div></div>`;
+  const records = releaseHistory(getVersionAnchor()).filter((item) => item.archive);
+  const picked =
+    state.archiveOverview?.projectId === state.projectId &&
+    records.find((item) => item.commit === state.archiveOverview.commit);
+  return archiveDocs(picked || records.at(-1));
 }
 
 export function renderProjectOverview() {

@@ -88,9 +88,8 @@ export function getVersionAnchor(pid) {
       handoffAt: '',
       history: [],
       testReview: null,
-      releaseReview: null,
-      published: null,
-      closingCommit: '',
+      releases: [],
+      closures: [],
     };
   return versionAnchorStore[pid];
 }
