@@ -77,8 +77,8 @@ export function feedbackEvidence() {
     '</div>'
   );
 }
-export function openFeedbackDetail(row) {
-  const rounds = row.testFeedback.rounds
+function feedbackRounds(rounds) {
+  return rounds
     .map(
       (r, i) =>
         '<section class="v5-evidence"><h4>第 ' +
@@ -110,13 +110,16 @@ export function openFeedbackDetail(row) {
         '</section>',
     )
     .join('');
+}
+
+export function openFeedbackDetail(row) {
   openDrawer(
     '缺陷反馈 · ' + row.id,
     line('所属项目', row.project) +
       line('测试环节', kinds[row.testFeedback.kind]) +
       line('状态', row.status) +
       line('开发负责人', row.resolver) +
-      rounds,
+      feedbackRounds(row.testFeedback.rounds),
     undefined,
     row.projectId,
   );
@@ -216,41 +219,74 @@ function openVersion(d, commit) {
         }
       : null);
   if (!record) return;
-  const active = commit === d.commit;
-  const address = record.repo ?? (active ? d.repo : '');
-  const realLink = commitAddress(address, commit);
-  const link = realLink || commitAddress(SAMPLE_REPO, SAMPLE_COMMIT);
-  const approval =
-    (active && d.approval) || d.reviewArchives?.find((x) => x.commit === commit)?.approval;
   openDrawer(
     'GitLab 版本 · ' + commit,
-    '<p>仓库地址　' +
-      repoLink(address || SAMPLE_REPO) +
-      '</p>' +
-      '<p>GitLab 提交链接　' +
-      gitlabLink(link, { commit: true, mock: !realLink || address === SAMPLE_REPO }) +
-      '</p>' +
-      line('分支', record.branch ?? (active ? d.branch : '未记录')) +
-      line('开发提交', record.owner + ' · ' + record.at) +
-      line('整改说明', record.fixSummary) +
-      line(
-        'AI 检视',
-        d.runs
-          .filter((r) => r.commit === commit)
-          .map((r) => r.id + ' · ' + r.result)
-          .join('，'),
-      ) +
-      line('检视准出', approval ? approval.reviewer + ' · ' + approval.at : '') +
-      projectFeedback()
-        .filter((row) =>
-          row.testFeedback.rounds.some(
-            (r) => r.foundCommit === commit || r.repairs.some((f) => f.commit === commit),
-          ),
-        )
-        .map(defectRow)
-        .join(''),
+    renderCommitDetails(d, commit, record),
     undefined,
     state.projectId,
+  );
+}
+
+export function renderReleaseCommitDetails(d, release) {
+  const { commit, archive } = release;
+  const source = archive?.source?.commit === commit ? archive.source : null;
+  const record = d.commits.find((item) => item.commit === commit);
+  return renderCommitDetails(d, commit, record, {
+    source,
+    development: archive?.development,
+    repo: release.repo,
+  });
+}
+
+function renderCommitDetails(d, commit, record, release) {
+  const active = commit === d.commit;
+  const value = (key) => release?.source?.[key] ?? record?.[key];
+  const address = value('repo') ?? release?.repo ?? (active ? d.repo : '');
+  const realLink = commitAddress(address, commit);
+  const link = realLink || (!release ? commitAddress(SAMPLE_REPO, SAMPLE_COMMIT) : '');
+  const storedApproval = release?.development?.review;
+  const approval =
+    (storedApproval?.commit === commit ? storedApproval : null) ||
+    (active && (!release || d.approval?.commit === commit) ? d.approval : null) ||
+    d.reviewArchives?.find((item) => item.commit === commit)?.approval;
+  const archivedRuns = release?.development?.runs?.filter((run) => run.commit === commit);
+  const runs = archivedRuns?.length ? archivedRuns : d.runs.filter((run) => run.commit === commit);
+  const show = (label, content) => line(label, content || (release ? '未记录' : ''));
+  const related = (round) =>
+    round.foundCommit === commit ||
+    round.repairs.some((fix) => fix.commit === commit) ||
+    (release && round.verification?.commit === commit);
+  const defects = projectFeedback().filter((row) => row.testFeedback.rounds.some(related));
+  return (
+    (release ? show('Commit', commit) : '') +
+    '<p>仓库地址　' +
+    (release && !realLink ? esc(address || '未记录') : repoLink(address || SAMPLE_REPO)) +
+    '</p><p>GitLab 提交链接　' +
+    (link
+      ? gitlabLink(link, { commit: true, mock: !realLink || address === SAMPLE_REPO })
+      : '未记录') +
+    '</p>' +
+    show('分支', value('branch') ?? (active ? d.branch : '未记录')) +
+    show('开发提交', [value('owner'), value('at')].filter(Boolean).join(' · ')) +
+    show('整改说明', value('fixSummary')) +
+    show('AI 检视', runs.map((run) => run.id + ' · ' + run.result).join('，')) +
+    show('检视准出', approval ? [approval.reviewer, approval.at].filter(Boolean).join(' · ') : '') +
+    (release
+      ? '<div class="detail-section"><h4>关联测试缺陷与整改记录</h4>' +
+        (defects.length
+          ? defects
+              .map(
+                (row) =>
+                  '<section class="v5-evidence">' +
+                  show('缺陷', [row.id, row.name].filter(Boolean).join(' · ')) +
+                  show('测试环节', kinds[row.testFeedback.kind]) +
+                  feedbackRounds(row.testFeedback.rounds.filter(related)) +
+                  '</section>',
+              )
+              .join('')
+          : '<p>暂无关联测试缺陷</p>') +
+        '</div>'
+      : defects.map(defectRow).join(''))
   );
 }
 

@@ -15,7 +15,7 @@ import {
 } from '../../store/lifecycle.js';
 import { project, state } from '../../store/state.js';
 import { setView } from '../../core/navigation.js';
-import { archivedCommitLink } from '../../features/test-feedback.js';
+import { archivedCommitLink, renderReleaseCommitDetails } from '../../features/test-feedback.js';
 import { getReleaseGate } from '../../features/version-anchor.js';
 import { logFlowNote } from '../../features/lifecycle-flow.js';
 import { nowStamp } from '../../features/dev-review.js';
@@ -403,6 +403,7 @@ function openRecord(record, gate) {
       ? action('查看项目文档', 'open-documents', commitData(record.commit))
       : '<span>暂无归档</span>') +
     '</div><div><strong>GitLab 代码</strong>' +
+    action('查看代码', 'open-code-detail', commitData(record.commit)) +
     (code || '<span>暂无代码链接</span>') +
     '</div><div><strong>ECN 表单</strong>' +
     (canFill
@@ -457,6 +458,15 @@ function openEcnDetail(record) {
       '<div class="req-form-grid">' +
       fields(ecnFields, ecn, true) +
       '</div></div>',
+    action('返回发布详情', 'open-record', commitData(record.commit)),
+    state.projectId,
+  );
+}
+
+function openCodeDetail(record) {
+  openDrawer(
+    'GitLab 版本 · ' + record.commit,
+    renderReleaseCommitDetails(getDevReview(), record),
     action('返回发布详情', 'open-record', commitData(record.commit)),
     state.projectId,
   );
@@ -519,11 +529,12 @@ export function bindReleaseEvents() {
       return;
     }
     if (name === 'close-drawer') return closeDrawer();
-    if (['open-record', 'open-documents', 'open-ecn-detail'].includes(name)) {
+    if (['open-record', 'open-documents', 'open-ecn-detail', 'open-code-detail'].includes(name)) {
       const record = releaseHistory(anchor).find((item) => item.commit === commit);
       if (!record) return;
       if (name === 'open-record') return openRecord(record, gate);
       if (name === 'open-ecn-detail') return openEcnDetail(record);
+      if (name === 'open-code-detail') return openCodeDetail(record);
       if (!record.archive) return;
       state.archiveOverview = { projectId: state.projectId, commit };
       state.overviewDocStage = null;

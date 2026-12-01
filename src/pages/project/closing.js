@@ -17,12 +17,15 @@ function closure(commit) {
   return getVersionAnchor().closures?.find((item) => item.commit === commit);
 }
 
+function creationBlocker(part, gate) {
+  if (!can(state.role, 'closing.manage')) return '仅项目经理或研发主管可办理';
+  if (!gate.published) return '正式发布后开放办理';
+  if (gate.closing?.[part]?.submittedAt) return '当前版本已提交，请查看详情';
+  return '';
+}
+
 function writable(part, gate = getReleaseGate()) {
-  return !!(
-    gate.published &&
-    !gate.closing?.[part]?.submittedAt &&
-    can(state.role, 'closing.manage')
-  );
+  return !creationBlocker(part, gate);
 }
 
 function publishedFor(commit) {
@@ -125,22 +128,24 @@ function renderList(part, gate) {
       );
     })
     .join('');
-  const create = writable(part, gate)
-    ? '<button class="btn primary" data-release-page-action="create">＋ ' +
-      (recordsFor(part).some((row) => row.published.commit === gate.commit)
-        ? '继续草稿'
-        : app
-          ? '新建结项'
-          : '新建复盘') +
-      '</button>'
-    : '';
+  const blocker = creationBlocker(part, gate);
+  const create =
+    '<button type="button" class="btn primary" data-release-page-action="create"' +
+    (blocker ? ' disabled aria-describedby="closure-create-reason"' : '') +
+    '>＋ ' +
+    (!blocker && gate.closing?.[part]?.savedAt ? '继续草稿' : app ? '新建结项' : '新建复盘') +
+    '</button>';
   return (
     '<section class="req-list-panel closure-list" aria-label="' +
     title +
     '"><div class="req-create-row">' +
     create +
     '<button class="btn req-search-icon" type="button" aria-label="搜索" data-release-page-action="focus-search">⌕</button>' +
-    '<button class="btn" data-release-page-action="toggle-filters">筛选</button></div>' +
+    '<button class="btn" data-release-page-action="toggle-filters">筛选</button>' +
+    (blocker
+      ? '<span id="closure-create-reason" class="mini-note">' + esc(blocker) + '</span>'
+      : '') +
+    '</div>' +
     '<div class="req-searchline"><input class="input" data-closure-query aria-label="搜索记录" ' +
     'placeholder="搜索项目／版本／办理人" value="' +
     esc(state.closureQuery || '') +
