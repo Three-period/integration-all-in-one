@@ -706,28 +706,6 @@ export function renderFlowDiagram(h) {
     })
     .join('');
 
-  const note =
-    '<g class="fd-note"><rect x="16" y="190" width="336" height="84" rx="9"/>' +
-    '<text class="fd-note-title" x="32" y="218">测试路径提前确定</text>' +
-    '<text class="fd-note-text" x="32" y="240">软件规格书定稿后，由测试组确认：</text>' +
-    '<text class="fd-note-text" x="32" y="260">是否单板测试 / 是否长运测试</text></g>';
-  const testNote =
-    '<text class="fd-note-text" x="' +
-    (S03.x + 26) +
-    '" y="' +
-    (ROW2_L2 + 76) +
-    '">冒烟测试为必经节点；单板与长运按已确认的测试路径流转。</text><text class="fd-note-text" x="' +
-    (S03.x + 26) +
-    '" y="' +
-    (ROW2_L2 + 94) +
-    '">测试审核通过后进入整机测试，整机测试审核通过后进入发布。</text>';
-  const specialNote =
-    '<text class="fd-note-text" x="' +
-    (S04.x + 26) +
-    '" y="' +
-    (ROW2_L2 + 94) +
-    '">临时下发后补办 ECN，同样经文档归档完成正式发布。</text>';
-
   return (
     '<svg class="fd-svg" viewBox="0 0 ' +
     W +
@@ -747,10 +725,7 @@ export function renderFlowDiagram(h) {
       .join('') +
     '</defs>' +
     [S01, S02, S03, S04].map(renderSection).join('') +
-    note +
     laneLabels +
-    testNote +
-    specialNote +
     edges.map((x) => x.html).join('') +
     edgeLabels +
     back +

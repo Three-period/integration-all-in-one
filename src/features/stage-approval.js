@@ -502,38 +502,37 @@ function submitButton(stage) {
 }
 
 /** 阶段审核卡片：简要状态、交付物标签和阶段操作。 */
-export function renderApprovalBar(stage) {
+export function renderApprovalBar(stage, actionsBeforeSubmit = '') {
   if (!APPROVAL_STAGES.includes(stage)) return '';
-  if (
+  const cut =
     (TEST_APPROVAL_STAGES.includes(stage) && isCut(project().flowCuts, stage)) ||
-    (stage === 'requirements' && isCut(project().flowCuts, 'requirements-delivery'))
-  )
-    return (
-      '<section class="approval-bar"><div class="approval-bar-head"><h3>' +
-      APPROVAL_TITLES[stage] +
-      ' <span class="tag gray">已裁剪</span></h3></div></section>'
-    );
+    (stage === 'requirements' && isCut(project().flowCuts, 'requirements-delivery'));
   const pending =
-    stage === 'design' || TEST_APPROVAL_STAGES.includes(stage)
+    cut || stage === 'design' || TEST_APPROVAL_STAGES.includes(stage)
       ? []
       : pendingOf(state.projectId, stage).filter((req) => canDecide(req, state.role));
-  const inlineChecklist = stage === 'testing' || stage === 'design';
+  const status = cut
+    ? '<span class="tag gray">已裁剪</span>'
+    : stage === 'design'
+      ? ''
+      : statusTag(stage);
   return (
     '<section class="approval-bar" data-approval-stage="' +
     stage +
     '"><div class="approval-bar-head"><div class="approval-bar-main"><h3>' +
     APPROVAL_TITLES[stage] +
-    (stage === 'design' ? '' : ' ' + statusTag(stage)) +
+    (status ? ' ' + status : '') +
     '</h3>' +
-    (inlineChecklist ? stageChecklist(stage) : '') +
+    (cut ? '' : stageChecklist(stage)) +
     '</div><div class="approval-bar-actions">' +
-    submitButton(stage) +
-    '</div></div>' +
-    (inlineChecklist ? '' : stageChecklist(stage)) +
+    actionsBeforeSubmit +
+    (cut ? '' : submitButton(stage)) +
+    '</div></div></section>' +
     (pending.length
-      ? '<ul class="approval-list">' + pending.map(pendingRow).join('') + '</ul>'
-      : '') +
-    '</section>'
+      ? '<ul class="approval-list approval-stage-pending">' +
+        pending.map(pendingRow).join('') +
+        '</ul>'
+      : '')
   );
 }
 

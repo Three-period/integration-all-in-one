@@ -39,8 +39,15 @@
   border-bottom: 1px solid #e6eaf1;
   padding: 11px 0;
 }
-.review-evidence > .v5-evidence > b {
+.review-evidence-detail,
+.review-evidence-detail :is(p, small, .notice, .v43-doc-heading, .v47-ai-trigger) {
+  font-size: 12px;
+  font-family: inherit;
+}
+.review-evidence > .v5-evidence > b,
+.review-evidence-detail :is(b, strong, h4) {
   font-size: 13px;
+  font-weight: 700;
 }
 
 .v35-panel-body:has(> .review-rounds) {

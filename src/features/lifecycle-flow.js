@@ -361,7 +361,7 @@ export function initLifecycleFlow() {
       .join('');
     openDrawer(
       'AI 四类检查 · 文件/规则/整改闭环',
-      '<h4>AI 执行记录</h4>' +
+      '<div class="review-evidence-detail"><h4>AI 执行记录</h4>' +
         (d.runs
           .filter((x) => x.commit === d.commit)
           .slice()
@@ -369,7 +369,8 @@ export function initLifecycleFlow() {
           .map((x) => row(x.id, [x.commit, x.result, x.at].filter(Boolean).join(' · ')))
           .join('') || row('未执行', '当前版本暂无批次')) +
         notice +
-        groups,
+        groups +
+        '</div>',
     );
   };
   document.addEventListener(

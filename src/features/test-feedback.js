@@ -114,11 +114,13 @@ function feedbackRounds(rounds) {
 export function openFeedbackDetail(row) {
   openDrawer(
     '缺陷反馈 · ' + row.id,
-    line('所属项目', row.project) +
+    '<div class="review-evidence-detail">' +
+      line('所属项目', row.project) +
       line('测试环节', kinds[row.testFeedback.kind]) +
       line('状态', row.status) +
       line('开发负责人', row.resolver) +
-      feedbackRounds(row.testFeedback.rounds),
+      feedbackRounds(row.testFeedback.rounds) +
+      '</div>',
     undefined,
     row.projectId,
   );
@@ -226,7 +228,7 @@ function openVersion(d, commit) {
   if (!record) return;
   openDrawer(
     'GitLab 版本 · ' + commit,
-    renderCommitDetails(d, commit, record),
+    '<div class="review-evidence-detail">' + renderCommitDetails(d, commit, record) + '</div>',
     undefined,
     state.projectId,
   );
@@ -296,6 +298,7 @@ function renderCommitDetails(d, commit, record, release) {
 }
 
 export function returnControl(kind) {
+  kind = Object.hasOwn(kinds, kind) ? kind : '';
   const gate = getReleaseGate();
   const available = kind ? canReturnTest(kind) : Object.keys(kinds).some(canReturnTest);
   const context = { kind, commit: gate.commit, project: state.projectId };
@@ -304,7 +307,7 @@ export function returnControl(kind) {
   return button('open-return', '退回开发整改', context);
 }
 
-export function testingFeedback(section) {
+export function testingFeedback(section, { showReturn = true } = {}) {
   const gate = getReleaseGate();
   const kind = Object.hasOwn(kinds, section) ? section : '';
   const context = { kind, commit: gate.commit, project: state.projectId };
@@ -312,9 +315,9 @@ export function testingFeedback(section) {
   return (
     '<section class="card card-pad testing-feedback"><div class="test-return-bar"><div class="test-return-meta"><h3>测试反馈</h3>' +
     (gate.commit ? '<small>提测 Commit · ' + esc(gate.commit) + '</small>' : '') +
-    '</div><div>' +
-    returnControl(kind) +
-    '</div></div>' +
+    '</div>' +
+    (showReturn ? '<div>' + returnControl(kind) + '</div>' : '') +
+    '</div>' +
     rows
       .map((row) => {
         const verify =

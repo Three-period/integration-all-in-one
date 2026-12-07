@@ -50,7 +50,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 /* 阶段审核栏 */
 .approval-bar {
   margin-bottom: 14px;
-  padding: 14px 16px;
+  padding: 11px 16px;
   background: var(--white);
   border: 1px solid var(--line);
   border-left: 3px solid var(--blue);
@@ -61,16 +61,16 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 8px 16px;
+  min-height: 28px;
 }
-.approval-bar:is([data-approval-stage='testing'], [data-approval-stage='design']) .approval-bar-main {
+.approval-bar-main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 8em;
-}
-.approval-bar:is([data-approval-stage='testing'], [data-approval-stage='design']) .approval-bar-main .approval-checks {
-  margin-top: 0;
+  gap: 8px 3em;
+  column-gap: 3ic;
+  font-size: 14px;
 }
 .approval-bar h3 {
   display: flex;
@@ -92,6 +92,12 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   gap: 8px;
   max-width: 100%;
 }
+.approval-bar-actions:empty {
+  display: none;
+}
+.approval-bar-actions .btn {
+  height: 28px;
+}
 .approval-bar-actions .mini-note {
   color: var(--muted);
   font-size: 12px;
@@ -101,7 +107,6 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
 }
 .approval-checks > span {
   padding: 4px 9px;
@@ -144,6 +149,12 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
+}
+.approval-bar:has(+ .approval-stage-pending) {
+  margin-bottom: 8px;
+}
+.approval-stage-pending {
+  margin: 0 0 14px;
 }
 .approval-row {
   display: flex;
@@ -571,20 +582,6 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   fill: var(--blue);
   font-weight: 700;
 }
-.fd-note rect {
-  fill: #edf8f4;
-  stroke: #badfd2;
-}
-.fd-note-title {
-  font-size: 13px;
-  font-weight: 700;
-  fill: #193351;
-}
-.fd-note-text {
-  font-size: 11.5px;
-  fill: #61758e;
-}
-
 /* 节点：阶段节点蓝色系，审核节点红色系 */
 .fd-node {
   cursor: pointer;

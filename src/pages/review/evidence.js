@@ -79,7 +79,7 @@ function openDesignEvidence() {
       })
       .join('') +
     '</div>';
-  openDrawer('设计依据 · 文档目录', html);
+  openDrawer('设计依据 · 文档目录', '<div class="review-evidence-detail">' + html + '</div>');
 }
 
 /** V43 检视证据抽屉 */

@@ -26,8 +26,19 @@ try {
   await fresh();
   assert.equal(await qa.evaluate(loginAs, 'qa'), 'ok');
   await qa.click('[data-action=open-testing-sample]');
-  const entry = '.test-return-bar [data-feedback=open-return]';
+  const actions = '[data-approval-stage=testing] .approval-bar-actions';
+  const entry = actions + ' [data-feedback=open-return]';
   await qa.waitForSelector(entry, { visible: true });
+  assert.ok(
+    await qa.$eval(entry, (button) => {
+      const submit = button.nextElementSibling;
+      return (
+        submit?.dataset.approvalAction === 'submit' &&
+        submit.getBoundingClientRect().top === button.getBoundingClientRect().top
+      );
+    }),
+    'Return action must precede the testing approval submit button on the same row',
+  );
   assert.ok(
     await qa.$eval(entry, (b) => {
       const r = b.getBoundingClientRect(),
@@ -50,11 +61,9 @@ try {
     if (user === 'testlead') {
       await tab.waitForSelector(entry + ':enabled', { visible: true });
     } else {
-      await tab.waitForSelector('.test-return-bar button:disabled');
-      assert.match(
-        await tab.$eval('.test-return-bar', (e) => e.innerText),
-        /仅测试工程师和测试主管/,
-      );
+      const unavailable = actions + ' button:disabled:not([data-approval-action])';
+      await tab.waitForSelector(unavailable, { visible: true });
+      assert.match(await tab.$eval(unavailable, (e) => e.title), /当前角色或测试环节不可退回/);
     }
     await tab.click('[data-testing-section=cases]');
     await tab.waitForSelector('[data-testing-page-action=create-case]:disabled');
@@ -64,7 +73,7 @@ try {
     await clickDrawer(tab, '.drawer-head [data-action=close-drawer]');
     await tab.waitForSelector('#drawer.show', { hidden: true });
     await tab.click('[data-testing-section=smoke]');
-    assert.ok(await tab.$('[data-v54-report=new]:disabled'));
+    assert.equal(await tab.$('[data-v54-report=new]:enabled'), null);
   }
   await qa.bringToFront();
   await qa.click('[data-testing-section=smoke]');
@@ -112,6 +121,14 @@ try {
   await dev.waitForSelector('[data-workspace=view-developer].active');
   await dev.click('[data-feedback=view-defect]');
   assert.match(await dev.$eval('#drawerBody', (el) => el.textContent), /模拟重连失败/);
+  assert.deepEqual(
+    await dev.$eval('.review-evidence-detail', (el) => {
+      const title = getComputedStyle(el.querySelector('h4'));
+      const body = getComputedStyle(el.querySelector('p'));
+      return [title.fontSize, title.fontWeight, body.fontSize];
+    }),
+    ['13px', '700', '12px'],
+  );
   await clickDrawer(dev, '.drawer-head [data-action=close-drawer]');
   await dev.waitForSelector('#drawer.show', { hidden: true });
   await dev.click('[data-workspace=view-reviewer]');
@@ -146,7 +163,7 @@ try {
       '#drawerBody a[href="https://gitlab.example.com/ipd/thermal-firmware/-/commit/7b91c3e4"]',
     ),
   );
-  await dev.click('#drawerBody [data-commit-link]');
+  await clickDrawer(dev, '[data-commit-link]');
   await dev.waitForSelector('#modalRoot.show', { visible: true });
   assert.match(await dev.$eval('#modalRoot h3', (el) => el.textContent), /GitLab 提交示例/);
   await qa.reload();

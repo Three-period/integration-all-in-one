@@ -8,7 +8,7 @@ import { App } from '../../core/app.js';
 import { showToast } from '../../components/toast.js';
 import { isStageEditable, stageState } from '../../domain/stages.js';
 import { isStageDone } from '../../features/lifecycle-flow.js';
-import { testingFeedback } from '../../features/test-feedback.js';
+import { returnControl, testingFeedback } from '../../features/test-feedback.js';
 import { renderApprovalBar } from '../../features/stage-approval.js';
 import { renderProjectShell } from './shell.js';
 import { isCut } from '../../domain/flow-cuts.js';
@@ -77,10 +77,15 @@ function renderLifecycle() {
   const editable = isCurrentStageEditable();
   document.body.toggleAttribute('data-stage-readonly', !editable);
   const content = RENDERERS[stage]();
+  const systemTesting = stage === 'testing' && state.testingSection === 'system';
+  const returnInApproval = stage === 'testing' && !systemTesting;
   const body =
-    (stage === 'testing' ? testingFeedback(state.testingSection) : '') +
+    (stage === 'testing'
+      ? testingFeedback(state.testingSection, { showReturn: !returnInApproval })
+      : '') +
     renderApprovalBar(
-      stage === 'testing' && state.testingSection === 'system' ? 'systemTesting' : stage,
+      systemTesting ? 'systemTesting' : stage,
+      returnInApproval ? returnControl(state.testingSection) : '',
     ) +
     content;
   const block = editable
