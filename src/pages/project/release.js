@@ -214,7 +214,7 @@ function releaseEntries(gate) {
 function renderHome(gate, records) {
   return (
     '<div class="release-summary">' +
-    panel('发布管理', '测试审核通过后可办理 ECN 或临时下发。', baseline(gate)) +
+    panel('发布管理', '', baseline(gate)) +
     '</div>' +
     panel('发布记录', '', historyTable(records))
   );

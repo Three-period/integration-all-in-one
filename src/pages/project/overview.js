@@ -16,7 +16,7 @@ function overviewDashboard() {
 App.overviewDashboard = overviewDashboard;
 
 function overviewGantt() {
-  return `<div class="card"><div class="card-head"><span class="card-title">项目甘特图</span><span class="card-note">拖拽任务条可调整时间（项目经理 / 主管可编辑）</span></div><div class="gantt"><div class="gantt-head"><div>任务 / 里程碑</div>${['08/04', '08/11', '08/18', '08/25', '09/01', '09/08', '09/15', '09/22'].map((x) => `<div>${x}</div>`).join('')}</div>${[
+  return `<div class="card"><div class="card-head"><span class="card-title">项目甘特图</span></div><div class="gantt"><div class="gantt-head"><div>任务 / 里程碑</div>${['08/04', '08/11', '08/18', '08/25', '09/01', '09/08', '09/15', '09/22'].map((x) => `<div>${x}</div>`).join('')}</div>${[
     ['需求评审与定稿', 'green', '2', '3'],
     ['软件规格书评审', 'green', '1', '3'],
     ['接口开发与自测', 'blue', '2', '6'],
@@ -31,7 +31,7 @@ function overviewGantt() {
 }
 
 function overviewMembers() {
-  return `<div class="card"><div class="card-head"><span class="card-title">项目组成员</span><button class="btn primary" data-action="add-member">＋ 添加成员</button></div><div class="table-wrap"><table class="table"><thead><tr><th>成员</th><th>角色</th><th>部门</th><th>当前负载</th><th>任务数</th><th>加入时间</th><th>操作</th></tr></thead><tbody><tr><td>${person('王凯', '王')}</td><td>${tag('项目负责人', 'blue')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:86%;background:var(--blue)"></div></div>86%</div></td><td>12</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button></td></tr><tr><td>${person('何盈', '何')}</td><td>${tag('产品经理', 'purple')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:68%;background:var(--green)"></div></div>68%</div></td><td>8</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr><tr><td>${person('赵敏', '赵')}</td><td>${tag('测试工程师', 'green')}</td><td>质量部</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:112%;background:var(--orange)"></div></div><span class="down">112%</span></div></td><td>15</td><td>2026-05-02</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr></tbody></table></div><div class="card-pad mini-note">成员负载 = 全局非完成任务预估工时 / 标准日工时；超过 100% 黄色预警，超过 120% 红色预警。</div></div>`;
+  return `<div class="card"><div class="card-head"><span class="card-title">项目组成员</span><button class="btn primary" data-action="add-member">＋ 添加成员</button></div><div class="table-wrap"><table class="table"><thead><tr><th>成员</th><th>角色</th><th>部门</th><th>当前负载</th><th>任务数</th><th>加入时间</th><th>操作</th></tr></thead><tbody><tr><td>${person('王凯', '王')}</td><td>${tag('项目负责人', 'blue')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:86%;background:var(--blue)"></div></div>86%</div></td><td>12</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button></td></tr><tr><td>${person('何盈', '何')}</td><td>${tag('产品经理', 'purple')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:68%;background:var(--green)"></div></div>68%</div></td><td>8</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr><tr><td>${person('赵敏', '赵')}</td><td>${tag('测试工程师', 'green')}</td><td>质量部</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:112%;background:var(--orange)"></div></div><span class="down">112%</span></div></td><td>15</td><td>2026-05-02</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr></tbody></table></div></div>`;
 }
 
 function archiveDocumentGroups(record) {
@@ -302,7 +302,7 @@ function materialsByType(records, selection) {
           (!code && group === stage ? ' open' : '') +
           '><summary class="req-category-head">' +
           group +
-          '</summary>' +
+          '<span class="nav-chevron" aria-hidden="true"><span class="material-caret-open">⌃</span><span class="material-caret-closed">⌄</span></span></summary>' +
           [...docs.keys()]
             .map((name) => button(name, !code && group === stage && name === type, group))
             .join('') +

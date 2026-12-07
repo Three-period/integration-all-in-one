@@ -520,14 +520,15 @@ export function renderApprovalBar(stage) {
   return (
     '<section class="approval-bar" data-approval-stage="' +
     stage +
-    '"><div class="approval-bar-head"><div><h3>' +
+    '"><div class="approval-bar-head"><div class="approval-bar-main"><h3>' +
     APPROVAL_TITLES[stage] +
     (stage === 'design' ? '' : ' ' + statusTag(stage)) +
     '</h3>' +
+    (stage === 'testing' ? stageChecklist(stage) : '') +
     '</div><div class="approval-bar-actions">' +
     submitButton(stage) +
     '</div></div>' +
-    stageChecklist(stage) +
+    (stage === 'testing' ? '' : stageChecklist(stage)) +
     (pending.length
       ? '<ul class="approval-list">' + pending.map(pendingRow).join('') + '</ul>'
       : '') +
@@ -600,7 +601,7 @@ export function renderApproverConfig() {
   const editable = ['product', 'project'].includes(state.role);
   const roles = Object.keys(APPROVER_ROLES);
   return (
-    '<section class="card card-pad approver-config"><h3 class="section-title">审核人配置 <small>各阶段提交审核后推送给勾选的角色，任意一位审核即可</small></h3><div class="table-scroll"><table class="approver-table"><thead><tr><th>阶段</th>' +
+    '<section class="card card-pad approver-config"><h3 class="section-title">审核人配置</h3><div class="table-scroll"><table class="approver-table"><thead><tr><th>阶段</th>' +
     roles.map((r) => '<th>' + esc(APPROVER_ROLES[r]) + '</th>').join('') +
     '</tr></thead><tbody>' +
     APPROVAL_STAGES.map((stage) => {

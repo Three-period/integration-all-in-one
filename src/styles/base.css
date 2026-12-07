@@ -1195,6 +1195,19 @@ button:disabled {
   border-right: 1px solid var(--line);
   padding: 12px;
 }
+.doc-tree details > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+.doc-tree details > summary::-webkit-details-marker {
+  display: none;
+}
+.doc-tree details:not([open]) .material-caret-open,
+.doc-tree details[open] .material-caret-closed {
+  display: none;
+}
 .doc-tree button {
   display: block;
   width: 100%;

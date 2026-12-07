@@ -255,32 +255,8 @@ function evidencePanel(d) {
   );
 }
 
-function roundsPanel(d, m) {
-  var terms = m.query.trim().toLowerCase(),
-    tasks = m.tasks
-      .filter(function (t) {
-        return (
-          (m.filter === '全部' || t.status === m.filter) &&
-          (!terms ||
-            (t.taskId + ' ' + t.type + ' ' + t.processId + ' ' + d.task)
-              .toLowerCase()
-              .includes(terms))
-        );
-      })
-      .slice()
-      .sort(function (a, b) {
-        return b.round - a.round;
-      });
-  var control =
-    '<div class="v5-toolbar"><label>状态 <select data-v5-filter>' +
-    ['全部', '待处理', '处理中', '已返回整改', '待准出确认', '已完成']
-      .map(function (x) {
-        return '<option ' + (m.filter === x ? 'selected' : '') + '>' + x + '</option>';
-      })
-      .join('') +
-    '</select></label><label>搜索任务 <input data-v5-query placeholder="任务编号 / 类型" value="' +
-    h(m.query) +
-    '"></label></div>';
+function roundsPanel(m) {
+  const tasks = m.tasks.slice().sort((a, b) => b.round - a.round);
   var rows = tasks
     .map(function (t) {
       return (
@@ -315,7 +291,6 @@ function roundsPanel(d, m) {
   return devPanel(
     '检视人工介入轮次',
     '<div class="review-rounds">' +
-      control +
       '<div class="table-wrap"><table class="v5-table"><thead><tr><th>待办</th><th>过程</th><th>轮次</th><th>Commit / AI</th><th>裁定数</th><th>状态</th><th>发起人 / 时间</th><th>操作</th></tr></thead><tbody>' +
       (rows ||
         '<tr><td colspan="8" class="v5-empty">暂无符合条件的人工检视待办。开发工程师提交正式人工检视后才会生成任务。</td></tr>') +
@@ -494,7 +469,7 @@ function professionalPage(d, m) {
   var left = issueCard(d, m, t) + manualCard(d, m, t) + feedbackCard(d, m, t);
   return (
     exitPanel(d, m) +
-    roundsPanel(d, m) +
+    roundsPanel(m) +
     '<div class="v5-columns"><section class="v5-left">' +
     left +
     '</section><aside class="v5-right">' +
@@ -1696,15 +1671,6 @@ export function initReviewProcess() {
           : m.selected.filter(function (x) {
               return x !== id;
             });
-      }
-      var filter = e.target.closest('[data-v5-filter]');
-      if (filter) {
-        model(data()).filter = filter.value;
-        App.render();
-      }
-      var query = e.target.closest('[data-v5-query]');
-      if (query) {
-        model(data()).query = query.value;
       }
     },
     true,

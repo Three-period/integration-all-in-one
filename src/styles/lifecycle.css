@@ -63,6 +63,15 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   justify-content: space-between;
   gap: 10px 16px;
 }
+[data-approval-stage='testing'] .approval-bar-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 8em;
+}
+[data-approval-stage='testing'] .approval-bar-main .approval-checks {
+  margin-top: 0;
+}
 .approval-bar h3 {
   display: flex;
   align-items: center;
@@ -472,8 +481,8 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .basic-side-grid {
   align-items: start;
 }
-.basic-side-stack {
-  align-content: start;
+.basic-info-card + .approver-config {
+  margin-bottom: 14px;
 }
 .basic-info-card > .card-head {
   padding: 0 0 12px;

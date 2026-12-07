@@ -25,12 +25,11 @@ function renderProjectBasic() {
     head +
       renderApprovalBar('planning') +
       form +
-      '<div class="grid cols-2 basic-side-grid">' +
       renderApproverConfig() +
-      '<div class="grid basic-side-stack">' +
+      '<div class="grid cols-2 basic-side-grid">' +
       AUDIT_CARD +
       NOTICE_CARD +
-      '</div></div>',
+      '</div>',
   );
 }
 App.renderProjectBasic = renderProjectBasic;
