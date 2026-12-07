@@ -105,10 +105,7 @@ function reqInit() {
 
 /** 提交需求：发起需求审核，推送给项目配置的审核角色。成功返回 true。 */
 function submitRequirement(record) {
-  if (!submitStageApproval('requirements', { recordId: record.id, title: record.title }))
-    return false;
-  record.status = '待评审';
-  return true;
+  return submitStageApproval('requirements', { recordId: record.id, title: record.title }, record);
 }
 
 export function reqRecord(id) {
@@ -596,7 +593,7 @@ export function bindRequirementDrawerEvents() {
       }
       closeDrawer();
       App.render();
-      showToast(isSubmit ? '需求已提交，进入评审准备' : '需求草稿已保存');
+      if (!isSubmit) showToast('需求草稿已保存');
       return;
     }
     if (action === 'comment') {
@@ -729,13 +726,8 @@ export function bindRequirementPageEvents() {
         state.reqDraftMode = false;
       }
       App.render();
-      showToast(
-        action === 'submit'
-          ? '需求已提交评审'
-          : action === 'save'
-            ? '需求草稿已保存'
-            : '已保存并进入新建需求',
-      );
+      if (action !== 'submit')
+        showToast(action === 'save' ? '需求草稿已保存' : '已保存并进入新建需求');
       return;
     }
     if (action === 'cancel') {

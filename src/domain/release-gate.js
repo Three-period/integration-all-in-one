@@ -1,18 +1,24 @@
 /** Release and closure are anchored to the tested Commit. Published history survives a new handoff. */
 export function computeReleaseGate(anchor, commit) {
   const testReview = anchor.testReview;
-  const testPass = !!(commit && testReview?.status === '审核通过' && testReview.commit === commit);
+  const systemTestReview = anchor.systemTestReview;
+  const passed = (review) =>
+    !!(commit && review?.status === '审核通过' && review.commit === commit);
   const record = anchor.releases?.find((item) => item.commit === commit) || null;
   const legacy =
     anchor.published?.status === '已发布' && anchor.published.commit === commit
       ? anchor.published
       : null;
-  const published = testPass ? record?.published || legacy || null : null;
+  const published = record?.published || legacy || null;
+  const preTestPass = passed(testReview) || !!published;
+  const testPass = (preTestPass && passed(systemTestReview)) || !!published;
   const closing = published ? anchor.closures?.find((item) => item.commit === commit) : null;
   return {
     commit,
     version: anchor.handoffVersion,
     testReview,
+    systemTestReview,
+    preTestPass,
     testPass,
     record,
     published,

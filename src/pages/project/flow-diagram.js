@@ -24,9 +24,9 @@ const ROW1_MAIN = 96;
 const LANES = [196, 296, 396, 496]; // I / II / III / IV 类
 const TEST_PLAN_Y = 326;
 
-// 第二行：03 开发与测试（7 列）+ 04 审核、发布与结项（5 列）。
+// 第二行：03 开发与测试（8 列）+ 04 审核、发布与结项（5 列）。
 const P2 = 98;
-const P3 = 84;
+const P3 = 73;
 const ROW2_TOP = 600;
 const S03 = { x: 0, y: ROW2_TOP, w: 604, h: 410, title: '03 开发与测试' };
 const S04 = { x: 620, y: ROW2_TOP, w: W - 620, h: 410, title: '04 审核、发布与结项' };
@@ -198,20 +198,34 @@ function nodes(h) {
       y: ROW2_L2,
     },
     {
-      key: 'system',
-      label: '整机测试',
-      stage: 'testing',
-      kind: 'content',
-      report: 'system',
-      x: c3(5),
-      y: ROW2_MAIN,
-    },
-    {
       key: 'testReview',
       label: '测试审核',
       stage: 'testing',
       kind: 'approval',
+      target: 'smoke-report',
+      stateOf: () => h.testReviewState('testing'),
+      x: c3(5),
+      y: ROW2_MAIN,
+    },
+    {
+      key: 'system',
+      label: '整机测试',
+      stage: 'testing',
+      kind: 'content',
+      target: 'system-report',
+      report: 'system',
       x: c3(6),
+      y: ROW2_MAIN,
+    },
+    {
+      key: 'systemReview',
+      label: '整机测试审核',
+      lines: ['整机测试', '审核'],
+      stage: 'testing',
+      kind: 'approval',
+      target: 'system-report',
+      stateOf: () => h.testReviewState('systemTesting'),
+      x: c3(7),
       y: ROW2_MAIN,
     },
     {
@@ -281,7 +295,7 @@ function nodes(h) {
 /* ---------- 连线 ---------- */
 
 /** 正向连线：from → to，via 为中间拐点；label 为分支说明。 */
-function forwardEdges() {
+function forwardEdges(isTestEnabled) {
   const toCoding = (from, y) => ({
     from,
     to: 'coding',
@@ -333,49 +347,57 @@ function forwardEdges() {
     toCoding('noDesign', LANES[3]),
     { from: 'coding', to: 'versionHandoff' },
     { from: 'versionHandoff', to: 'smoke' },
-    { from: 'smoke', to: 'system', label: '免单板', labelAt: [c3(3.5), ROW2_MAIN - 7] },
+    ...(isTestEnabled('single')
+      ? [
+          {
+            from: 'smoke',
+            to: 'single',
+            via: [
+              [c3(2.5), ROW2_MAIN],
+              [c3(2.5), ROW2_L1],
+            ],
+          },
+        ]
+      : []),
+    ...(isTestEnabled('long')
+      ? [
+          isTestEnabled('single')
+            ? {
+                from: 'single',
+                to: 'long',
+                via: [
+                  [c3(3.5), ROW2_L1],
+                  [c3(3.5), ROW2_L2],
+                ],
+              }
+            : {
+                from: 'smoke',
+                to: 'long',
+                via: [
+                  [c3(2.5), ROW2_MAIN],
+                  [c3(2.5), ROW2_L2],
+                ],
+              },
+        ]
+      : []),
     {
-      from: 'smoke',
-      to: 'single',
-      via: [
-        [c3(2.5), ROW2_MAIN],
-        [c3(2.5), ROW2_L1],
-      ],
-      label: '需单板',
-      labelAt: [c3(2.5) + 6, ROW2_MAIN + 52],
-      anchor: 'start',
+      from: isTestEnabled('long') ? 'long' : isTestEnabled('single') ? 'single' : 'smoke',
+      to: 'testReview',
+      via: isTestEnabled('long')
+        ? [
+            [c3(4.5), ROW2_L2],
+            [c3(4.5), ROW2_MAIN],
+          ]
+        : isTestEnabled('single')
+          ? [
+              [c3(4.5), ROW2_L1],
+              [c3(4.5), ROW2_MAIN],
+            ]
+          : [],
     },
-    {
-      from: 'single',
-      to: 'system',
-      via: [
-        [c3(4.5), ROW2_L1],
-        [c3(4.5), ROW2_MAIN],
-      ],
-      label: '免长运',
-      labelAt: [c3(4), ROW2_L1 - 7],
-    },
-    {
-      from: 'single',
-      to: 'long',
-      via: [
-        [c3(3.5), ROW2_L1],
-        [c3(3.5), ROW2_L2],
-      ],
-      label: '需长运',
-      labelAt: [c3(3.5) + 6, ROW2_L1 + 52],
-      anchor: 'start',
-    },
-    {
-      from: 'long',
-      to: 'system',
-      via: [
-        [c3(4.5), ROW2_L2],
-        [c3(4.5), ROW2_MAIN],
-      ],
-    },
-    { from: 'system', to: 'testReview' },
-    { from: 'testReview', to: 'releaseReady' },
+    { from: 'testReview', to: 'system' },
+    { from: 'system', to: 'systemReview' },
+    { from: 'systemReview', to: 'releaseReady' },
     { from: 'releaseReady', to: 'ecn' },
     { from: 'ecn', to: 'archive' },
     { from: 'archive', to: 'publish' },
@@ -404,7 +426,8 @@ const BACK_EDGES = [
   { from: 'summaryReviewII', to: 'summaryII' },
   { from: 'detailReviewII', to: 'detailII' },
   { from: 'detailReviewIII', to: 'detailIII' },
-  { from: 'testReview', to: 'coding', label: '测试审核不通过：返回开发 / 相关测试环节' },
+  { from: 'testReview', to: 'smoke', label: '退回测试' },
+  { from: 'systemReview', to: 'system', label: '退回整机测试' },
 ];
 
 /* ---------- 绘制 ---------- */
@@ -445,21 +468,24 @@ const STATE_LABELS = {
   current: '进行中',
   pending: '未开始',
   skipped: '不涉及',
+  cut: '已裁剪',
   special: '特殊流程',
 };
 
-function renderNode(n, specTip) {
+function renderNode(n, specTip, control) {
   const r = radius(n);
   const mark =
     n.state === 'done'
       ? '<text class="fd-mark" x="' + n.x + '" y="' + (n.y + 5) + '">✓</text>'
-      : n.state === 'skipped'
-        ? '<text class="fd-mark" x="' + n.x + '" y="' + (n.y + 4) + '">–</text>'
-        : n.kind === 'approval'
-          ? '<text class="fd-mark fd-mark-sm" x="' + n.x + '" y="' + (n.y + 4) + '">审</text>'
-          : n.state === 'current' && !n.small
-            ? '<circle class="fd-dot" cx="' + n.x + '" cy="' + n.y + '" r="5"/>'
-            : '';
+      : n.state === 'cut'
+        ? '<text class="fd-mark fd-mark-sm" x="' + n.x + '" y="' + (n.y + 4) + '">已裁剪</text>'
+        : n.state === 'skipped'
+          ? '<text class="fd-mark" x="' + n.x + '" y="' + (n.y + 4) + '">–</text>'
+          : n.kind === 'approval'
+            ? '<text class="fd-mark fd-mark-sm" x="' + n.x + '" y="' + (n.y + 4) + '">审</text>'
+            : n.state === 'current' && !n.small
+              ? '<circle class="fd-dot" cx="' + n.x + '" cy="' + n.y + '" r="5"/>'
+              : '';
   const lines = labelLines(n);
   const labels = lines
     .map(
@@ -480,6 +506,7 @@ function renderNode(n, specTip) {
     n.kind +
     ' is-' +
     n.state +
+    (n.state === 'cut' ? ' is-skipped' : '') +
     (tip ? ' has-tip' : '') +
     '" data-flow-view-action="node" data-flow-stage="' +
     target +
@@ -501,7 +528,26 @@ function renderNode(n, specTip) {
     mark +
     labels +
     tip +
-    '</g>'
+    '</g>' +
+    (control
+      ? '<g class="fd-node" role="button" tabindex="0" data-flow-cut="' +
+        esc(control.key) +
+        '" aria-label="' +
+        esc(control.label) +
+        '"><title>' +
+        esc(control.label) +
+        '</title><circle class="fd-circle" cx="' +
+        (n.x - r - 11) +
+        '" cy="' +
+        (n.y - r + 1) +
+        '" r="8"/><text class="fd-mark fd-mark-sm" x="' +
+        (n.x - r - 11) +
+        '" y="' +
+        (n.y - r + 5) +
+        '">' +
+        control.mark +
+        '</text></g>'
+      : '')
   );
 }
 
@@ -571,7 +617,8 @@ export function renderFlowDiagram(h) {
     byKey[n.key] = n;
   });
 
-  const edges = forwardEdges().map((e) => {
+  const forward = forwardEdges(h.isTestEnabled);
+  const edges = forward.map((e) => {
     const a = byKey[e.from];
     const b = byKey[e.to];
     const pts = trimmed([[a.x, a.y], ...(e.via || []), [b.x, b.y]], a, b);
@@ -581,7 +628,7 @@ export function renderFlowDiagram(h) {
   // 未点亮的线先画，点亮的线后画，叠在共用线段上方。
   const order = (c) => (c.includes('is-done') ? 2 : c.includes('is-skipped') ? 0 : 1);
   edges.sort((x, y) => order(x.cls) - order(y.cls));
-  const edgeLabels = forwardEdges()
+  const edgeLabels = forward
     .filter((e) => e.label)
     .map(
       (e) =>
@@ -657,7 +704,7 @@ export function renderFlowDiagram(h) {
     (S03.x + 26) +
     '" y="' +
     (ROW2_L2 + 94) +
-    '">测试报告为输出物，所有测试路径汇入测试审核。</text>';
+    '">测试审核通过后进入整机测试，整机测试审核通过后进入发布。</text>';
   const specialNote =
     '<text class="fd-note-text" x="' +
     (S04.x + 26) +
@@ -691,7 +738,7 @@ export function renderFlowDiagram(h) {
     edges.map((x) => x.html).join('') +
     edgeLabels +
     back +
-    list.map((n) => renderNode(n, h.specTip)).join('') +
+    list.map((n) => renderNode(n, h.specTip, h.cutControl(n))).join('') +
     '</svg>'
   );
 }

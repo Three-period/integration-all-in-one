@@ -5,6 +5,7 @@ import { showToast } from '../components/toast.js';
 import { $, esc } from '../core/dom.js';
 import { isTestKindEnabled, reportReadiness as reportReadinessRule } from '../domain/testing.js';
 import { getHandoffCommit, getReleaseGate } from './version-anchor.js';
+import { canExecuteTest, testKindInScope } from './test-stage-access.js';
 import { project, state } from '../store/state.js';
 
 /** V54 文档驱动的阶段审批 */
@@ -58,7 +59,12 @@ export function initDocumentApproval() {
   App.getTestReport = function (kind) {
     if (REPORT_KINDS.indexOf(kind) < 0) return oldRecord(kind);
     var b = reportBucket(kind);
-    if (state.v54Draft && state.v54Draft.kind === kind) return state.v54Draft.row;
+    if (
+      state.v54Draft &&
+      state.v54Draft.projectId === state.projectId &&
+      state.v54Draft.kind === kind
+    )
+      return state.v54Draft.row;
     return (
       b.rows.find(function (r) {
         return r.id === selectedReports.get(selectionKey(kind));
@@ -75,10 +81,10 @@ export function initDocumentApproval() {
     return reportReadinessRule(enabled, enabled ? reportRows(kind) : [], commit);
   }
   /** 测试审核前检查：各类测试报告是否已提交并绑定当前提测 Commit。 */
-  function reportRequirements() {
+  function reportRequirements(stage) {
     var z = getReleaseGate(),
       result = { commit: z.commit, items: [], missing: [] };
-    REPORT_KINDS.forEach(function (kind) {
+    REPORT_KINDS.filter((kind) => !stage || testKindInScope(kind, stage)).forEach(function (kind) {
       var r = reportReadiness(kind, z.commit);
       result.items.push({
         kind: kind,
@@ -93,11 +99,40 @@ export function initDocumentApproval() {
     return result;
   }
 
+  function canWriteReport(kind) {
+    if (!canExecuteTest(kind)) return false;
+    if (kind === 'system' || kind === 'smoke') return true;
+    const commit = getHandoffCommit();
+    return REPORT_KINDS.slice(0, REPORT_KINDS.indexOf(kind)).every(
+      (prior) => reportReadiness(prior, commit).ready,
+    );
+  }
+
   App.testReportRequirements = reportRequirements;
   App.getSubmittedTestReports = (commit, ids) =>
     REPORT_KINDS.flatMap((kind) =>
       reportRows(kind).filter((row) => row.commit === commit && ids.includes(row.id)),
     );
+
+  App.setTestReportReview = (commit, ids, approved) => {
+    for (const row of App.getSubmittedTestReports(commit, ids)) {
+      row.status = approved ? '审核通过' : '已退回';
+      row.updatedAt = reportStamp();
+      row.history ??= [];
+      row.history.push({
+        name: row.name,
+        owner: row.owner,
+        version: row.version,
+        commit,
+        status: row.status,
+        conclusion: row.conclusion,
+        result: row.result,
+        richHtml: row.richHtml,
+        at: row.updatedAt,
+      });
+    }
+  };
+  App.testReportStarted = (kind, commit) => reportRows(kind).some((row) => row.commit === commit);
 
   // The testing section is now a read-only report index. The existing V491 rich
   // editor (H1/H2/H3, comments, freeze) lives in the right-hand drawer only.
@@ -117,7 +152,10 @@ export function initDocumentApproval() {
     });
     var items = rows
       .map(function (r) {
-        var view = !enabled || r.status !== '草稿' || (r.commit && r.commit !== getHandoffCommit());
+        var view =
+          !canWriteReport(kind) ||
+          !['草稿', '已退回'].includes(r.status) ||
+          (r.commit && r.commit !== getHandoffCommit());
         return (
           '<tr><td><button class="testing-link" data-v54-report="open" data-kind="' +
           kind +
@@ -157,7 +195,7 @@ export function initDocumentApproval() {
       REPORT_NAMES[kind] +
       '</h3></div>' +
       '<div class="testing-report-actions">' +
-      (enabled && !getReleaseGate().testPass
+      (canWriteReport(kind)
         ? '<button class="btn primary" data-v54-report="new" data-kind="' +
           kind +
           '">＋ 新建测试报告</button>'
@@ -177,19 +215,16 @@ export function initDocumentApproval() {
       rows.length +
       ' 份报告</span></div>' +
       '<div class="testing-table-wrap"><table class="testing-table"><thead><tr><th>报告名称</th><th>关联版本</th><th>状态</th><th>负责人</th><th>最近更新</th><th>操作</th></tr></thead><tbody>' +
-      (items ||
-        '<tr><td colspan="6"><div class="testing-empty">暂无报告，请点击右上角新建。</div></td></tr>') +
+      (items || '<tr><td colspan="6"><div class="testing-empty">暂无报告。</div></td></tr>') +
       '</tbody></table></div>' +
       '</div>'
     );
   }
   App.renderTestingReport = renderReportList;
   function renderReportDrawer(kind, row, mode) {
-    var enabled = isReportKindEnabled(kind);
     state.testingSection = kind;
     state.v37ReportTab = 'detail';
-    var readOnly =
-      state.role !== 'tester' || !enabled || mode === 'view' || getReleaseGate().testPass;
+    var readOnly = !canWriteReport(kind) || mode === 'view';
     var detail =
       '<div class="v54-report-drawer"><div class="v54-drawer-meta">' +
       '<label>报告名称<input class="input" data-v54-field="name" value="' +
@@ -252,7 +287,7 @@ export function initDocumentApproval() {
       kind,
       row,
       isReportKindEnabled(kind) &&
-        row.status === '草稿' &&
+        ['草稿', '已退回'].includes(row.status) &&
         (!row.commit || row.commit === getHandoffCommit())
         ? 'edit'
         : 'view',
@@ -267,8 +302,8 @@ export function initDocumentApproval() {
       showToast('请先完成 R3 人工检视，正式移交 Commit 后才能编写测试报告', 'warn');
       return;
     }
-    if (getReleaseGate().testPass) {
-      showToast('测试阶段已审核通过，无法直接新增报告', 'warn');
+    if (!canWriteReport(kind)) {
+      showToast('当前角色或测试阶段无法新增本类报告', 'warn');
       return;
     }
     var id = 'RPT-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
@@ -276,7 +311,7 @@ export function initDocumentApproval() {
     var row = {
       id: id,
       name: REPORT_NAMES[kind],
-      owner: '赵敏',
+      owner: state.user.name,
       status: '草稿',
       version: x.version || project().version || 'V1.0',
       commit: x.commit,
@@ -287,13 +322,12 @@ export function initDocumentApproval() {
       createdAt: reportStamp(),
       updatedAt: reportStamp(),
     };
-    state.v54Draft = { kind: kind, row: row };
+    state.v54Draft = { projectId: state.projectId, kind, row };
     renderReportDrawer(kind, row, 'new');
   }
   function saveReport(submit) {
-    var kind = state.testingSection,
-      enabled = isReportKindEnabled(kind);
-    if (!enabled || getReleaseGate().testPass) {
+    var kind = state.testingSection;
+    if (!canWriteReport(kind)) {
       showToast('当前报告不可编辑', 'warn');
       return;
     }
@@ -303,7 +337,7 @@ export function initDocumentApproval() {
       return;
     }
     var row = App.getTestReport(kind);
-    if (row.commit && row.commit !== z.commit) {
+    if (!['草稿', '已退回'].includes(row.status) || (row.commit && row.commit !== z.commit)) {
       showToast('该报告属于历史提测版本，请为当前 Commit 新建报告', 'warn');
       return;
     }
@@ -345,14 +379,22 @@ export function initDocumentApproval() {
       at: row.updatedAt,
     });
     var bucket = reportBucket(kind);
-    if (state.v54Draft && state.v54Draft.kind === kind) {
+    if (
+      state.v54Draft &&
+      state.v54Draft.projectId === state.projectId &&
+      state.v54Draft.kind === kind
+    ) {
       bucket.rows.unshift(row);
       selectedReports.set(selectionKey(kind), row.id);
       state.v54Draft = null;
     }
     closeDrawer();
     App.render();
-    showToast(submit ? '报告已提交；请在流程视图完成测试阶段统一模拟审核' : '测试报告草稿已保存');
+    showToast(
+      submit
+        ? '报告已提交，请在测试阶段提交' + (kind === 'system' ? '整机测试审核' : '测试审核')
+        : '测试报告草稿已保存',
+    );
   }
   document.addEventListener(
     'click',

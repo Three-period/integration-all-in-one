@@ -6,6 +6,7 @@ import { renderProjectShell } from './shell.js';
 import { releaseHistory } from '../../domain/release-gate.js';
 import { getVersionAnchor } from '../../store/lifecycle.js';
 import { archivedCommitLink } from '../../features/test-feedback.js';
+import { closeDrawer, openDrawer } from '../../components/overlays.js';
 import { state } from '../../store/state.js';
 
 function overviewDashboard() {
@@ -32,8 +33,8 @@ function overviewMembers() {
   return `<div class="card"><div class="card-head"><span class="card-title">项目组成员</span><button class="btn primary" data-action="add-member">＋ 添加成员</button></div><div class="table-wrap"><table class="table"><thead><tr><th>成员</th><th>角色</th><th>部门</th><th>当前负载</th><th>任务数</th><th>加入时间</th><th>操作</th></tr></thead><tbody><tr><td>${person('王凯', '王')}</td><td>${tag('项目负责人', 'blue')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:86%;background:var(--blue)"></div></div>86%</div></td><td>12</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button></td></tr><tr><td>${person('何盈', '何')}</td><td>${tag('产品经理', 'purple')}</td><td>软件一科</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:68%;background:var(--green)"></div></div>68%</div></td><td>8</td><td>2026-04-18</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr><tr><td>${person('赵敏', '赵')}</td><td>${tag('测试工程师', 'green')}</td><td>质量部</td><td><div class="table-progress"><div class="track"><div class="fill" style="width:112%;background:var(--orange)"></div></div><span class="down">112%</span></div></td><td>15</td><td>2026-05-02</td><td><button class="op" data-action="member-detail">查看</button><button class="op danger" data-action="remove-member">移除</button></td></tr></tbody></table></div><div class="card-pad mini-note">成员负载 = 全局非完成任务预估工时 / 标准日工时；超过 100% 黄色预警，超过 120% 红色预警。</div></div>`;
 }
 
-function archiveDocs(record) {
-  const { archive = {}, version, commit } = record || {};
+function archiveDocumentGroups(record) {
+  const { archive = {}, commit } = record || {};
   const text = (html) => {
     const fragment = document.createElement('template');
     fragment.innerHTML = html || '';
@@ -56,10 +57,23 @@ function archiveDocs(record) {
     ],
     [
       '设计',
-      (archive.designs || []).map((item) => [
-        item.title || item.name || item.docType,
-        text(item.html || item.summary || item.content),
-      ]),
+      [
+        ...(archive.designs || []).map((item) => [
+          item.title || item.name || item.docType,
+          text(item.html || item.summary || item.content),
+          item.docType,
+        ]),
+        ...(archive.testPlan
+          ? [
+              [
+                '测试总体方案',
+                [text(archive.testPlan.overview), text(archive.testPlan.smoke)]
+                  .filter(Boolean)
+                  .join('\n'),
+              ],
+            ]
+          : []),
+      ],
     ],
     [
       '开发',
@@ -98,16 +112,15 @@ function archiveDocs(record) {
           item.name || '测试报告',
           text(item.richHtml || item.conclusion),
         ]),
-        ...(archive.testReview
-          ? [
-              [
-                '测试审核',
-                [archive.testReview.status, archive.testReview.reviewer, archive.testReview.at]
-                  .filter(Boolean)
-                  .join(' · '),
-              ],
-            ]
-          : []),
+        ...[
+          ['测试审核', archive.testReview],
+          ['整机测试审核', archive.systemTestReview],
+        ]
+          .filter(([, review]) => review)
+          .map(([title, review]) => [
+            title,
+            [review.status, review.reviewer, review.at].filter(Boolean).join(' · '),
+          ]),
       ],
     ],
     [
@@ -131,79 +144,225 @@ function archiveDocs(record) {
         : []),
     ],
   ]);
-  const selected =
-    state.overviewDocStage?.projectId === state.projectId &&
-    groups.find(([label]) => label === state.overviewDocStage.label);
-  const [stage, items] = selected || groups.find(([, docs]) => docs.length) || groups[0];
-  const tree = groups
-    .map(
-      ([label, docs]) =>
-        '<button type="button" data-action="project-doc-stage" data-doc-stage="' +
-        esc(label) +
-        '" class="' +
-        (label === stage ? 'active' : '') +
-        '" aria-pressed="' +
-        (label === stage) +
-        '">' +
-        label +
-        '<span>' +
-        docs.length +
-        '</span></button>',
-    )
-    .join('');
-  const documents = items
-    .map(
-      ([title, body]) =>
-        '<details class="archive-doc-item"><summary>' +
-        esc(title || '未命名交付物') +
-        '</summary><p>' +
-        esc(body || '暂无正文快照') +
-        '</p></details>',
-    )
-    .join('');
-  const code = stage === '发布' && record ? archivedCommitLink(archive.source?.repo, commit) : '';
+  return groups;
+}
+
+function materialRecords() {
+  return releaseHistory(getVersionAnchor())
+    .filter((item) => item.archive)
+    .slice()
+    .reverse();
+}
+
+function materialsState() {
+  if (state.projectMaterials?.projectId !== state.projectId)
+    state.projectMaterials = { projectId: state.projectId, view: 'types' };
+  return state.projectMaterials;
+}
+
+function documentDetails(title, body) {
   return (
-    '<div class="card doc-layout archived-project-docs">' +
-    '<nav class="doc-tree" aria-label="文档阶段">' +
-    tree +
-    '</nav>' +
-    '<section class="doc-main" data-current-doc-stage="' +
-    esc(stage) +
+    '<details class="archive-doc-item"><summary>' +
+    esc(title || '未命名交付物') +
+    '</summary><p>' +
+    esc(body || '暂无正文快照') +
+    '</p></details>'
+  );
+}
+
+function codeLink(record) {
+  return (
+    archivedCommitLink(record.archive.source?.repo, record.commit) ||
+    '<span class="mini-note">暂无代码链接</span>'
+  );
+}
+
+function openMaterialPackage(commit) {
+  const record = materialRecords().find((item) => item.commit === commit);
+  if (!record) return;
+  const groups = archiveDocumentGroups(record).filter(([, docs]) => docs.length);
+  openDrawer(
+    '版本资料 · ' + record.version,
+    '<div class="card-pad archived-project-docs"><h3 class="section-title">文档</h3><div class="doc-list">' +
+      (groups
+        .map(
+          ([stage, docs]) =>
+            '<details class="archive-doc-item" open><summary>' +
+            stage +
+            '</summary><div class="doc-list">' +
+            docs.map(([title, body]) => documentDetails(title, body)).join('') +
+            '</div></details>',
+        )
+        .join('') || '<p class="mini-note">暂无文档快照</p>') +
+      '</div><div class="detail-section"><h3 class="section-title">代码</h3>' +
+      codeLink(record) +
+      '</div></div>',
+    '<button class="btn" data-project-material-action="close">关闭</button>',
+  );
+}
+App.openProjectMaterialPackage = openMaterialPackage;
+
+function packageTable(records) {
+  return (
+    '<section class="req-list-panel"><div class="req-create-row"><strong>版本资料包</strong></div>' +
+    '<div class="table-wrap"><table class="req-table"><thead><tr><th>版本</th><th>Commit</th><th>关联 ECN</th><th>归档时间</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+    (records
+      .map(
+        (r) =>
+          '<tr><td>' +
+          esc(r.version) +
+          '</td><td>' +
+          esc(r.commit) +
+          '</td><td>' +
+          esc(r.ecn?.id || r.archive.ecn?.id || '—') +
+          '</td><td>' +
+          esc(r.archive.at || '—') +
+          '</td><td>' +
+          tag(r.archive.status || '已归档', 'green') +
+          '</td><td><button class="op" data-project-material-action="package" data-material-commit="' +
+          esc(r.commit) +
+          '">查看</button></td></tr>',
+      )
+      .join('') ||
+      '<tr><td colspan="6"><div class="req-empty-state">暂无已归档版本</div></td></tr>') +
+    '</tbody></table></div></section>'
+  );
+}
+
+function materialsByType(records, selection) {
+  const stages = new Map();
+  for (const record of records) {
+    for (const [stage, docs] of archiveDocumentGroups(record)) {
+      if (!stages.has(stage)) stages.set(stage, new Map());
+      const index = stages.get(stage);
+      for (const [title, body, type = title] of docs) {
+        if (!index.has(type)) index.set(type, []);
+        const versions = index.get(type);
+        const version = versions.find((item) => item.record.commit === record.commit);
+        if (version) version.docs.push([title, body]);
+        else versions.push({ record, docs: [[title, body]] });
+      }
+    }
+  }
+  const firstStage = [...stages].find(([, docs]) => docs.size);
+  const stage = stages.get(selection.stage)?.has(selection.type)
+    ? selection.stage
+    : firstStage?.[0];
+  const type =
+    stage === selection.stage && stages.get(stage)?.has(selection.type)
+      ? selection.type
+      : stages.get(stage)?.keys().next().value;
+  const code = selection.type === 'code' && !selection.stage;
+  const button = (label, active, group) =>
+    '<button class="' +
+    (active ? 'active' : '') +
+    '" data-project-material-action="type" data-material-stage="' +
+    esc(group || '') +
+    '" data-material-type="' +
+    esc(label) +
+    '" aria-pressed="' +
+    active +
     '">' +
-    '<h3 class="section-title">' +
-    stage +
-    '阶段文档</h3>' +
-    (record
-      ? '<p class="mini-note">发布版本 ' +
-        esc(version) +
-        ' · ' +
-        esc(archive.status || '已归档') +
-        ' · ' +
-        esc(archive.at || '—') +
-        '</p>'
-      : '') +
-    '<div class="doc-list">' +
-    (documents || '<p class="mini-note">此阶段暂无文档快照</p>') +
-    '</div>' +
-    (code ? '<div class="detail-section"><h4>GitLab 代码</h4>' + code + '</div>' : '') +
-    '</section></div>'
+    esc(group ? label : '代码') +
+    '</button>';
+  const tree =
+    '<div class="req-category-head">文档</div>' +
+    [...stages]
+      .filter(([, docs]) => docs.size)
+      .map(
+        ([group, docs]) =>
+          '<details' +
+          (!code && group === stage ? ' open' : '') +
+          '><summary class="req-category-head">' +
+          group +
+          '</summary>' +
+          [...docs.keys()]
+            .map((name) => button(name, !code && group === stage && name === type, group))
+            .join('') +
+          '</details>',
+      )
+      .join('') +
+    button('code', code);
+  const rows = code
+    ? records
+        .map(
+          (r) =>
+            '<div class="archive-doc-item"><strong>' +
+            esc(r.version) +
+            '</strong> · ' +
+            codeLink(r) +
+            '</div>',
+        )
+        .join('')
+    : (stages.get(stage)?.get(type) || [])
+        .map(({ record, docs }) =>
+          docs.length === 1
+            ? documentDetails(record.version + ' · ' + docs[0][0], docs[0][1])
+            : '<details class="archive-doc-item"><summary>' +
+              esc(record.version + ' · ' + type) +
+              '</summary>' +
+              docs.map(([title, body]) => documentDetails(title, body)).join('') +
+              '</details>',
+        )
+        .join('');
+  return (
+    '<div class="card doc-layout archived-project-docs"><nav class="doc-tree" aria-label="资料目录">' +
+    tree +
+    '</nav><section class="doc-main"><h3 class="section-title">' +
+    esc(code ? '代码' : type || '文档') +
+    '</h3><div class="doc-list">' +
+    (rows || '<p class="mini-note">暂无已归档资料</p>') +
+    '</div></section></div>'
   );
 }
 
 function overviewDocs() {
-  const records = releaseHistory(getVersionAnchor()).filter((item) => item.archive);
-  const picked =
-    state.archiveOverview?.projectId === state.projectId &&
-    records.find((item) => item.commit === state.archiveOverview.commit);
-  return archiveDocs(picked || records.at(-1));
+  const selection = materialsState();
+  const records = materialRecords();
+  return (
+    '<div class="seg-tabs">' +
+    [
+      ['types', '文件类型分类'],
+      ['packages', '项目分类'],
+    ]
+      .map(
+        ([view, label]) =>
+          '<button class="seg-tab ' +
+          (selection.view === view ? 'active' : '') +
+          '" data-project-material-action="view" data-material-view="' +
+          view +
+          '">' +
+          label +
+          '</button>',
+      )
+      .join('') +
+    '</div>' +
+    (selection.view === 'packages' ? packageTable(records) : materialsByType(records, selection))
+  );
 }
 
+document.addEventListener('click', (event) => {
+  const control = event.target.closest('[data-project-material-action]');
+  if (!control) return;
+  const { projectMaterialAction, materialCommit, materialView, materialStage, materialType } =
+    control.dataset;
+  if (projectMaterialAction === 'package') return openMaterialPackage(materialCommit);
+  if (projectMaterialAction === 'close') return closeDrawer();
+  const selection = materialsState();
+  if (projectMaterialAction === 'view') selection.view = materialView;
+  if (projectMaterialAction === 'type') {
+    selection.stage = materialStage;
+    selection.type = materialType;
+  }
+  App.render();
+});
+
 export function renderProjectOverview() {
-  const content = `${commonHead('项目管理 / 项目概况', '项目概况', '从进度、质量、风险、成员和文档五个维度查看项目健康度。', '<button class="btn" data-action="share">共享</button><button class="btn" data-action="refresh">↻ 刷新数据</button>')}<div class="seg-tabs">${[
+  const content = `${commonHead('项目管理 / 项目概况', '项目概况', '从进度、质量、风险、成员和资料五个维度查看项目健康度。', '<button class="btn" data-action="share">共享</button><button class="btn" data-action="refresh">↻ 刷新数据</button>')}<div class="seg-tabs">${[
     ['dashboard', '项目仪表盘'],
     ['gantt', '甘特图'],
     ['members', '项目组成员'],
-    ['docs', '项目文档'],
+    ['docs', '项目资料'],
   ]
     .map(
       ([k, v]) =>

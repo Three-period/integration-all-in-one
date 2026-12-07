@@ -25,6 +25,7 @@ export function syncHandoff() {
   anchor.handoffVersion = candidate?.releaseVersion || project().version || 'V1.0';
   anchor.handoffAt = d.approval.at || nowStamp();
   anchor.testReview = null;
+  anchor.systemTestReview = null;
   anchor.releaseReview = null;
   anchor.published = null;
   for (const stage of ['testing', 'release', 'closing']) getFlow().steps[stage] = false;

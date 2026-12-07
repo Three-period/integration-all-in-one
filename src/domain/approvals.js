@@ -9,11 +9,12 @@ export const APPROVER_ROLES = {
   rdDirector: '研发总监',
   rdManager: '研发主管',
   testManager: '测试主管',
+  systemTestManager: '整机测试主管',
   qualityManager: '质量主管',
 };
 
 /** 需要审批的阶段。 */
-export const APPROVAL_STAGES = ['planning', 'requirements', 'design', 'testing'];
+export const APPROVAL_STAGES = ['planning', 'requirements', 'design', 'testing', 'systemTesting'];
 
 /** 项目未单独指定时的默认审核角色（依据原流程图上的审批人）。 */
 export const DEFAULT_STAGE_APPROVERS = {
@@ -21,13 +22,15 @@ export const DEFAULT_STAGE_APPROVERS = {
   requirements: ['rdManager'],
   design: ['rdDirector'],
   testing: ['testManager'],
+  systemTesting: ['systemTestManager'],
 };
 
 export const APPROVAL_STATUS = { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已退回' };
 
 /** 项目某阶段的审核角色：优先使用项目详情页的配置，否则使用默认配置。 */
 export function stageApprovers(project, stage) {
-  if (stage === 'testing') return ['testManager'];
+  if (stage === 'testing' || stage === 'systemTesting')
+    return DEFAULT_STAGE_APPROVERS[stage].slice();
   if (!APPROVAL_STAGES.includes(stage)) return [];
   const custom = project && project.approvers && project.approvers[stage];
   return (custom && custom.length ? custom : DEFAULT_STAGE_APPROVERS[stage] || []).slice();
@@ -59,7 +62,8 @@ export function createApprovalRequest({
 /** 该角色能否审核这条记录。 */
 export function canDecide(request, role) {
   if (request.status !== APPROVAL_STATUS.PENDING) return false;
-  if (request.stage === 'testing') return role === 'testManager';
+  if (request.stage === 'testing' || request.stage === 'systemTesting')
+    return DEFAULT_STAGE_APPROVERS[request.stage].includes(role);
   return APPROVAL_STAGES.includes(request.stage) && request.approvers.includes(role);
 }
 

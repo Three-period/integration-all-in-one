@@ -74,7 +74,9 @@ function renderLifecycle() {
   const content = RENDERERS[stage]();
   const body =
     (stage === 'testing' ? testingFeedback(state.testingSection) : '') +
-    renderApprovalBar(stage) +
+    renderApprovalBar(
+      stage === 'testing' && state.testingSection === 'system' ? 'systemTesting' : stage,
+    ) +
     content;
   const block = editable
     ? '<div class="stage-block">' + body + '</div>'

@@ -17,6 +17,12 @@ import { isStageDone, projectDesignType } from '../../features/lifecycle-flow.js
 import { getHandoffCommit, getReleaseGate } from '../../features/version-anchor.js';
 import { testPlanState } from '../../features/design-test-plan.js';
 import { stageApprovalStatus } from '../../features/stage-approval.js';
+import {
+  flowCutControl,
+  isFlowCut,
+  mobileFlowCutButton,
+  toggleFlowCut,
+} from '../../features/flow-customization.js';
 import { project, state } from '../../store/state.js';
 
 const SUBMITTED = ['待评审', '评审中', '执行变更', ...FINAL_DESIGN_STATUSES];
@@ -50,14 +56,21 @@ function designStatus(docType) {
   };
 }
 
-function reportReady(kind) {
-  const item = App.testReportRequirements().items.find((i) => i.kind === kind);
-  return !!(
-    item &&
-    item.ready &&
-    !item.skipped &&
-    (kind !== 'system' || item.row?.result === '通过' || getReleaseGate().testPass)
-  );
+function testReportState(kind) {
+  const gate = getReleaseGate();
+  if (!isTestKindEnabled(project(), kind)) return 'skipped';
+  if (!gate.commit || (kind === 'system' && !gate.preTestPass)) return 'pending';
+  if (gate.testPass || (kind !== 'system' && gate.preTestPass)) return 'done';
+  const items = App.testReportRequirements().items;
+  const report = items.find((item) => item.kind === kind);
+  if (report?.ready && (kind !== 'system' || report.row?.result === '通过')) return 'done';
+  return items.slice(0, items.indexOf(report)).every((item) => item.ready) ? 'current' : 'pending';
+}
+
+function testReviewState(stage) {
+  const gate = getReleaseGate();
+  if (stage === 'systemTesting' ? gate.testPass : gate.preTestPass) return 'done';
+  return stageApprovalStatus(stage) === '待审核' ? 'current' : 'pending';
 }
 
 /** 一份设计文档对应「编写」与「审核」两个节点。 */
@@ -75,6 +88,7 @@ function designNodes(label, reviewLabel, docType, designTypes) {
       stage: 'design',
       kind: 'approval',
       designTypes,
+      docType,
       done: () => designStatus(docType).approved,
     },
   ];
@@ -116,7 +130,7 @@ const FLOW_ROWS = [
   },
   {
     title: '开发与测试',
-    back: '测试审核不通过返回开发或相关测试环节。',
+    back: '审核退回后修改对应报告；退回开发整改后重新提测。',
     nodes: [
       {
         label: '编码与自测',
@@ -130,24 +144,43 @@ const FLOW_ROWS = [
         stage: 'testing',
         target: 'smoke-report',
         kind: 'content',
-        done: () => reportReady('smoke'),
+        stateOf: () => testReportState('smoke'),
       },
       {
         label: '单板测试',
         stage: 'testing',
         kind: 'content',
         testKind: 'single',
-        done: () => reportReady('single'),
+        stateOf: () => testReportState('single'),
       },
       {
         label: '长运测试',
         stage: 'testing',
         kind: 'content',
         testKind: 'long',
-        done: () => reportReady('long'),
+        stateOf: () => testReportState('long'),
       },
-      { label: '整机测试', stage: 'testing', kind: 'content', done: () => reportReady('system') },
-      { label: '测试审核', stage: 'testing', kind: 'approval' },
+      {
+        label: '测试审核',
+        stage: 'testing',
+        target: 'smoke-report',
+        kind: 'approval',
+        stateOf: () => testReviewState('testing'),
+      },
+      {
+        label: '整机测试',
+        stage: 'testing',
+        target: 'system-report',
+        kind: 'content',
+        stateOf: () => testReportState('system'),
+      },
+      {
+        label: '整机测试审核',
+        stage: 'testing',
+        target: 'system-report',
+        kind: 'approval',
+        stateOf: () => testReviewState('systemTesting'),
+      },
     ],
   },
   {
@@ -174,9 +207,17 @@ const FLOW_ROWS = [
   },
 ];
 
-const STATE_LABELS = { done: '已完成', current: '进行中', pending: '未开始', skipped: '不涉及' };
+const STATE_LABELS = {
+  done: '已完成',
+  current: '进行中',
+  pending: '未开始',
+  skipped: '不涉及',
+  cut: '已裁剪',
+};
 
 function nodeState(node, ctx) {
+  if (node.designTypes && !node.designTypes.includes(ctx.designType || 'II')) return 'skipped';
+  if (isFlowCut(node)) return 'cut';
   if (node.stateOf) return node.stateOf();
   const value = flowNodeState(node, ctx);
   if (value === 'current' && node.done && node.done()) return 'done';
@@ -187,7 +228,7 @@ function renderNode(node, value, index, prevDone) {
   const mark =
     value === 'done'
       ? '✓'
-      : value === 'skipped'
+      : ['skipped', 'cut'].includes(value)
         ? '–'
         : node.kind === 'approval'
           ? '审'
@@ -196,10 +237,15 @@ function renderNode(node, value, index, prevDone) {
   return (
     '<li class="lc-node is-' +
     value +
+    (value === 'cut' ? ' is-skipped' : '') +
     ' kind-' +
     node.kind +
     (prevDone ? ' link-done' : '') +
-    '"><button type="button" data-flow-view-action="node" data-flow-stage="' +
+    '">' +
+    (node.designTypes && !node.designTypes.includes(projectDesignType())
+      ? ''
+      : mobileFlowCutButton(node)) +
+    '<button type="button" data-flow-view-action="node" data-flow-stage="' +
     target +
     '" aria-label="' +
     esc(node.label + ' · ' + STATE_LABELS[value]) +
@@ -227,8 +273,10 @@ function designUnderReview(docType) {
 /** 流程图节点状态：设计文档节点按各自文档的提交 / 审核情况细化，其余节点同列表规则。 */
 function diagramStateOf(ctx) {
   return function (n) {
+    if (n.designTypes && !n.designTypes.includes(ctx.designType)) return 'skipped';
+    if (isFlowCut(n)) return 'cut';
     if (!n.docType) {
-      if (n.report) return nodeState({ ...n, done: () => reportReady(n.report) }, ctx);
+      if (n.report) return testReportState(n.report);
       return nodeState(n, ctx);
     }
     const base = flowNodeState({ ...n, kind: 'content' }, ctx);
@@ -246,6 +294,10 @@ function renderDiagram(ctx) {
   return renderFlowDiagram({
     stateOf: diagramStateOf(ctx),
     designType: ctx.designType,
+    testReviewState,
+    isTestEnabled: ctx.isTestEnabled,
+    cutControl: (node) =>
+      node.designTypes && !node.designTypes.includes(ctx.designType) ? null : flowCutControl(node),
     specTip: { status: spec ? spec.status : '待开始', owner: project().owner },
     planningSubmitted: () => !!stageApprovalStatus('planning'),
     requirementSubmitted: () =>
@@ -270,7 +322,7 @@ function renderPlanning() {
       .map((node, i) => {
         const value = nodeState(node, ctx);
         const html = renderNode(node, value, i, i > 0 && prevDone);
-        if (value !== 'skipped') prevDone = value === 'done';
+        if (!['skipped', 'cut'].includes(value)) prevDone = value === 'done';
         return html;
       })
       .join('');
@@ -310,6 +362,8 @@ App.renderPlanning = renderPlanning;
 /** 流程视图节点导航 */
 export function bindFlowViewEvents() {
   document.addEventListener('click', function (e) {
+    const cut = e.target.closest('[data-flow-cut]');
+    if (cut) return toggleFlowCut(cut.dataset.flowCut, cut.getAttribute('aria-label'));
     const el = e.target.closest('[data-flow-view-action="node"]');
     if (!el) return;
     e.preventDefault();
@@ -328,10 +382,11 @@ export function bindFlowViewEvents() {
       stage = 'development';
       state.developmentView = 'reviewer';
     }
-    if (stage === 'smoke-report') {
+    if (stage === 'smoke-report' || stage === 'system-report') {
+      const kind = stage === 'system-report' ? 'system' : 'smoke';
       stage = 'testing';
       App.testingInit();
-      state.testingSection = 'smoke';
+      state.testingSection = kind;
     }
     state.lifecycleStage = stage;
     state.projectSection = 'lifecycle';
@@ -340,7 +395,8 @@ export function bindFlowViewEvents() {
   // 流程图节点为 SVG 元素，补充键盘操作：Enter / 空格进入对应阶段。
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const el = e.target.closest && e.target.closest('g[data-flow-view-action="node"]');
+    const el =
+      e.target.closest && e.target.closest('g[data-flow-view-action="node"], g[data-flow-cut]');
     if (!el) return;
     e.preventDefault();
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }));

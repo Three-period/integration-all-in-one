@@ -16,7 +16,12 @@ import {
 } from '../domain/dev-review.js';
 import { isRecheckRun as isRecheckRunRule } from '../domain/review-gates.js';
 import { syncHandoff } from './version-anchor.js';
-import { bindRepairCommit, repairsDue, versionList } from './test-feedback.js';
+import {
+  archiveReviewProcess,
+  bindRepairCommit,
+  repairsDue,
+  versionList,
+} from './test-feedback.js';
 import { project, state } from '../store/state.js';
 import { adjustmentProjectId } from '../data/projects.js';
 import { releaseHistory } from '../domain/release-gate.js';
@@ -871,6 +876,7 @@ export function initDevReview() {
         previous.branch ??= d.branch;
       }
       if (baseline) {
+        archiveReviewProcess(d);
         change.softwareBaseline ??= { version: baseline.version, commit: baseline.commit };
         change.softwareVersion = { version: releaseVersion, commit, repo };
         change.status = '执行变更';

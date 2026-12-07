@@ -525,11 +525,15 @@ export function collectDesign() {
 
 /** 提交设计文档：发起设计文档审核，每份文档单独审核。成功返回 true。 */
 export function submitDesignRecord(record) {
-  return submitStageApproval('design', {
-    recordId: record.id,
-    title: record.docType + ' · ' + record.title,
-    docType: record.docType,
-  });
+  return submitStageApproval(
+    'design',
+    {
+      recordId: record.id,
+      title: record.docType + ' · ' + record.title,
+      docType: record.docType,
+    },
+    record,
+  );
 }
 
 function baseSaveDesign(mode) {
@@ -537,11 +541,10 @@ function baseSaveDesign(mode) {
   var record = App.designCurrentRecord();
   if (mode === 'submit') {
     if (!submitDesignRecord(record)) return;
-    record.status = '待评审';
   }
   closeDrawer();
   App.render();
-  showToast(mode === 'submit' ? '设计文档已提交评审' : '设计文档草稿已保存');
+  if (mode !== 'submit') showToast('设计文档草稿已保存');
 }
 /** 新建抽屉保存 / 提交时插入新文档；前置文档未通过审核的分类不能新建。 */
 function saveDesign(mode) {
@@ -560,16 +563,14 @@ function saveDesign(mode) {
   r.docType = state.designCategory;
   if (!r.title || r.title === '新建设计文档') r.title = r.docType;
   if (mode === 'submit' && !submitDesignRecord(r)) return;
-  r.status = mode === 'submit' ? '待评审' : '待开始';
+  if (mode !== 'submit') r.status = '待开始';
   state.designRecords.unshift(Object.assign({}, r, { comments: (r.comments || []).slice() }));
   state.designSelected = r.id;
   state.designDraft = null;
   state.designDrawerMode = 'edit';
   closeDrawer();
   App.render();
-  showToast(
-    mode === 'submit' ? '已新建' + r.docType + '并提交评审' : '已新建' + r.docType + '草稿',
-  );
+  if (mode !== 'submit') showToast('已新建' + r.docType + '草稿');
 }
 App.saveDesign = saveDesign;
 

@@ -1,4 +1,5 @@
 /** 测试阶段：用例、测试报告与缺陷。 */
+import { canExecuteTest } from '../../features/test-stage-access.js';
 import { isTestKindEnabled } from '../../domain/testing.js';
 import {
   returnControl,
@@ -714,10 +715,19 @@ function openTestingDefectDrawer(id, mode) {
   if (state.testingDefectMode === 'create') state.testingDefectDraft = null;
   state.testingDefectTab = 'detail';
   var record = testingCurrentDefect();
+  if (state.role === 'systemTester' && state.testingDefectMode === 'create') record.kind = 'system';
+  const system = record.kind === 'system';
+  const editable = system ? canExecuteTest('system') : state.role === 'tester';
   openDrawer(
     (state.testingDefectMode === 'create' ? '新建缺陷 · ' : '缺陷详情 · ') + record.name,
-    testingDefectDrawerBody(record),
-    testingDefectDrawerFoot(),
+    '<div' +
+      (system && editable ? ' data-edit-system-defect' : '') +
+      '>' +
+      testingDefectDrawerBody(record) +
+      '</div>',
+    editable
+      ? testingDefectDrawerFoot()
+      : '<button class="btn" data-testing-drawer-action="cancel">关闭</button>',
   );
   $('#drawer').classList.add('req-drawer-large');
 }
@@ -765,7 +775,11 @@ export function renderTestingDefects() {
     })
     .join('');
   return (
-    '<div class="testing-toolbar"><button class="btn primary" data-testing-page-action="create-defect">＋ 新建缺陷</button><button class="btn" data-testing-page-action="defect-filter">筛选</button><span class="push mini-note">共 ' +
+    '<div class="testing-toolbar">' +
+    (state.role === 'tester' || canExecuteTest('system')
+      ? '<button class="btn primary" data-testing-page-action="create-defect">＋ 新建缺陷</button>'
+      : '') +
+    '<button class="btn" data-testing-page-action="defect-filter">筛选</button><span class="push mini-note">共 ' +
     rows.length +
     ' 条缺陷</span></div><div class="testing-search-row"><input class="input search" data-testing-defect-search placeholder="搜索缺陷编号 / 名称 / 解决人" value="' +
     esc(state.testingDefectQuery || '') +
@@ -860,6 +874,7 @@ export function bindTestingEvents() {
       return;
     }
     if (action === 'create-defect') {
+      if (state.role === 'systemTester' && !canExecuteTest('system')) return;
       openTestingDefectDrawer(null, 'create');
       return;
     }
@@ -912,7 +927,7 @@ export function bindTestingEvents() {
     if (action === 'tab') {
       state.testingDefectTab = el.dataset.testingDefectTab || 'detail';
       var record = testingCurrentDefect();
-      document.querySelector('#drawerBody').innerHTML = testingDefectDrawerBody(record);
+      document.querySelector('#drawerBody > div').innerHTML = testingDefectDrawerBody(record);
       return;
     }
     if (action === 'toast') {
@@ -931,9 +946,11 @@ export function bindTestingEvents() {
       saveTestingCase('submit');
       return;
     }
-    if (action === 'save-defect') {
+    if (action === 'save-defect' || action === 'submit-defect') {
+      const defect = testingCurrentDefect();
+      if (defect.kind === 'system' ? !canExecuteTest('system') : state.role !== 'tester') return;
       collectTestingDefect();
-      let defect = testingCurrentDefect();
+      if (action === 'submit-defect') defect.status = '处理中';
       if (state.testingDefectMode === 'create') {
         defect.id = 'DFT-NEW-' + Date.now();
         state.testingDefects.unshift(Object.assign({}, defect));
@@ -942,23 +959,7 @@ export function bindTestingEvents() {
       }
       closeDrawer();
       App.render();
-      showToast('缺陷草稿已保存');
-      return;
-    }
-    if (action === 'submit-defect') {
-      collectTestingDefect();
-      let defect = testingCurrentDefect();
-      defect.status = '处理中';
-      if (state.testingDefectMode === 'create') {
-        defect.id = 'DFT-NEW-' + Date.now();
-        state.testingDefects.unshift(Object.assign({}, defect));
-        state.testingDefectSelected = defect.id;
-        state.testingDefectDraft = null;
-      }
-      closeDrawer();
-      App.render();
-      showToast('缺陷更新已提交');
-      return;
+      showToast(action === 'submit-defect' ? '缺陷更新已提交' : '缺陷草稿已保存');
     }
   });
   document.addEventListener('click', function (e) {

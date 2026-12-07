@@ -12,8 +12,7 @@ import {
 } from '../store/lifecycle.js';
 import { closeDrawer, closeModal, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
-import { can } from '../domain/permissions.js';
-import { isTestKindEnabled } from '../domain/testing.js';
+import { canExecuteTest, canReturnTest, TEST_APPROVAL_STAGES } from './test-stage-access.js';
 import { getReleaseGate } from './version-anchor.js';
 
 const kinds = { smoke: '冒烟测试', single: '单板测试', long: '长运测试', system: '整机测试' };
@@ -292,22 +291,10 @@ function renderCommitDetails(d, commit, record, release) {
 
 export function returnControl(kind) {
   const gate = getReleaseGate();
-  const reason = !can(state.role, 'testing.returnToDevelopment')
-    ? '仅测试工程师和测试主管可退回'
-    : !gate.commit
-      ? '等待检视通过并移交测试版本'
-      : gate.testPass
-        ? '本版本测试审核已通过'
-        : kind && !isTestKindEnabled(project(), kind)
-          ? '项目未启用该测试环节'
-          : '';
+  const available = kind ? canReturnTest(kind) : Object.keys(kinds).some(canReturnTest);
   const context = { kind, commit: gate.commit, project: state.projectId };
-  if (reason)
-    return (
-      '<span class="return-hint">' +
-      esc(reason) +
-      '</span> <button class="btn" disabled>退回开发整改</button>'
-    );
+  if (!available)
+    return '<button class="btn" disabled title="当前角色或测试环节不可退回">退回开发整改</button>';
   return button('open-return', '退回开发整改', context);
 }
 
@@ -315,7 +302,6 @@ export function testingFeedback(section) {
   const gate = getReleaseGate();
   const kind = Object.hasOwn(kinds, section) ? section : '';
   const context = { kind, commit: gate.commit, project: state.projectId };
-  const canVerify = can(state.role, 'testing.execute') && gate.commit && !gate.testPass;
   const rows = projectFeedback().filter((row) => !kind || row.testFeedback.kind === kind);
   return (
     '<section class="card card-pad testing-feedback"><div class="test-return-bar"><div class="test-return-meta"><h3>测试反馈</h3>' +
@@ -326,7 +312,9 @@ export function testingFeedback(section) {
     rows
       .map((row) => {
         const verify =
-          canVerify && row.status === '待回归验证' && row.testFeedback.verifyCommit === gate.commit;
+          canExecuteTest(row.testFeedback.kind) &&
+          row.status === '待回归验证' &&
+          row.testFeedback.verifyCommit === gate.commit;
         return (
           defectRow(row) +
           (verify
@@ -374,8 +362,9 @@ export function markFeedbackReviewed(commit, at) {
     if (row.status === '待回归验证') row.testFeedback.verifyCommit = commit;
   }
 }
-function returnToDevelopment(d, row, round) {
+export function archiveReviewProcess(d) {
   const review = d.reviewV5;
+  if (!review?.process && !d.approval) return;
   (d.reviewArchives ??= []).push({
     commit: d.commit,
     approval: d.approval,
@@ -385,12 +374,16 @@ function returnToDevelopment(d, row, round) {
     verdicts: review?.verdicts || [],
     feedback: review?.feedback || [],
   });
+  d.reviewV5 = createReviewModel();
+}
+
+function returnToDevelopment(d, row, round) {
+  archiveReviewProcess(d);
   const current = d.commits.find((c) => c.commit === d.commit);
   if (current) {
     current.repo ??= d.repo;
     current.branch ??= d.branch;
   }
-  d.reviewV5 = createReviewModel();
   d.handoff = false;
   d.approval = null;
   d.formalRequest = null;
@@ -401,7 +394,11 @@ function returnToDevelopment(d, row, round) {
   row.status = '待整改';
   row.updated = round.at;
   for (const req of approvalRequests) {
-    if (req.projectId === state.projectId && req.stage === 'testing' && req.status === '待审核') {
+    if (
+      req.projectId === state.projectId &&
+      TEST_APPROVAL_STAGES.includes(req.stage) &&
+      req.status === '待审核'
+    ) {
       req.status = '已失效';
       req.invalidReason = '测试退回开发整改 · ' + row.id + ' · ' + round.foundCommit;
     }
@@ -445,16 +442,13 @@ export function initTestFeedback() {
       showToast('请选择发现问题的测试环节', 'warn');
       return;
     }
-    const permission =
-      !id && (action === 'open-return' || action === 'submit')
-        ? 'testing.returnToDevelopment'
-        : 'testing.execute';
+    const returning = !id && (action === 'open-return' || action === 'submit');
+    const allowed = kind
+      ? Object.hasOwn(kinds, kind) && (returning ? canReturnTest(kind) : canExecuteTest(kind))
+      : action === 'open-return' && Object.keys(kinds).some(canReturnTest);
     if (
-      !can(state.role, permission) ||
+      !allowed ||
       pid !== state.projectId ||
-      (kind
-        ? !Object.hasOwn(kinds, kind) || !isTestKindEnabled(project(), kind)
-        : action !== 'open-return') ||
       !commit ||
       gate.commit !== commit ||
       gate.testPass ||
@@ -478,7 +472,7 @@ export function initTestFeedback() {
           ? line('测试环节', kinds[kind])
           : '<label class="field">测试环节 *<select data-return-kind required><option value="">请选择</option>' +
             Object.entries(kinds)
-              .filter(([key]) => isTestKindEnabled(project(), key))
+              .filter(([key]) => canReturnTest(key))
               .map(([key, label]) => '<option value="' + key + '">' + label + '</option>')
               .join('') +
             '</select></label>') +

@@ -33,6 +33,7 @@ export const rolePolicy = {
     'team',
   ],
   developer: ['summary', 'notices', 'todo', 'activity', 'projects', 'development', 'testing'],
+  systemTester: ['summary', 'todo', 'activity', 'projects', 'testing', 'risks'],
   tester: ['summary', 'todo', 'activity', 'projects', 'testing', 'risks'],
 };
 
@@ -40,18 +41,23 @@ rolePolicy.reviewer = ['summary', 'todo', 'activity', 'projects'];
 
 /** 审核角色（研发总监、研发主管、测试主管、质量主管）的工作台卡片。 */
 const APPROVER_WIDGETS = ['summary', 'approvals', 'todo', 'activity', 'projects', 'risks'];
-['rdDirector', 'rdManager', 'testManager', 'qualityManager'].forEach((role) => {
-  rolePolicy[role] = APPROVER_WIDGETS.slice();
-});
+['rdDirector', 'rdManager', 'testManager', 'systemTestManager', 'qualityManager'].forEach(
+  (role) => {
+    rolePolicy[role] = APPROVER_WIDGETS.slice();
+  },
+);
 
 export const defaultLayouts = {
   product: ['summary', 'todo', 'activity', 'projects', 'requirements', 'approvals', 'risks'],
   project: ['summary', 'todo', 'activity', 'projects', 'development', 'testing', 'risks', 'team'],
   developer: ['summary', 'notices', 'todo', 'activity', 'development', 'testing', 'projects'],
+  systemTester: ['summary', 'todo', 'activity', 'projects', 'testing', 'risks'],
   tester: ['summary', 'todo', 'activity', 'testing', 'projects', 'risks'],
 };
 
 defaultLayouts.reviewer = ['summary', 'todo', 'activity', 'projects'];
-['rdDirector', 'rdManager', 'testManager', 'qualityManager'].forEach((role) => {
-  defaultLayouts[role] = APPROVER_WIDGETS.slice();
-});
+['rdDirector', 'rdManager', 'testManager', 'systemTestManager', 'qualityManager'].forEach(
+  (role) => {
+    defaultLayouts[role] = APPROVER_WIDGETS.slice();
+  },
+);

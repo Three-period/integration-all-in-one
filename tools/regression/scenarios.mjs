@@ -50,17 +50,42 @@ const reviewerApproves = [
   { check: '.fd-node.is-current[data-flow-stage=smoke-report]' },
 ];
 
+const frontKinds = ['smoke', 'single', 'long'];
+
 const testerSubmitsReports = [
   login('qa'),
   nav('project-lifecycle'),
   stage('testing'),
-  ...['smoke', 'single', 'long', 'system'].flatMap((kind) => [
+  ...frontKinds.flatMap((kind) => [
     { sel: `[data-testing-section=${kind}]` },
     { sel: '[data-v54-report=new]' },
-    ...(kind === 'system' ? [{ select: { '[data-v54-field=result]': '通过' } }] : []),
     { sel: '[data-v54-report=submit]' },
   ]),
   { sel: '[data-approval-action=submit][data-stage=testing]', toast: '已提交测试审核' },
+];
+
+const frontReviewPasses = [login('testlead'), ...decideFirst('approve', '', '测试审核已通过')];
+
+const systemTestingEntry = [
+  login('systemqa'),
+  nav('project-lifecycle'),
+  stage('testing'),
+  { sel: '[data-testing-section=system]' },
+];
+
+const systemReport = [
+  { sel: '[data-v54-report=new]' },
+  { select: { '[data-v54-field=result]': '通过' } },
+  { sel: '[data-v54-report=submit]' },
+  { sel: '[data-approval-action=submit][data-stage=systemTesting]', toast: '已提交整机测试审核' },
+];
+
+const systemReviewPasses = [
+  ...systemTestingEntry,
+  { check: '[data-stage=release].is-pending' },
+  ...systemReport,
+  login('systemlead'),
+  ...decideFirst('approve', '', '整机测试审核已通过'),
 ];
 
 const ecnAndArchive = [
@@ -84,7 +109,13 @@ const ecnAndArchive = [
   { check: '#drawer [data-release-field=title][readonly]' },
   { sel: '[data-closing-page-action=open-record]' },
   { sel: '[data-closing-page-action=open-documents]' },
-  { check: '.archived-project-docs .archive-doc-item' },
+  { check: '#drawerBody .archived-project-docs .archive-doc-item' },
+  { check: '#drawerBody [data-commit-link]' },
+  { sel: '[data-project-material-action=close]' },
+  { check: '.req-table [data-project-material-action=package]' },
+  { sel: '[data-material-view=types]' },
+  { sel: '[data-material-type=code]' },
+  { check: '.doc-main [data-commit-link]' },
   nav('project-lifecycle'),
 ];
 
@@ -163,19 +194,22 @@ export const scenarios = [
       { sel: '[data-action=close-drawer]' },
       ...reviewerApproves,
       ...testerSubmitsReports,
-      ...['smoke', 'single', 'long', 'system'].flatMap((kind) => [
+      ...frontKinds.flatMap((kind) => [
         { sel: '[data-testing-section=' + kind + ']' },
         { check: '[data-feedback=open-return][data-kind=' + kind + ']' },
       ]),
-      { sel: '[data-testing-section=cases]' },
+      { sel: '[data-testing-section=system]' },
+      { absent: '[data-v54-report=new]' },
+      ...frontReviewPasses,
+      ...systemTestingEntry,
+      { check: '[data-feedback=open-return][data-kind=system]' },
+      { sel: '[data-testing-section=defects]' },
+      { sel: '[data-testing-page-action=create-defect]' },
+      { check: '#drawerBody [data-edit-system-defect]' },
+      { sel: '[data-testing-drawer-action=cancel]' },
+      { sel: '[data-testing-section=system]' },
       ...['首轮', '次轮'].flatMap((round, index) => [
         { sel: index ? '[data-feedback=open-return][data-id]' : '[data-feedback=open-return]' },
-        ...(!index
-          ? [
-              { sel: '[data-feedback=submit]', toast: '请选择发现问题的测试环节' },
-              { select: { '[data-return-kind]': 'system' } },
-            ]
-          : []),
         { sel: '[data-feedback=submit]', toast: '请填写问题现象' },
         {
           fill: {
@@ -212,10 +246,9 @@ export const scenarios = [
         nav('project-lifecycle'),
         stage('development'),
         ...reviewerApproves.slice(3),
-        login('qa'),
-        nav('project-lifecycle'),
-        stage('testing'),
-        { sel: '[data-testing-section=system]' },
+        ...testerSubmitsReports,
+        ...frontReviewPasses,
+        ...systemTestingEntry,
         { check: '[data-feedback=close-verified]' },
       ]),
       { sel: '[data-feedback=close-verified]', toast: '缺陷已关闭' },
@@ -252,14 +285,28 @@ export const scenarios = [
       ...testerSubmitsReports,
       login('testlead'),
       ...decideFirst('reject', '', '退回时请填写审核意见'),
-      { fill: { '[data-approval-comment]': '整机报告缺少异常场景' } },
+      { fill: { '[data-approval-comment]': '测试报告缺少异常场景' } },
       { sel: '[data-approval-action=confirm]', toast: '测试审核已退回' },
       login('qa'),
       nav('project-lifecycle'),
       stage('testing'),
+      ...frontKinds.flatMap((kind) => [
+        { sel: '[data-testing-section=' + kind + ']' },
+        { sel: '[data-v54-report=open]' },
+        { sel: '[data-v54-report=submit]' },
+      ]),
       { sel: '[data-approval-action=submit][data-stage=testing]', toast: '已提交测试审核' },
-      login('testlead'),
-      ...decideFirst('approve', '补充后通过', '测试审核已通过'),
+      ...frontReviewPasses,
+      ...systemTestingEntry,
+      ...systemReport,
+      login('systemlead'),
+      ...decideFirst('reject', '补充整机验证结论', '整机测试审核已退回'),
+      ...systemTestingEntry,
+      { sel: '[data-v54-report=open]' },
+      { sel: '[data-v54-report=submit]' },
+      { sel: '[data-approval-action=submit][data-stage=systemTesting]' },
+      login('systemlead'),
+      ...decideFirst('approve', '', '整机测试审核已通过'),
       ...releaseAndClose,
       stage('planning'),
       { check: '.lc-node.kind-end.is-done' },
@@ -287,6 +334,30 @@ export const scenarios = [
       { check: '#drawerBody [data-commit-link]' },
       { sel: '#drawerFoot [data-closing-page-action=open-record]' },
       { absent: '[data-closing-page-action=archive-all]' },
+      { sel: '[data-action=close-drawer]' },
+      stage('development'),
+      { sel: '[data-v35=open][data-kind=ai]' },
+      { select: { '#v35AiMode': 'pass' } },
+      { sel: '[data-v35=request-ai]' },
+      { sel: '[data-v5=dev-submit]' },
+      { sel: '[data-action=close-drawer]' },
+      ...reviewerApproves,
+      ...testerSubmitsReports,
+      ...frontReviewPasses,
+      ...systemReviewPasses,
+      login('pjm'),
+      nav('project-lifecycle'),
+      stage('release'),
+      { sel: '[data-closing-section=ecn]' },
+      ...ecnAndArchive.slice(0, 2),
+      { sel: '[data-closing-section=versions]' },
+      { sel: '[data-closing-page-action=open-record]' },
+      { sel: '[data-closing-page-action=open-documents]' },
+      { sel: '[data-project-material-action=close]' },
+      { count: ['.req-table [data-project-material-action=package]', 2] },
+      { sel: '[data-material-view=types]' },
+      { sel: '[data-material-type=软件规格书]' },
+      { count: ['.doc-main .doc-list > details', 2] },
     ],
   },
   {
@@ -407,6 +478,43 @@ export const scenarios = [
     ],
   },
   {
+    name: '项目经理可恢复裁剪，裁剪后需求和软件规格书仍需提交',
+    steps: [
+      login('pjm'),
+      nav('portfolio'),
+      { sel: '[data-action=open-project][data-project=gateway]' },
+      nav('project-lifecycle'),
+      stage('planning'),
+      { sel: '.fd-svg [data-flow-cut="test:long"]', toast: '裁剪长运测试' },
+      { check: '.fd-node.is-cut[aria-label*="长运测试"]' },
+      { sel: '.fd-svg [data-flow-cut="test:long"]', toast: '恢复长运测试' },
+      { sel: '.fd-svg [data-flow-cut=requirements]', toast: '裁剪需求审核' },
+      { check: '.fd-node.is-cut' },
+      { sel: '.fd-svg [data-flow-cut=requirements]', toast: '恢复需求审核' },
+      { sel: '.fd-svg [data-flow-cut=requirements]' },
+      { sel: '.fd-svg [data-flow-cut="design:软件规格书"]' },
+      { sel: '[data-approval-action=submit][data-stage=planning]' },
+      login('director'),
+      ...decideFirst('approve', '', '立项审核已通过'),
+      login('pm'),
+      nav('portfolio'),
+      { sel: '[data-action=open-project][data-project=gateway]' },
+      nav('project-lifecycle'),
+      stage('planning'),
+      { absent: '[data-flow-cut]' },
+      stage('requirements'),
+      { sel: '[data-req-drawer-action=create]' },
+      { sel: '[data-req-action=submit]', toast: '需求审核已自动通过' },
+      { check: '[data-stage=design].is-current' },
+      stage('design'),
+      { sel: '[data-design-category=软件规格书]' },
+      { sel: '[data-design-page-action=create]' },
+      { sel: '[data-design-drawer-action=submit]', toast: '设计文档审核已自动通过' },
+      { sel: '[data-design-category=概要设计]' },
+      { check: '[data-design-page-action=create]:enabled' },
+    ],
+  },
+  {
     name: '紧急临时下发无需审批，补 ECN 后归档发布',
     steps: [
       ...developerSubmitsForReview('pass'),
@@ -414,8 +522,8 @@ export const scenarios = [
       { sel: '[data-action=close-drawer]' },
       ...reviewerApproves,
       ...testerSubmitsReports,
-      login('testlead'),
-      ...decideFirst('approve', '', '测试审核已通过'),
+      ...frontReviewPasses,
+      ...systemReviewPasses,
       login('qa'),
       nav('project-lifecycle'),
       stage('release'),
@@ -457,6 +565,13 @@ export function runStep(s) {
   const fire = (e, type) => e.dispatchEvent(new Event(type, { bubbles: true }));
   if (s.absent) return document.querySelector(s.absent) ? 'UNEXPECTED ' + s.absent : 'ok';
   if (s.check) return document.querySelector(s.check) ? 'ok' : 'CHECK FAILED ' + s.check;
+  if (s.count) {
+    const [selector, expected] = s.count;
+    const actual = document.querySelectorAll(selector).length;
+    return actual === expected
+      ? 'ok'
+      : 'EXPECTED ' + expected + ' · FOUND ' + actual + ' · ' + selector;
+  }
   if (s.nav) {
     document.querySelectorAll('[data-nav-group]').forEach((g) => {
       if (!g.closest('.nav-group.is-open')) g.click();
@@ -490,7 +605,8 @@ export function runStep(s) {
   }
   const el = [...document.querySelectorAll(s.sel)].filter(visible)[s.nth || 0];
   if (!el) return 'NOT FOUND ' + s.sel;
-  el.click();
+  if (el instanceof SVGElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  else el.click();
   return 'ok';
 }
 

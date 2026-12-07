@@ -6,6 +6,7 @@ export const ROLE_LABELS = {
   project: '项目经理',
   developer: '开发工程师',
   tester: '测试工程师',
+  systemTester: '整机测试工程师',
   reviewer: '检视工程师',
   ...APPROVER_ROLES,
 };
@@ -13,14 +14,16 @@ export const ROLE_LABELS = {
 /** 操作 → 允许的角色。 */
 const PERMISSIONS = {
   /** 运营看板 */
-  'operations.view': Object.keys(APPROVER_ROLES),
+  'operations.view': Object.keys(APPROVER_ROLES).filter((role) => role !== 'systemTestManager'),
   /** 开发阶段工作台（开发与检视两种视图） */
   'dev.workspace': Object.keys(ROLE_LABELS),
   /** 测试阶段执行、提交及回归验证 */
   'testing.execute': ['tester'],
+  'testing.executeSystem': ['systemTester'],
+  'flow.trim': ['project'],
   'design.editTestPlan': ['tester'],
   /** 测试阶段退回开发整改 */
-  'testing.returnToDevelopment': ['tester', 'testManager'],
+  'testing.returnToDevelopment': ['tester', 'testManager', 'systemTester'],
   'release.manage': ['project', 'rdManager', 'rdDirector'],
   'closing.manage': ['project', 'rdManager'],
   /** 冒烟、自测、提交 Commit、申请检视、提测 */

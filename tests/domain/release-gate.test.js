@@ -14,7 +14,20 @@ const anchor = (over = {}) => ({
 
 describe('computeReleaseGate', () => {
   it('opening release requires successful testing for exactly the handoff Commit', () => {
-    expect(computeReleaseGate(anchor(), 'c1')).toMatchObject({ testPass: true, published: null });
+    expect(computeReleaseGate(anchor(), 'c1')).toMatchObject({
+      preTestPass: true,
+      testPass: false,
+      published: null,
+    });
+    const systemTestReview = { status: '审核通过', commit: 'c1' };
+    expect(computeReleaseGate(anchor({ systemTestReview }), 'c1').testPass).toBe(true);
+    expect(
+      computeReleaseGate(anchor({ systemTestReview: { ...systemTestReview, commit: 'c2' } }), 'c1')
+        .testPass,
+    ).toBe(false);
+    expect(computeReleaseGate(anchor({ systemTestReview, testReview: null }), 'c1').testPass).toBe(
+      false,
+    );
     expect(computeReleaseGate(anchor(), 'c2').testPass).toBe(false);
     expect(computeReleaseGate(anchor(), '').testPass).toBe(false);
   });

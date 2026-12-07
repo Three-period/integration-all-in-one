@@ -125,7 +125,10 @@ function baseline(gate) {
   return values([
     ['版本号', gate.version],
     ['提测 Commit', gate.commit],
-    ['测试审核', gate.testReview?.status || '等待测试审核通过'],
+    [
+      '整机测试审核',
+      gate.systemTestReview?.status || (gate.published ? '已发布' : '等待整机测试审核通过'),
+    ],
     [
       '状态',
       gate.published
@@ -308,10 +311,13 @@ function renderEmergency(gate) {
 }
 
 function archiveMaterials(gate) {
-  const expected = gate.testReview?.reportIds || [];
-  const reports =
-    gate.testReview?.reports ||
-    (expected.length ? App.getSubmittedTestReports(gate.commit, expected) : []);
+  const reviews = [gate.testReview, gate.systemTestReview];
+  const expected = [...new Set(reviews.flatMap((review) => review?.reportIds || []))];
+  const reports = reviews.flatMap(
+    (review) =>
+      review?.reports ||
+      (review?.reportIds ? App.getSubmittedTestReports(gate.commit, review.reportIds) : []),
+  );
   const d = getDevReview();
   const source = d.commits.find((record) => record.commit === gate.commit);
   const missing = [];
@@ -346,6 +352,7 @@ function archiveMaterials(gate) {
       designs: (state.designRecords || [])
         .filter((item) => FINAL_DESIGN_STATUSES.includes(item.status))
         .map((item) => withDocument('design', item)),
+      testPlan: getFlow().docs.testPlan || null,
       development: {
         smokes: d.smokes.filter((item) => item.commit === gate.commit),
         selfTests: d.selfTests.filter((item) => item.commit === gate.commit),
@@ -353,13 +360,18 @@ function archiveMaterials(gate) {
         manual: (d.manual || []).filter((item) => item.commit === gate.commit),
         review: d.approval?.commit === gate.commit ? d.approval : null,
       },
-      reports: reports.filter(
-        (report) => expected.includes(report.id) && report.commit === gate.commit,
-      ),
+      reports: expected
+        .map((id) => reports.find((report) => report.id === id && report.commit === gate.commit))
+        .filter(Boolean),
       testReview: {
         status: gate.testReview.status,
         reviewer: gate.testReview.reviewer,
         at: gate.testReview.at,
+      },
+      systemTestReview: {
+        status: gate.systemTestReview.status,
+        reviewer: gate.systemTestReview.reviewer,
+        at: gate.systemTestReview.at,
       },
       pcn: pcn?.relatedVersion === gate.version ? pcn : null,
     },
@@ -398,9 +410,9 @@ function openRecord(record, gate) {
   const code = archivedCommitLink(archive?.source?.repo || record.repo, record.commit);
   const materials =
     '<div class="release-materials">' +
-    '<div><strong>项目文档</strong>' +
+    '<div><strong>项目资料</strong>' +
     (archive
-      ? action('查看项目文档', 'open-documents', commitData(record.commit))
+      ? action('查看项目资料', 'open-documents', commitData(record.commit))
       : '<span>暂无归档</span>') +
     '</div><div><strong>GitLab 代码</strong>' +
     action('查看代码', 'open-code-detail', commitData(record.commit)) +
@@ -536,12 +548,12 @@ export function bindReleaseEvents() {
       if (name === 'open-ecn-detail') return openEcnDetail(record);
       if (name === 'open-code-detail') return openCodeDetail(record);
       if (!record.archive) return;
-      state.archiveOverview = { projectId: state.projectId, commit };
-      state.overviewDocStage = null;
+      state.projectMaterials = { projectId: state.projectId, view: 'packages' };
       state.overviewTab = 'docs';
       state.projectSection = 'overview';
       closeDrawer();
       setView('project-overview');
+      App.openProjectMaterialPackage(commit);
       return;
     }
     if (!canManage(gate) || commit !== gate.commit) {

@@ -88,6 +88,7 @@ export function getVersionAnchor(pid) {
       handoffAt: '',
       history: [],
       testReview: null,
+      systemTestReview: null,
       releases: [],
       closures: [],
     };

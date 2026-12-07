@@ -1,5 +1,6 @@
 import { state } from '../store/state.js';
 import { can } from '../domain/permissions.js';
+import { canExecuteTest } from './test-stage-access.js';
 
 const viewerControls = [
   '[data-testing-page-action="section"]',
@@ -35,6 +36,26 @@ const returnFormControls =
   '[data-return-field], [data-return-kind], [data-feedback="submit"]:not([data-id])';
 
 function isAllowed(el) {
+  if (canExecuteTest('system')) {
+    if (
+      el.matches(
+        '[data-approval-action="submit"][data-stage="systemTesting"], [data-v54-report="new"][data-kind="system"], [data-testing-page-action="create-defect"]',
+      )
+    )
+      return true;
+    if (
+      el.closest('#drawer') &&
+      document.querySelector(
+        '#drawerBody [data-v491-doc="system"], #drawerBody [data-edit-system-defect]',
+      )
+    )
+      return true;
+    if (
+      el.matches('[data-feedback][data-kind="system"]') ||
+      el.closest('#modalRoot.show:has([data-feedback="submit"][data-kind="system"])')
+    )
+      return true;
+  }
   return (
     el.matches(viewerControls) ||
     (can(state.role, 'testing.returnToDevelopment') &&
