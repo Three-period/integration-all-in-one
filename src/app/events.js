@@ -8,6 +8,7 @@ import { confirmProjectDeletion, requestProjectDeletion } from '../pages/portfol
 import { selectTestingSample } from '../data/testing-sample.js';
 import { projects, removeDeletedProjectSamples } from '../data/projects.js';
 import { defaultLayouts } from '../data/roles.js';
+import { openCalendarDay } from '../pages/workbench/workbench.js';
 import { closeCustomizer, openCustomizer } from '../pages/workbench/customizer.js';
 import { currentLayout, saveCurrentLayout } from '../store/layout.js';
 import { project, state } from '../store/state.js';
@@ -543,7 +544,7 @@ export function bindGlobal() {
         );
         break;
       case 'calendar-day':
-        showToast('已展开当天任务、会议与里程碑');
+        openCalendarDay(el.dataset.date);
         break;
       case 'feedback':
         openModal(

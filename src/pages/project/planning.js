@@ -353,9 +353,7 @@ function renderPlanning() {
     );
   }).join('');
   return (
-    '<div class="lc-flow"><div class="lc-flow-head"><div><h2>流程流转图</h2><p>' +
-    esc(p.name) +
-    ' · 点击节点进入对应阶段</p></div><ul class="lc-legend"><li class="is-done">已完成</li><li class="is-current">进行中</li><li class="is-pending">未开始</li><li class="is-skipped">不涉及</li><li class="is-approval">审核节点</li><li class="is-back">退回路径</li><li class="is-special">特殊流程</li></ul></div>' +
+    '<div class="lc-flow"><div class="lc-flow-head"><h2>流程流转图</h2><ul class="lc-legend"><li class="is-done">已完成</li><li class="is-current">进行中</li><li class="is-pending">未开始</li><li class="is-skipped">不涉及</li><li class="is-approval">审核节点</li><li class="is-back">退回路径</li><li class="is-special">特殊流程</li></ul></div>' +
     '<div class="lc-diagram">' +
     renderDiagram(ctx) +
     '</div><div class="lc-rows">' +

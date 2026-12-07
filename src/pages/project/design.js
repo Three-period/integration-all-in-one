@@ -689,7 +689,7 @@ function baseRenderDesign() {
     renderDesignNavigation() +
     '<section class="req-list-panel"><div class="req-create-row"><button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button><button class="btn req-search-icon" data-design-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-design-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-design-search placeholder="搜索文档名称 / 版本号 / 处理人" value="' +
     esc(state.designQuery) +
-    '"><span>状态、优先级、文档类型等条件</span></div>' +
+    '"></div>' +
     (state.designFiltersOpen
       ? '<div class="req-filter-panel"><label>状态</label><select class="input" data-design-filter="status"><option>全部</option>' +
         designStatuses()

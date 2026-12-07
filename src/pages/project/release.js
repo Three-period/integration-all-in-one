@@ -560,7 +560,7 @@ function renderRelease() {
   return (
     '<div class="closing-reference-page">' +
     releaseEntries(gate) +
-    '<div class="closing-stage-layout">' +
+    '<div class="closing-stage-layout release-stage-content">' +
     nav() +
     '<main class="closing-main">' +
     body +

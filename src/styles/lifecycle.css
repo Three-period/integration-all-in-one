@@ -63,13 +63,13 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   justify-content: space-between;
   gap: 10px 16px;
 }
-[data-approval-stage='testing'] .approval-bar-main {
+.approval-bar:is([data-approval-stage='testing'], [data-approval-stage='design']) .approval-bar-main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 8em;
 }
-[data-approval-stage='testing'] .approval-bar-main .approval-checks {
+.approval-bar:is([data-approval-stage='testing'], [data-approval-stage='design']) .approval-bar-main .approval-checks {
   margin-top: 0;
 }
 .approval-bar h3 {
@@ -257,7 +257,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .lc-flow-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
   padding: 16px 18px;
@@ -268,11 +268,6 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .lc-flow-head h2 {
   margin: 0;
   font-size: 16px;
-}
-.lc-flow-head p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 12px;
 }
 .lc-legend {
   display: flex;

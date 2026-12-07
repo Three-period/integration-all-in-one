@@ -493,7 +493,7 @@ function renderRequirements() {
       .join('') +
     '</aside><section class="req-list-panel"><div class="req-create-row"><button class="btn primary" data-req-drawer-action="create">＋ 新建需求</button><button class="btn req-search-icon" data-req-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-req-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-req-search placeholder="搜索需求名称 / ID / 创建人" value="' +
     esc(state.reqQuery) +
-    '"><span>状态、处理人、分类等条件</span></div>' +
+    '"></div>' +
     (state.reqFiltersOpen
       ? '<div class="req-filter-panel"><label>状态</label><select class="input" data-req-filter="status"><option>全部</option><option ' +
         (state.reqStatusFilter === '待开始' ? 'selected' : '') +

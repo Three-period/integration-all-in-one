@@ -167,11 +167,18 @@ function materialsState() {
   return state.projectMaterials;
 }
 
+const materialCaret =
+  '<span class="nav-chevron" aria-hidden="true"><span class="material-caret-open">⌃</span><span class="material-caret-closed">⌄</span></span>';
+
+function materialSummary(title, className = '') {
+  return '<summary class="' + className + '"><span>' + esc(title) + '</span>' + materialCaret + '</summary>';
+}
+
 function documentDetails(title, body) {
   return (
-    '<details class="archive-doc-item"><summary>' +
-    esc(title || '未命名交付物') +
-    '</summary><p>' +
+    '<details class="archive-doc-item">' +
+    materialSummary(title || '未命名交付物') +
+    '<p>' +
     esc(body || '暂无正文快照') +
     '</p></details>'
   );
@@ -187,9 +194,9 @@ function codeLink(record) {
 function codeDetails(record) {
   const { source } = record.archive;
   return (
-    '<details class="archive-doc-item"><summary>' +
-    esc(record.version) +
-    '</summary><p>' +
+    '<details class="archive-doc-item">' +
+    materialSummary(record.version) +
+    '<p>' +
     [
       ['仓库', source?.repo],
       ['分支', source?.branch],
@@ -213,9 +220,9 @@ function openMaterialPackage(commit) {
       (groups
         .map(
           ([stage, docs]) =>
-            '<details class="archive-doc-item" open><summary>' +
-            stage +
-            '</summary><div class="doc-list">' +
+            '<details class="archive-doc-item" open>' +
+            materialSummary(stage) +
+            '<div class="doc-list">' +
             docs.map(([title, body]) => documentDetails(title, body)).join('') +
             '</div></details>',
         )
@@ -230,8 +237,7 @@ App.openProjectMaterialPackage = openMaterialPackage;
 
 function packageTable(records) {
   return (
-    '<section class="req-list-panel"><div class="req-create-row"><strong>版本资料包</strong></div>' +
-    '<div class="table-wrap"><table class="req-table"><thead><tr><th>版本</th><th>Commit</th><th>关联 ECN</th><th>归档时间</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+    '<section class="req-list-panel"><div class="table-wrap"><table class="req-table"><thead><tr><th>版本</th><th>Commit</th><th>关联 ECN</th><th>归档时间</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
     (records
       .map(
         (r) =>
@@ -300,9 +306,8 @@ function materialsByType(records, selection) {
         ([group, docs]) =>
           '<details' +
           (!code && group === stage ? ' open' : '') +
-          '><summary class="req-category-head">' +
-          group +
-          '<span class="nav-chevron" aria-hidden="true"><span class="material-caret-open">⌃</span><span class="material-caret-closed">⌄</span></span></summary>' +
+          '>' +
+          materialSummary(group, 'req-category-head') +
           [...docs.keys()]
             .map((name) => button(name, !code && group === stage && name === type, group))
             .join('') +
@@ -316,9 +321,8 @@ function materialsByType(records, selection) {
         .map(({ record, docs }) =>
           docs.length === 1
             ? documentDetails(record.version + ' · ' + docs[0][0], docs[0][1])
-            : '<details class="archive-doc-item"><summary>' +
-              esc(record.version + ' · ' + type) +
-              '</summary>' +
+            : '<details class="archive-doc-item">' +
+              materialSummary(record.version + ' · ' + type) +
               docs.map(([title, body]) => documentDetails(title, body)).join('') +
               '</details>',
         )

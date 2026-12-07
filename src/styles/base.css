@@ -363,6 +363,10 @@ button:disabled {
   margin-bottom: 15px;
   overflow-x: auto;
 }
+.workbench-flow-toolbar .push {
+  flex-shrink: 0;
+  margin-left: auto;
+}
 .tab {
   height: 33px;
   padding: 0 15px;
@@ -448,8 +452,11 @@ button:disabled {
   font-size: 11px;
   color: var(--light);
 }
-.section-title {
+.section-title,
+.doc-main .archive-doc-item > summary {
   font-size: 14px;
+}
+.section-title {
   font-weight: 700;
   margin: 0 0 14px;
 }
@@ -589,6 +596,10 @@ button:disabled {
 }
 .toolbar .push {
   margin-left: auto;
+}
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
 }
 .input {
   height: 34px;
@@ -1195,17 +1206,18 @@ button:disabled {
   border-right: 1px solid var(--line);
   padding: 12px;
 }
-.doc-tree details > summary {
+.archived-project-docs details > summary {
   display: flex;
   align-items: center;
+  gap: 8px;
   cursor: pointer;
   list-style: none;
 }
-.doc-tree details > summary::-webkit-details-marker {
+.archived-project-docs details > summary::-webkit-details-marker {
   display: none;
 }
-.doc-tree details:not([open]) .material-caret-open,
-.doc-tree details[open] .material-caret-closed {
+.archived-project-docs details:not([open]) > summary .material-caret-open,
+.archived-project-docs details[open] > summary .material-caret-closed {
   display: none;
 }
 .doc-tree button {
@@ -1770,13 +1782,23 @@ button:disabled {
   border-bottom: 1px solid var(--line);
 }
 .calendar .day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
   min-height: 92px;
   padding: 8px;
+  border: 0;
   border-right: 1px solid #eef1f5;
   border-bottom: 1px solid #eef1f5;
+  background: #fff;
   font-size: 11px;
+  text-align: left;
   color: var(--muted);
   cursor: pointer;
+}
+.calendar .day:focus-visible {
+  outline-offset: -2px;
 }
 .calendar .day:hover {
   background: #f8fbff;
@@ -4234,6 +4256,13 @@ button:disabled {
   width: 100%;
   min-width: 0;
 }
+@media (min-width: 768px) {
+  .req-page-grid-table-only > .req-category-nav,
+  .req-page-grid-table-only > .req-list-panel,
+  .release-stage-content > .closing-subnav {
+    align-self: stretch;
+  }
+}
 .req-page-grid-table-only .req-list-panel {
   grid-column: 2;
   width: 100%;
@@ -5092,6 +5121,15 @@ button:disabled {
 .archived-project-docs .archive-doc-item {
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
+}
+.archived-project-docs {
+  font-size: 12px;
+}
+.archived-project-docs .archive-doc-item > summary {
+  font-weight: 650;
+}
+.archived-project-docs .archive-doc-item > .doc-list {
+  margin-left: 10px;
 }
 .archived-project-docs .archive-doc-item p {
   white-space: pre-wrap;

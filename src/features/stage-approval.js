@@ -517,6 +517,7 @@ export function renderApprovalBar(stage) {
     stage === 'design' || TEST_APPROVAL_STAGES.includes(stage)
       ? []
       : pendingOf(state.projectId, stage).filter((req) => canDecide(req, state.role));
+  const inlineChecklist = stage === 'testing' || stage === 'design';
   return (
     '<section class="approval-bar" data-approval-stage="' +
     stage +
@@ -524,11 +525,11 @@ export function renderApprovalBar(stage) {
     APPROVAL_TITLES[stage] +
     (stage === 'design' ? '' : ' ' + statusTag(stage)) +
     '</h3>' +
-    (stage === 'testing' ? stageChecklist(stage) : '') +
+    (inlineChecklist ? stageChecklist(stage) : '') +
     '</div><div class="approval-bar-actions">' +
     submitButton(stage) +
     '</div></div>' +
-    (stage === 'testing' ? '' : stageChecklist(stage)) +
+    (inlineChecklist ? '' : stageChecklist(stage)) +
     (pending.length
       ? '<ul class="approval-list">' + pending.map(pendingRow).join('') + '</ul>'
       : '') +
@@ -632,9 +633,7 @@ export function renderApproverConfig() {
         '</tr>'
       );
     }).join('') +
-    '</tbody></table></div>' +
-    (editable ? '' : '<p class="mini-note">仅产品经理、项目经理可以调整审核人。</p>') +
-    '</section>'
+    '</tbody></table></div></section>'
   );
 }
 

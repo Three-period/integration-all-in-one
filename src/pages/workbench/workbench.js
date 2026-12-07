@@ -1,6 +1,9 @@
 /** 个人工作台：仪表盘、任务、流程、日历、联系人与文档。 */
 import { can } from '../../domain/permissions.js';
 import { App } from '../../core/app.js';
+import { currentUser } from '../../core/auth.js';
+import { closeDrawer, openDrawer } from '../../components/overlays.js';
+import { showToast } from '../../components/toast.js';
 import { commonHead } from '../../components/shell.js';
 import { esc, person, tag } from '../../core/dom.js';
 import { rolePolicy, widgetMeta } from '../../data/roles.js';
@@ -172,22 +175,75 @@ export function renderTasks() {
 }
 
 export function renderFlows() {
-  return `<section class="page">${commonHead('个人工作台', '我的流程', '集中处理本人待审批、发起和已处理的全部流程。', '<button class="btn">流程查询</button>')}<div class="tabs"><button class="tab active">待我审批 <span class="tag orange">2</span></button><button class="tab">我发起的</button><button class="tab">已处理的</button></div><div class="card table-wrap"><table class="table"><thead><tr><th>流程标题</th><th>类型</th><th>发起人</th><th>到达时间</th><th>当前节点</th><th>状态</th><th>操作</th></tr></thead><tbody><tr data-sample-projects="algorithm"><td class="link">液冷控制算法预研 · 项目立项申请</td><td>项目立项</td><td>${person('赵敏', '赵')}</td><td>今天 09:12</td><td>技术主管审批</td><td>${tag('待审批', 'orange')}</td><td><button class="op" data-action="approve-flow">通过</button><button class="op danger" data-action="reject-flow">驳回</button></td></tr><tr data-sample-projects="cloud"><td class="link">设备云平台 3.0 · 需求变更申请</td><td>需求变更</td><td>${person('陈思', '陈')}</td><td>昨日 16:40</td><td>研发总监审批</td><td>${tag('待审批', 'orange')}</td><td><button class="op" data-action="approve-flow">通过</button><button class="op danger" data-action="reject-flow">驳回</button></td></tr><tr data-sample-projects="thermal"><td>智能温控平台 · 需求评审 V2.1</td><td>文档评审</td><td>${person('王凯', '王')}</td><td>08-08 14:28</td><td>评审完成</td><td>${tag('已通过', 'green')}</td><td><button class="op" data-action="open-flow">查看</button></td></tr></tbody></table></div></section>`;
+  return `<section class="page">${commonHead('个人工作台', '我的流程', '集中处理本人待审批、发起和已处理的全部流程。')}<div class="tabs workbench-flow-toolbar"><button class="tab active">待我审批 <span class="tag orange">2</span></button><button class="tab">我发起的</button><button class="tab">已处理的</button><button class="btn push">流程查询</button></div><div class="card table-wrap"><table class="table"><thead><tr><th>流程标题</th><th>类型</th><th>发起人</th><th>到达时间</th><th>当前节点</th><th>状态</th><th>操作</th></tr></thead><tbody><tr data-sample-projects="algorithm"><td class="link">液冷控制算法预研 · 项目立项申请</td><td>项目立项</td><td>${person('赵敏', '赵')}</td><td>今天 09:12</td><td>技术主管审批</td><td>${tag('待审批', 'orange')}</td><td><button class="op" data-action="approve-flow">通过</button><button class="op danger" data-action="reject-flow">驳回</button></td></tr><tr data-sample-projects="cloud"><td class="link">设备云平台 3.0 · 需求变更申请</td><td>需求变更</td><td>${person('陈思', '陈')}</td><td>昨日 16:40</td><td>研发总监审批</td><td>${tag('待审批', 'orange')}</td><td><button class="op" data-action="approve-flow">通过</button><button class="op danger" data-action="reject-flow">驳回</button></td></tr><tr data-sample-projects="thermal"><td>智能温控平台 · 需求评审 V2.1</td><td>文档评审</td><td>${person('王凯', '王')}</td><td>08-08 14:28</td><td>评审完成</td><td>${tag('已通过', 'green')}</td><td><button class="op" data-action="open-flow">查看</button></td></tr></tbody></table></div></section>`;
+}
+
+function calendarStorageKey() {
+  return 'rd-calendar-' + currentUser()?.username;
+}
+
+function calendarEntries() {
+  try {
+    return JSON.parse(localStorage.getItem(calendarStorageKey())) || {};
+  } catch {
+    return {};
+  }
+}
+
+export function openCalendarDay(date) {
+  openDrawer(
+    '新建日程',
+    `<form id="calendarEntryForm" class="form-grid">
+      <div class="field"><label for="calendarEntryDate">日期</label><input id="calendarEntryDate" type="date" value="${esc(date)}" readonly></div>
+      <div class="field"><label for="calendarEntryTime">时间</label><input id="calendarEntryTime" name="time" type="time"></div>
+      <div class="field wide"><label for="calendarEntryTitle">日程名称</label><input id="calendarEntryTitle" name="title" required></div>
+    </form>`,
+    '<button class="btn" data-action="close-drawer">取消</button><button class="btn primary" type="submit" form="calendarEntryForm">保存</button>',
+  );
+  const form = document.getElementById('calendarEntryForm');
+  const title = form.elements.title;
+  title.addEventListener('input', () => title.setCustomValidity(''));
+  title.focus();
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const value = title.value.trim();
+    if (!value) {
+      title.setCustomValidity('请输入日程名称');
+      title.reportValidity();
+      return;
+    }
+    const entries = calendarEntries();
+    (entries[date] ??= []).push({ title: value, time: form.elements.time.value });
+    localStorage.setItem(calendarStorageKey(), JSON.stringify(entries));
+    closeDrawer();
+    App.render();
+    showToast('日程已创建');
+  });
 }
 
 export function renderCalendar() {
   const days = ['一', '二', '三', '四', '五', '六', '日'];
-  const nums = [
-    27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
-    22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6,
-  ];
-  return `<section class="page">${commonHead('个人工作台', '我的日历', '任务截止时间、会议安排与项目里程碑统一展示。', '<button class="btn">＋ 新建日程</button>')}<div class="toolbar"><div class="view-toggle"><button class="active">月</button><button>周</button></div><button class="btn">‹</button><button class="btn">今天</button><button class="btn">›</button><strong style="font-size:15px;margin-left:5px">2026 年 8 月</strong><div class="push"><span class="tag blue">任务 12</span> <span class="tag green">里程碑 3</span> <span class="tag orange">会议 4</span></div></div><div class="calendar">${days.map((d) => `<div class="weekday">周${d}</div>`).join('')}${nums.map((n, i) => `<div class="day ${n === 11 && i > 5 ? 'today' : ''}" data-action="calendar-day"><span class="day-num">${n}</span>${n === 12 && i > 5 ? '<span class="event">需求评审 14:00</span>' : ''}${n === 15 && i > 5 ? '<span class="event green">开发提测</span>' : ''}${n === 18 && i > 5 ? '<span class="event orange">联调里程碑</span>' : ''}</div>`).join('')}</div></section>`;
+  const sampleEntries = {
+    '2026-08-12': '<span class="event">需求评审 14:00</span>',
+    '2026-08-15': '<span class="event green">开发提测</span>',
+    '2026-08-18': '<span class="event orange">联调里程碑</span>',
+  };
+  const entries = calendarEntries();
+  const cells = Array.from({ length: 42 }, (_, i) => {
+    const date = new Date(Date.UTC(2026, 6, 27 + i));
+    const key = date.toISOString().slice(0, 10);
+    const added = (entries[key] || [])
+      .map(({ title, time }) => `<span class="event">${esc(title)}${time ? ' ' + esc(time) : ''}</span>`)
+      .join('');
+    return `<button type="button" class="day ${key === '2026-08-11' ? 'today' : ''}" data-action="calendar-day" data-date="${key}" aria-label="${key} 新建日程"><span class="day-num">${date.getUTCDate()}</span>${sampleEntries[key] || ''}${added}</button>`;
+  });
+  return `<section class="page">${commonHead('个人工作台', '我的日历', '任务截止时间、会议安排与项目里程碑统一展示。')}<div class="toolbar"><div class="view-toggle"><button class="active">月</button><button>周</button></div><button class="btn">‹</button><button class="btn">今天</button><button class="btn">›</button><strong style="font-size:15px;margin-left:5px">2026 年 8 月</strong><div class="push"><span class="tag blue">任务 12</span> <span class="tag green">里程碑 3</span> <span class="tag orange">会议 4</span></div></div><div class="calendar">${days.map((d) => `<div class="weekday">周${d}</div>`).join('')}${cells.join('')}</div></section>`;
 }
 
 export function renderContacts() {
-  return `<section class="page">${commonHead('个人工作台', '我的联系人', '常用协作人员，支持快速发起会话或指派任务。', '<button class="btn">导入组织架构</button>')}<div class="toolbar"><input class="input search-input" placeholder="搜索姓名、部门或工号"><button class="btn">仅看常用</button></div><div class="card card-pad"><div class="contact">${person('王凯', '王')}<div class="grow"><strong>王凯 <span class="tag blue">项目经理</span></strong><small>软件一科 · 最近协作：10分钟前</small></div><button class="op" data-action="message">发起会话</button><button class="op" data-action="assign">指派任务</button></div><div class="contact">${person('赵敏', '赵')}<div class="grow"><strong>赵敏 <span class="tag purple">测试工程师</span></strong><small>质量部 · 最近协作：1小时前</small></div><button class="op" data-action="message">发起会话</button><button class="op" data-action="assign">指派任务</button></div><div class="contact">${person('孙宁', '孙')}<div class="grow"><strong>孙宁 <span class="tag green">研发工程师</span></strong><small>软件一科 · 最近协作：昨日</small></div><button class="op" data-action="message">发起会话</button><button class="op" data-action="assign">指派任务</button></div></div></section>`;
+  return `<section class="page">${commonHead('个人工作台', '我的联系人', '常用协作人员，支持快速发起会话或指派任务。')}<div class="toolbar"><input class="input search-input" placeholder="搜索姓名、部门或工号"><button class="btn">仅看常用</button><button class="btn push">导入组织架构</button></div><div class="card card-pad"><div class="contact">${person('王凯', '王')}<div class="grow"><strong>王凯 <span class="tag blue">项目经理</span></strong><small>软件一科 · 最近协作：10分钟前</small></div><button class="op" data-action="message">发起会话</button><button class="op" data-action="assign">指派任务</button></div><div class="contact">${person('赵敏', '赵')}<div class="grow"><strong>赵敏 <span class="tag purple">测试工程师</span></strong><small>质量部 · 最近协作：1小时前</small></div><button class="op" data-action="message">发起会话</button><button class="op" data-action="assign">指派任务</button></div><div class="contact">${person('孙宁', '孙')}<div class="grow"><strong>孙宁 <span class="tag green">研发工程师</span></strong><small>软件一科 · 最近协作：昨日</small></div><button class="op" data-action="message">发起会话</button><button class="op" data-action="assign">指派任务</button></div></div></section>`;
 }
 
 export function renderMyDocs() {
-  return `<section class="page">${commonHead('个人工作台', '我的文档', '跨项目收藏的文档快照，源文档更新不会自动替换收藏版本。', '<button class="btn">标签管理</button>')}<div class="toolbar"><input class="input search-input" placeholder="搜索收藏文档"><select class="input"><option>全部阶段</option><option>需求</option><option>设计</option><option>测试</option></select></div><div class="card table-wrap"><table class="table"><thead><tr><th>文档标题</th><th>来源项目</th><th>阶段</th><th>收藏版本</th><th>收藏时间</th><th>标签</th><th>操作</th></tr></thead><tbody><tr data-sample-projects="thermal"><td class="link">软件规格书</td><td>智能温控平台 V2.6</td><td>${tag('设计', 'purple')}</td><td>V1.3</td><td>2026-08-08</td><td>${tag('重点参考', 'blue')}</td><td><button class="op" data-action="open-doc">打开快照</button><button class="op danger" data-action="remove-doc">取消收藏</button></td></tr><tr><td class="link">测试用例设计规范</td><td>组织级公共文档</td><td>${tag('测试', 'green')}</td><td>V2.0</td><td>2026-08-01</td><td>${tag('规范', 'gray')}</td><td><button class="op" data-action="open-doc">打开快照</button><button class="op danger" data-action="remove-doc">取消收藏</button></td></tr></tbody></table></div></section>`;
+  return `<section class="page">${commonHead('个人工作台', '我的文档', '跨项目收藏的文档快照，源文档更新不会自动替换收藏版本。')}<div class="toolbar"><input class="input search-input" placeholder="搜索收藏文档"><select class="input"><option>全部阶段</option><option>需求</option><option>设计</option><option>测试</option></select><button class="btn push">标签管理</button></div><div class="card table-wrap"><table class="table"><thead><tr><th>文档标题</th><th>来源项目</th><th>阶段</th><th>收藏版本</th><th>收藏时间</th><th>标签</th><th>操作</th></tr></thead><tbody><tr data-sample-projects="thermal"><td class="link">软件规格书</td><td>智能温控平台 V2.6</td><td>${tag('设计', 'purple')}</td><td>V1.3</td><td>2026-08-08</td><td>${tag('重点参考', 'blue')}</td><td><button class="op" data-action="open-doc">打开快照</button><button class="op danger" data-action="remove-doc">取消收藏</button></td></tr><tr><td class="link">测试用例设计规范</td><td>组织级公共文档</td><td>${tag('测试', 'green')}</td><td>V2.0</td><td>2026-08-01</td><td>${tag('规范', 'gray')}</td><td><button class="op" data-action="open-doc">打开快照</button><button class="op danger" data-action="remove-doc">取消收藏</button></td></tr></tbody></table></div></section>`;
 }
