@@ -169,8 +169,12 @@ try {
   await qa.reload();
   await qa.click('[data-action=open-testing-sample]');
   await qa.waitForSelector('[data-stage=development].is-current');
+  assert.equal(await qa.$('.testing-feedback'), null);
+  await qa.click('[data-testing-section=defects]');
   assert.equal(
-    await qa.$$eval('.testing-feedback [data-feedback=view-defect]', (els) => els.length),
+    await qa.$$eval('.testing-defect-table tbody tr', (rows) =>
+      rows.filter((row) => row.textContent.includes('模拟重连失败')).length,
+    ),
     1,
   );
   await qa.bringToFront();
@@ -200,8 +204,9 @@ try {
   await qa.click('[data-feedback=submit]');
   await qa.waitForSelector('[data-stage=development].is-current');
   await qa.waitForSelector('#modalRoot.show', { hidden: true });
+  await qa.click('[data-testing-section=defects]');
   assert.match(
-    await qa.$eval('.testing-feedback', (el) => el.innerText),
+    await qa.$eval('.testing-defect-table', (el) => el.innerText),
     /测试主管发现设备启动失败[\s\S]*待整改/,
   );
 

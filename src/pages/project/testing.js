@@ -5,6 +5,7 @@ import {
   returnControl,
   projectFeedback,
   openFeedbackDetail,
+  testingRegressionActions,
 } from '../../features/test-feedback.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
@@ -770,7 +771,9 @@ export function renderTestingDefects() {
         esc(item.updated) +
         '</td><td><button class="op" data-testing-page-action="open-defect" data-testing-defect-id="' +
         esc(item.id) +
-        '">查看</button></td></tr>'
+        '">查看</button>' +
+        testingRegressionActions(item) +
+        '</td></tr>'
       );
     })
     .join('');
@@ -818,6 +821,7 @@ App.renderTesting = renderTesting;
 /** 测试阶段交互 */
 export function bindTestingEvents() {
   document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-feedback]')) return;
     var el = e.target.closest('[data-testing-page-action]');
     if (!el) return;
     e.preventDefault();

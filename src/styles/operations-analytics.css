@@ -15,11 +15,6 @@
   font-size: 14px;
   color: var(--ink);
 }
-.ops3-analysis-head p {
-  margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-}
 .ops3-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

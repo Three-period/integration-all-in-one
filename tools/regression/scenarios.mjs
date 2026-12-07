@@ -299,6 +299,7 @@ export const scenarios = [
         ...testerSubmitsReports,
         ...frontReviewPasses,
         ...systemTestingEntry,
+        { sel: '[data-testing-section=defects]' },
         { check: '[data-feedback=close-verified]' },
       ]),
       { sel: '[data-feedback=close-verified]', toast: '缺陷已关闭' },

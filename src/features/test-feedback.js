@@ -307,41 +307,15 @@ export function returnControl(kind) {
   return button('open-return', '退回开发整改', context);
 }
 
-export function testingFeedback(section, { showReturn = true } = {}) {
+export function testingRegressionActions(row) {
+  if (!row.testFeedback || row.status !== '待回归验证') return '';
   const gate = getReleaseGate();
-  const kind = Object.hasOwn(kinds, section) ? section : '';
-  const context = { kind, commit: gate.commit, project: state.projectId };
-  const rows = projectFeedback().filter((row) => !kind || row.testFeedback.kind === kind);
+  const { kind, verifyCommit } = row.testFeedback;
+  if (!canExecuteTest(kind) || verifyCommit !== gate.commit) return '';
+  const context = { kind, commit: gate.commit, project: state.projectId, id: row.id };
   return (
-    '<section class="card card-pad testing-feedback"><div class="test-return-bar"><div class="test-return-meta"><h3>测试反馈</h3>' +
-    (gate.commit ? '<small>提测 Commit · ' + esc(gate.commit) + '</small>' : '') +
-    '</div>' +
-    (showReturn ? '<div>' + returnControl(kind) + '</div>' : '') +
-    '</div>' +
-    rows
-      .map((row) => {
-        const verify =
-          canExecuteTest(row.testFeedback.kind) &&
-          row.status === '待回归验证' &&
-          row.testFeedback.verifyCommit === gate.commit;
-        return (
-          defectRow(row) +
-          (verify
-            ? button('close-verified', '回归通过并关闭', {
-                ...context,
-                kind: row.testFeedback.kind,
-                id: row.id,
-              }) +
-              button('open-return', '回归未通过', {
-                ...context,
-                kind: row.testFeedback.kind,
-                id: row.id,
-              })
-            : '')
-        );
-      })
-      .join('') +
-    '</section>'
+    button('close-verified', '回归通过并关闭', context) +
+    button('open-return', '回归未通过', context)
   );
 }
 

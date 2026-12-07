@@ -12,7 +12,6 @@ export function renderAssetGallery() {
       '业务资产管理',
       '点检项、代码规范与 AI 检视经验的统一资产展示空间。当前内容为 Mock 示例，仅供原型演示。',
     ) +
-    '<div class="asset-gallery-tip">◈ 演示数据 · 三类资产按 Gallery 分组，组内按条目展示；点击条目仍在右侧打开详情抽屉。</div>' +
     '<div class="asset-v43-categories">' +
     assetGalleryData
       .map(function (group) {
@@ -45,7 +44,7 @@ export function renderAssetGallery() {
               );
             })
             .join('') +
-          '</div><div class="asset-v43-foot">Mock 资产 · 点击条目查看详细说明</div></section>'
+          '</div></section>'
         );
       })
       .join('') +

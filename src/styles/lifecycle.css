@@ -758,35 +758,13 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   flex: 1 1 18rem;
   min-width: 0;
 }
-.test-return-bar,
-.test-return-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-.test-return-bar h3 {
-  margin: 0;
-  font-size: 14px;
-}
-.testing-feedback small,
-.return-hint {
-  color: var(--muted);
-  font-size: 12px;
-}
 button[data-feedback='open-return']:not([data-id]) {
   background: #a93322;
   color: white;
   border-color: #a93322;
   font-weight: 600;
 }
-.testing-feedback {
-  margin-bottom: 12px;
-  padding: 5px 12px;
-  font-size: 13px;
-}
-:is(.development-feedback, .testing-feedback) .v5-row {
+.development-feedback .v5-row {
   padding-block: 2px;
 }
 .development-feedback .v5-row:first-child {
@@ -795,7 +773,7 @@ button[data-feedback='open-return']:not([data-id]) {
 .development-feedback .v5-row:last-child {
   padding-bottom: 0;
 }
-:is(.development-feedback, .testing-feedback) .btn {
+.development-feedback .btn {
   height: 28px;
 }
 

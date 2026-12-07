@@ -1,16 +1,6 @@
 .asset-gallery-page {
   padding-bottom: 48px;
 }
-.asset-gallery-tip {
-  padding: 12px 14px;
-  background: #f8fbff;
-  border: 1px solid #e0e9f9;
-  color: #526785;
-  border-radius: 7px;
-  font-size: 11px;
-  line-height: 1.6;
-  margin-bottom: 22px;
-}
 .asset-gallery-group {
   margin: 0 0 26px;
 }

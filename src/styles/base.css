@@ -4701,6 +4701,22 @@ button:disabled {
 .testing-main {
   min-width: 0;
 }
+@media (min-width: 801px) {
+  .testing-stage-layout > :is(.testing-subnav, .testing-main) {
+    align-self: stretch;
+  }
+  .testing-main {
+    display: flex;
+    flex-direction: column;
+  }
+  .testing-main > :last-child {
+    flex-grow: 1;
+  }
+}
+.testing-defect-table [data-feedback] {
+  height: 28px;
+  margin-left: 6px;
+}
 .testing-toolbar {
   display: flex;
   align-items: center;
@@ -5620,11 +5636,16 @@ button:disabled {
 .change-table tbody tr:hover {
   background: #f7f9fc;
 }
-.change-table .cell-title {
+.change-table .cell-title,
+.risk-table .risk-title,
+.bug-table .bug-title {
+  font-size: 12px;
   font-weight: 600;
   color: #17253d;
 }
-.change-table .cell-sub {
+.change-table .cell-sub,
+.risk-table .risk-sub,
+.bug-table .bug-sub {
   display: block;
   color: #7c8798;
   font-size: 11px;
@@ -5878,16 +5899,6 @@ button:disabled {
 .risk-table tbody tr:hover {
   background: #f7f9fc;
 }
-.risk-table .risk-title {
-  font-weight: 600;
-  color: #17253d;
-}
-.risk-table .risk-sub {
-  display: block;
-  color: #7c8798;
-  font-size: 11px;
-  margin-top: 3px;
-}
 .risk-table select {
   border: 1px solid #d7deea;
   border-radius: 4px;
@@ -6098,16 +6109,6 @@ button:disabled {
 }
 .bug-table tbody tr:hover {
   background: #f7f9fc;
-}
-.bug-table .bug-title {
-  font-weight: 600;
-  color: #17253d;
-}
-.bug-table .bug-sub {
-  display: block;
-  color: #7c8798;
-  font-size: 11px;
-  margin-top: 3px;
 }
 .bug-table select {
   border: 1px solid #d7deea;
