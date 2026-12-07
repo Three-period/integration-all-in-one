@@ -1,6 +1,6 @@
 /** 需求阶段：需求列表、筛选、详情与抽屉。 */
 import { documentId, getFlow } from '../../store/lifecycle.js';
-import { submitStageApproval } from '../../features/stage-approval.js';
+import { openDeliverableApproval, submitStageApproval } from '../../features/stage-approval.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, modalForm, openDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
@@ -514,6 +514,7 @@ function renderRequirements() {
 App.renderRequirements = renderRequirements;
 
 function openRequirementDrawer(id, mode) {
+  if (mode !== 'create' && openDeliverableApproval('requirements', id)) return;
   reqInit();
   if (mode === 'create' && id === '1000xxx') {
     state.reqDraftRecord = { ...reqTemplate(), id: documentId('REQ') };

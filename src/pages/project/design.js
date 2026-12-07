@@ -1,6 +1,6 @@
 /** 设计阶段：设计文档列表、详情抽屉与变更。 */
 import { documentId } from '../../store/lifecycle.js';
-import { submitStageApproval } from '../../features/stage-approval.js';
+import { openDeliverableApproval, submitStageApproval } from '../../features/stage-approval.js';
 import {
   isDesignLocked as isDesignLockedRule,
   isPriorDesignApproved as isPriorDesignApprovedRule,
@@ -497,6 +497,7 @@ function designUpdateDrawer() {
 }
 
 function openDesignDrawer(id, mode) {
+  if (mode !== 'create' && openDeliverableApproval('design', id)) return;
   App.designInit();
   state.designSelected = id || (state.designRecords[0] && state.designRecords[0].id) || '';
   state.designDrawerMode = mode || 'edit';

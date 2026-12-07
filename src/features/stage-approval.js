@@ -21,10 +21,11 @@ import { isCut } from '../domain/flow-cuts.js';
 import { deliveryRun, recordDeliveryDocument } from './delivery-run.js';
 import { missingDesignReviews } from '../domain/design.js';
 import { projectFeedback } from './test-feedback.js';
-import { approvalRequests, getFlow, getVersionAnchor } from '../store/lifecycle.js';
+import { approvalRequests, getFlow, getVersionAnchor, stageDocs } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
-import { closeModal, openModal } from '../components/overlays.js';
+import { closeDrawer, closeModal, openDrawer, openModal } from '../components/overlays.js';
+import { renderApprovalDetail } from './approval-detail.js';
 import { showToast } from '../components/toast.js';
 import { projects } from '../data/projects.js';
 import {
@@ -202,6 +203,7 @@ export function submitStageApproval(stage, deliverable, record) {
     at: nowStamp(),
   });
   if (stage === 'requirements' || stage === 'design') request.runId = deliveryRun().id;
+  request.material = structuredClone(approvalMaterial(request, record));
   const cutKey =
     stage === 'requirements' ? stage : stage === 'design' ? 'design:' + item.docType : '';
   if (cutKey && isCut(project().flowCuts, cutKey)) {
@@ -378,7 +380,7 @@ function openDecision(id, decision) {
   const projectName = projects[req.projectId] ? projects[req.projectId].name : req.projectId;
   openModal(
     'approval-decision',
-    (approve ? '审核通过 · ' : '审核退回 · ') + APPROVAL_TITLES[req.stage],
+    (approve ? '审核通过 · ' : '审核驳回 · ') + APPROVAL_TITLES[req.stage],
     '<div class="approval-decision"><dl><dt>项目</dt><dd>' +
       esc(projectName) +
       '</dd><dt>交付物</dt><dd>' +
@@ -401,7 +403,7 @@ function openDecision(id, decision) {
       '" data-decision="' +
       decision +
       '">' +
-      (approve ? '确认通过' : '确认退回') +
+      (approve ? '确认通过' : '确认驳回') +
       '</button>',
   );
   const area = document.querySelector('[data-approval-comment]');
@@ -417,15 +419,24 @@ function statusTag(stage) {
   return '<span class="tag gray">未提交</span>';
 }
 
+function decisionButtons(req) {
+  const id = esc(req.id);
+  return (
+    '<button class="btn" data-approval-action="decide" data-decision="reject" data-id="' +
+    id +
+    '">驳回</button><button class="btn primary" data-approval-action="decide" data-decision="approve" data-id="' +
+    id +
+    '">通过</button>'
+  );
+}
+
 function pendingRow(req) {
   return (
     '<li class="approval-row"><strong>' +
     esc(req.deliverable.title) +
-    '</strong><div class="approval-row-actions"><button class="btn" data-approval-action="decide" data-decision="reject" data-id="' +
-    esc(req.id) +
-    '">退回</button><button class="btn primary" data-approval-action="decide" data-decision="approve" data-id="' +
-    esc(req.id) +
-    '">通过</button></div></li>'
+    '</strong><div class="approval-row-actions">' +
+    decisionButtons(req) +
+    '</div></li>'
   );
 }
 
@@ -546,11 +557,9 @@ export function renderApprovalWidget() {
             esc(req.submittedAt) +
             '</small></div><div class="approval-row-actions"><button class="btn" data-approval-action="goto" data-id="' +
             esc(req.id) +
-            '">查看</button><button class="btn" data-approval-action="decide" data-decision="reject" data-id="' +
-            esc(req.id) +
-            '">退回</button><button class="btn primary" data-approval-action="decide" data-decision="approve" data-id="' +
-            esc(req.id) +
-            '">通过</button></div></li>'
+            '">查看</button>' +
+            decisionButtons(req) +
+            '</div></li>'
           );
         })
         .join('') +
@@ -628,16 +637,99 @@ export function renderApproverConfig() {
   );
 }
 
+function approvalMaterial(req, record) {
+  if (req.material) return req.material;
+  if (req.stage === 'planning') {
+    const fields = [
+      'name',
+      'code',
+      'creator',
+      'createdAt',
+      'department',
+      'product',
+      'parentProject',
+      'order',
+      'versionTypes',
+      'softwareCode',
+      'softwareType',
+      'softwareDescription',
+      'upgradeVersion',
+      'repo',
+      'version',
+      'needsSingleTest',
+      'needsLongTest',
+    ];
+    return { project: Object.fromEntries(fields.map((key) => [key, project()[key]])) };
+  }
+  if (TEST_APPROVAL_STAGES.includes(req.stage)) {
+    const reports = App.getSubmittedTestReports(
+      req.deliverable.commit,
+      req.deliverable.reportIds || [],
+    );
+    return reports.length ? { reports } : null;
+  }
+  const design = req.stage === 'design';
+  const doc = record || (design ? findDesign : findRequirement)(req.deliverable.recordId);
+  if (!doc) return null;
+  const key = (design ? 'design' : 'requirement') + ':' + doc.id;
+  return { document: { ...doc, html: stageDocs[req.projectId + ':' + key]?.html } };
+}
+
+function showApprovalDetail(req, selectedReport) {
+  const material = approvalMaterial(req);
+  openDrawer(
+    APPROVAL_TITLES[req.stage] + ' · ' + req.deliverable.title,
+    renderApprovalDetail(req, material, project().name, selectedReport),
+    material && canDecide(req, state.role) ? decisionButtons(req) : '<div></div>',
+    req.projectId,
+  );
+  document.querySelector('#drawer').classList.add('req-drawer-large');
+}
+
+export function openDeliverableApproval(stage, id) {
+  if (!id) return false;
+  const req = approvalRequests.findLast(
+    (candidate) =>
+      candidate.projectId === state.projectId &&
+      candidate.approvers.includes(state.role) &&
+      (stage === 'report'
+        ? TEST_APPROVAL_STAGES.includes(candidate.stage) &&
+          candidate.deliverable.reportIds?.includes(id)
+        : candidate.stage === stage && candidate.deliverable.recordId === id),
+  );
+  if (!req) return false;
+  showApprovalDetail(req, stage === 'report' ? id : undefined);
+  return true;
+}
+
 function gotoRequest(req) {
+  if (!canDecide(req, state.role) || !projects[req.projectId]) return;
   state.projectId = req.projectId;
-  state.projectSection = 'lifecycle';
+  state.projectSection = req.stage === 'planning' ? 'basic' : 'lifecycle';
   state.lifecycleStage = req.stage === 'systemTesting' ? 'testing' : req.stage;
   if (TEST_APPROVAL_STAGES.includes(req.stage)) {
     App.testingInit();
     state.testingSection = req.stage === 'systemTesting' ? 'system' : 'smoke';
   }
-  state.view = 'project-lifecycle';
+  state.view = 'project-' + state.projectSection;
   App.render();
+  showApprovalDetail(req);
+}
+
+export function refreshApprovalDetail() {
+  const panel = document.querySelector('#drawer.show [data-approval-detail-id]');
+  if (!panel) return;
+  const req = approvalRequests.find((item) => item.id === panel.dataset.approvalDetailId);
+  if (!req || req.projectId !== state.projectId || !req.approvers.includes(state.role)) {
+    closeDrawer();
+    return;
+  }
+  const approvalButtons = document.querySelector('#drawerFoot [data-approval-action="decide"]');
+  if (!!approvalButtons !== canDecide(req, state.role))
+    showApprovalDetail(
+      req,
+      panel.querySelector('[data-approval-report][open]')?.dataset.approvalReport,
+    );
 }
 
 export function initStageApproval() {

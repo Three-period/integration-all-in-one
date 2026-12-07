@@ -16,6 +16,22 @@ const decideFirst = (decision, comment, toast) => [
   { sel: '[data-approval-action=confirm]', toast },
 ];
 
+const decideFromDocument = (decision, comment, toast, material) => [
+  nav('dashboard'),
+  { sel: '.approval-widget [data-approval-action=goto]' },
+  { check: '#drawer.show [data-approval-detail-id]' },
+  { count: ['#drawerFoot button', 2] },
+  { absent: '#drawerBody [contenteditable=true], #drawerBody input, #drawerBody select' },
+  ...(material ? [material] : []),
+  { sel: '#drawerFoot [data-approval-action=decide][data-decision=' + decision + ']' },
+  { check: '#modalRoot.show [data-approval-comment]' },
+  ...(comment ? [{ fill: { '[data-approval-comment]': comment } }] : []),
+  { sel: '[data-approval-action=confirm]', toast },
+  { check: '#drawer.show [data-approval-detail-id]' },
+  { count: ['#drawerFoot button', 0] },
+  { sel: '[data-action=close-drawer]' },
+];
+
 const developerSubmitsForReview = (aiMode, smokeResult = '通过') => [
   login('dev'),
   nav('project-lifecycle'),
@@ -64,7 +80,12 @@ const testerSubmitsReports = [
   { sel: '[data-approval-action=submit][data-stage=testing]', toast: '已提交测试审核' },
 ];
 
-const frontReviewPasses = [login('testlead'), ...decideFirst('approve', '', '测试审核已通过')];
+const frontReviewPasses = [
+  login('testlead'),
+  ...decideFromDocument('approve', '', '测试审核已通过', {
+    check: '#drawerBody [data-approval-report][open]',
+  }),
+];
 
 const systemTestingEntry = [
   login('systemqa'),
@@ -85,7 +106,9 @@ const systemReviewPasses = [
   { check: '[data-stage=release].is-pending' },
   ...systemReport,
   login('systemlead'),
-  ...decideFirst('approve', '', '整机测试审核已通过'),
+  ...decideFromDocument('approve', '', '整机测试审核已通过', {
+    count: ['#drawerBody [data-approval-report]', 1],
+  }),
 ];
 
 const ecnAndArchive = [
@@ -313,7 +336,9 @@ export const scenarios = [
       { fill: { '#drawerBody [data-v47-inline-editor]': '首轮审核软件规格书正文' } },
       { sel: '[data-design-drawer-action=submit]' },
       login('director'),
-      ...decideFirst('approve', '', '设计文档审核已通过'),
+      ...decideFromDocument('approve', '', '设计文档审核已通过', {
+        contains: ['#drawerBody .v491-editor', '首轮审核软件规格书正文'],
+      }),
       ...developerSubmitsForReview('pass'),
       { sel: '[data-v5=dev-submit]' },
       { sel: '[data-action=close-drawer]' },
@@ -336,7 +361,9 @@ export const scenarios = [
       ...systemTestingEntry,
       ...systemReport,
       login('systemlead'),
-      ...decideFirst('reject', '补充整机验证结论', '整机测试审核已退回'),
+      ...decideFromDocument('reject', '补充整机验证结论', '整机测试审核已退回', {
+        count: ['#drawerBody [data-approval-report]', 1],
+      }),
       ...systemTestingEntry,
       { sel: '[data-v54-report=open]' },
       { sel: '[data-v54-report=submit]' },
@@ -459,7 +486,7 @@ export const scenarios = [
       stage('planning'),
       { sel: '[data-approval-action=submit][data-stage=planning]', toast: '已提交立项审核' },
       login('director'),
-      ...decideFirst('approve', '', '立项审核已通过'),
+      ...decideFromDocument('approve', '', '立项审核已通过'),
       login('pm'),
       nav('portfolio'),
       { sel: '[data-action=open-project][data-project=gateway]' },
@@ -475,7 +502,7 @@ export const scenarios = [
       { sel: '[data-req-drawer-action=create]' },
       { sel: '[data-req-action=submit]', toast: '已提交需求审核' },
       login('rdlead'),
-      ...decideFirst('approve', '', '需求审核已通过'),
+      ...decideFromDocument('approve', '', '需求审核已通过', { check: '#drawerBody .v491-editor' }),
       login('qa'),
       nav('portfolio'),
       { sel: '[data-action=open-project][data-project=gateway]' },
@@ -654,6 +681,12 @@ export function runStep(s) {
   const fire = (e, type) => e.dispatchEvent(new Event(type, { bubbles: true }));
   if (s.absent) return document.querySelector(s.absent) ? 'UNEXPECTED ' + s.absent : 'ok';
   if (s.check) return document.querySelector(s.check) ? 'ok' : 'CHECK FAILED ' + s.check;
+  if (s.contains) {
+    const [selector, value] = s.contains;
+    return document.querySelector(selector)?.textContent.includes(value)
+      ? 'ok'
+      : 'MISSING TEXT ' + value;
+  }
   if (s.count) {
     const [selector, expected] = s.count;
     const actual = document.querySelectorAll(selector).length;

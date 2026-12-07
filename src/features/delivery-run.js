@@ -43,7 +43,12 @@ export function recordDeliveryDocument(request, record) {
   const key = requirement ? 'requirement' : 'design';
   const records = requirement ? run.requirements : run.designs;
   const html = stageDocs[state.projectId + ':' + key + ':' + record.id]?.html;
-  const stored = structuredClone({ ...record, html });
+  const submitted = request.material?.document;
+  const stored = structuredClone(
+    submitted
+      ? { ...submitted, status: record.status, review: record.review }
+      : { ...record, html },
+  );
   const existing = records.findIndex((item) =>
     requirement ? item.id === record.id : item.docType === record.docType,
   );

@@ -1,4 +1,5 @@
 /** 文档驱动的阶段审批与报告列表（V54）。 */
+import { openDeliverableApproval } from './stage-approval.js';
 import { App } from '../core/app.js';
 import { closeDrawer, openDrawer } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
@@ -275,6 +276,7 @@ export function initDocumentApproval() {
     $('#drawer').classList.add('req-drawer-large');
   }
   function openReport(kind, id) {
+    if (openDeliverableApproval('report', id)) return;
     var b = reportBucket(kind),
       row = b.rows.find(function (r) {
         return r.id === id;
