@@ -6,12 +6,7 @@ import { App } from '../../core/app.js';
 import { closeDrawer, modalForm, openDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { esc, tag } from '../../core/dom.js';
-import {
-  devBadge,
-  latestAiRun,
-  pendingIssues,
-  getDevReadiness,
-} from '../../features/dev-review.js';
+import { devBadge, latestAiRun, getDevReadiness } from '../../features/dev-review.js';
 import { project, state } from '../../store/state.js';
 
 function developmentInit() {
@@ -260,9 +255,7 @@ function renderDevelopment() {
       'ai',
       r && r.result === '完成' ? 'ok' : 'warn',
     ) +
-    '</aside></div><div class="v35-notice">执行顺序：获取冒烟方案并完成测试、填写冒烟结果 → 提交自测报告 → 提交 Commit → 申请 AI 检视。' +
-    (pendingIssues().length ? '当前待闭环问题 ' + pendingIssues().length + ' 项。' : '') +
-    'R2 开发异议即时送检视工程师；R3 正式检视须待问题清空并由开发主动提交。</div></div>'
+    '</aside></div></div>'
   );
 }
 App.renderDevelopment = renderDevelopment;

@@ -17,6 +17,8 @@ import {
 } from '../domain/approvals.js';
 import { can } from '../domain/permissions.js';
 import { TEST_APPROVAL_STAGES, testKindInScope } from './test-stage-access.js';
+import { isCut } from '../domain/flow-cuts.js';
+import { deliveryRun, recordDeliveryDocument } from './delivery-run.js';
 import { missingDesignReviews } from '../domain/design.js';
 import { projectFeedback } from './test-feedback.js';
 import { approvalRequests, getFlow, getVersionAnchor } from '../store/lifecycle.js';
@@ -29,7 +31,7 @@ import {
   isStageDone,
   isStagePrereqMet,
   logFlowNote,
-  projectDesignDocTypes,
+  requiredDesignDocs,
 } from './lifecycle-flow.js';
 import { nowStamp } from './dev-review.js';
 import { getReleaseGate } from './version-anchor.js';
@@ -97,7 +99,7 @@ function missingDesigns(record) {
   App.designInit();
   const records = state.designRecords;
   return missingDesignReviews(
-    projectDesignDocTypes(),
+    requiredDesignDocs(),
     record && !records.includes(record) ? [record, ...records] : records,
   );
 }
@@ -138,13 +140,20 @@ function testApprovalBlocker(stage, gate, reportIds) {
 /** 提交前检查：返回不能提交的原因，可以提交时返回空字符串。 */
 function submitBlocker(stage, deliverable) {
   const testStage = TEST_APPROVAL_STAGES.includes(stage);
+  const cuts = project().flowCuts;
+  if (
+    (stage === 'requirements' && isCut(cuts, 'requirements-delivery')) ||
+    (stage === 'design' && isCut(cuts, 'design-delivery:' + deliverable.docType)) ||
+    (testStage && isCut(cuts, stage))
+  )
+    return '当前节点已裁剪';
   if (
     testStage &&
     !can(state.role, stage === 'systemTesting' ? 'testing.executeSystem' : 'testing.execute')
   )
     return '当前角色无权提交' + APPROVAL_TITLES[stage];
   if (!isStagePrereqMet(testStage ? 'testing' : stage)) return '上一阶段尚未完成，暂不能提交审核';
-  if (approvalDone(stage) && stage !== 'design') return '本阶段已审核通过';
+  if (approvalDone(stage) && !['design', 'requirements'].includes(stage)) return '本阶段已审核通过';
   const pending = pendingOf(state.projectId, stage);
   if (stage === 'design' || stage === 'requirements') {
     if (pending.some((r) => r.deliverable.recordId === deliverable.recordId))
@@ -192,9 +201,10 @@ export function submitStageApproval(stage, deliverable, record) {
     submitter: state.user ? state.user.name : '',
     at: nowStamp(),
   });
+  if (stage === 'requirements' || stage === 'design') request.runId = deliveryRun().id;
   const cutKey =
     stage === 'requirements' ? stage : stage === 'design' ? 'design:' + item.docType : '';
-  if (cutKey && project().flowCuts?.[cutKey]) {
+  if (cutKey && isCut(project().flowCuts, cutKey)) {
     request.status = APPROVAL_STATUS.APPROVED;
     request.automatic = true;
     request.decisions.push({
@@ -245,15 +255,23 @@ const EFFECTS = {
     if (!approved) return;
     f.steps.planning = true;
     p.status = '进行中';
-    p.flowStatus = '需求阶段';
+    p.flowStatus = isStageDone('design')
+      ? '开发阶段'
+      : isStageDone('requirements')
+        ? '设计阶段'
+        : '需求阶段';
     p.progress = Math.max(Number(p.progress) || 0, 10);
   },
   requirements(req, approved, p, f, _by, record) {
     const rec = record || findRequirement(req.deliverable.recordId);
     if (rec) rec.status = approved ? '已完成' : '进行中';
     if (!approved) return;
+    if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
+      req.runId = deliveryRun().id;
+    recordDeliveryDocument(req, rec);
+    if (f.steps.requirements) return;
     f.steps.requirements = true;
-    p.flowStatus = '设计阶段';
+    p.flowStatus = isStageDone('design') ? '开发阶段' : '设计阶段';
     p.progress = Math.max(Number(p.progress) || 0, 25);
   },
   design(req, approved, p, f, _by, record) {
@@ -263,7 +281,12 @@ const EFFECTS = {
       const last = req.decisions[req.decisions.length - 1];
       rec.review = (approved ? '评审通过' : '评审退回') + (last.comment ? '：' + last.comment : '');
     }
-    if (!approved || missingDesigns(record).length) return;
+    if (approved) {
+      if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
+        req.runId = deliveryRun().id;
+      recordDeliveryDocument(req, rec);
+    }
+    if (!approved || f.steps.design || missingDesigns(record).length) return;
     f.steps.design = true;
     p.flowStatus = '开发阶段';
     p.progress = Math.max(Number(p.progress) || 0, 40);
@@ -289,7 +312,7 @@ function applyTestDecision(req, approved, p, f, by) {
   if (!approved) return;
   const final = req.stage === 'systemTesting';
   p.progress = Math.max(Number(p.progress) || 0, final ? 82 : 70);
-  p.flowStatus = final ? '发布阶段' : '整机测试';
+  p.flowStatus = final || getReleaseGate().testPass ? '发布阶段' : '整机测试';
 }
 
 /** 每道测试审核都只批准当前版本的对应报告。 */
@@ -411,7 +434,7 @@ function stageChecklist(stage) {
     App.designInit();
     return (
       '<div class="approval-checks"><span>设计类别 · Ⅱ 类</span>' +
-      projectDesignDocTypes()
+      requiredDesignDocs()
         .map((t) => {
           const good = !missingDesignReviews([t], state.designRecords).length;
           const reviewing = pendingOf(state.projectId, 'design').some(
@@ -470,6 +493,15 @@ function submitButton(stage) {
 /** 阶段审核卡片：简要状态、交付物标签和阶段操作。 */
 export function renderApprovalBar(stage) {
   if (!APPROVAL_STAGES.includes(stage)) return '';
+  if (
+    (TEST_APPROVAL_STAGES.includes(stage) && isCut(project().flowCuts, stage)) ||
+    (stage === 'requirements' && isCut(project().flowCuts, 'requirements-delivery'))
+  )
+    return (
+      '<section class="approval-bar"><div class="approval-bar-head"><h3>' +
+      APPROVAL_TITLES[stage] +
+      ' <span class="tag gray">已裁剪</span></h3></div></section>'
+    );
   const pending =
     stage === 'design' || TEST_APPROVAL_STAGES.includes(stage)
       ? []

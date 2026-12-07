@@ -3,16 +3,15 @@ import { App } from '../../core/app.js';
 import { esc, tag } from '../../core/dom.js';
 import { closeDrawer, openDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
-import { FINAL_DESIGN_STATUSES } from '../../domain/design.js';
+import { isCut } from '../../domain/flow-cuts.js';
+import {
+  approvedProjectPlanning,
+  deliveryRun,
+  reusableDeliveries,
+} from '../../features/delivery-run.js';
 import { can } from '../../domain/permissions.js';
 import { releaseHistory, releaseStatus } from '../../domain/release-gate.js';
-import {
-  approvalRequests,
-  getDevReview,
-  getFlow,
-  getVersionAnchor,
-  stageDocs,
-} from '../../store/lifecycle.js';
+import { getDevReview, getFlow, getVersionAnchor } from '../../store/lifecycle.js';
 import { project, state } from '../../store/state.js';
 import { setView } from '../../core/navigation.js';
 import { archivedCommitLink, renderReleaseCommitDetails } from '../../features/test-feedback.js';
@@ -127,7 +126,12 @@ function baseline(gate) {
     ['提测 Commit', gate.commit],
     [
       '整机测试审核',
-      gate.systemTestReview?.status || (gate.published ? '已发布' : '等待整机测试审核通过'),
+      gate.systemTestReview?.status ||
+        (gate.published
+          ? '已发布'
+          : isCut(project().flowCuts, 'systemTesting')
+            ? '已裁剪'
+            : '等待整机测试审核通过'),
     ],
     [
       '状态',
@@ -185,13 +189,15 @@ function releaseEntries(gate) {
   const enabled = canManage(gate);
   return (
     '<div class="release-entry-actions">' +
-    action(
-      '紧急发布通道',
-      'section',
-      'data-closing-section="emergency-form"' +
-        (!enabled || record?.ecn || record?.dispatch ? ' disabled' : ''),
-      'release-entry',
-    ) +
+    (isCut(project().flowCuts, 'emergency')
+      ? ''
+      : action(
+          '紧急发布通道',
+          'section',
+          'data-closing-section="emergency-form"' +
+            (!enabled || record?.ecn || record?.dispatch ? ' disabled' : ''),
+          'release-entry',
+        )) +
     action(
       'ECN',
       'section',
@@ -211,6 +217,42 @@ function renderHome(gate, records) {
     panel('发布管理', '测试审核通过后可办理 ECN 或临时下发。', baseline(gate)) +
     '</div>' +
     panel('发布记录', '', historyTable(records))
+  );
+}
+
+function reuseOptions() {
+  const run = getFlow().deliveryRun;
+  const versions = releaseHistory(getVersionAnchor())
+    .filter((record) => record.archive)
+    .slice()
+    .reverse();
+  return versions.flatMap((record) =>
+    reusableDeliveries(record.archive, run?.publishedCommit ? null : run).map((option) => ({
+      ...option,
+      key: record.commit + ':' + option.key,
+      origin: { version: record.version, commit: record.commit },
+    })),
+  );
+}
+
+function renderReuseOptions(selected) {
+  const options = reuseOptions();
+  if (!options.length) return '';
+  return (
+    '<div class="detail-section"><h4>沿用历史文档</h4><div class="req-form-grid">' +
+    options
+      .map(
+        ({ key, label, origin }) =>
+          '<label class="field"><span><input type="checkbox" data-release-reuse value="' +
+          esc(key) +
+          '"' +
+          (selected.includes(key) ? ' checked' : '') +
+          '> ' +
+          esc(origin.version + ' · ' + label) +
+          '</span></label>',
+      )
+      .join('') +
+    '</div></div>'
   );
 }
 
@@ -240,7 +282,11 @@ function renderEcn(gate) {
     panel(
       'ECN 工程变更通知',
       ecn?.submittedAt ? 'ECN 已提交' : '',
-      meta + '<div class="req-form-grid">' + fields(ecnFields, ecn, !editable) + '</div>',
+      meta +
+        '<div class="req-form-grid">' +
+        fields(ecnFields, ecn, !editable) +
+        '</div>' +
+        (editable ? renderReuseOptions(record?.reusedDeliveryKeys || []) : ''),
       (editable ? action('保存草稿', 'save-form', commitData(gate.commit)) : '') +
         (canArchive ? action('提交归档', 'submit-form', commitData(gate.commit), 'primary') : ''),
     ) +
@@ -292,7 +338,7 @@ function renderPcn() {
 
 function renderEmergency(gate) {
   const record = gate.record;
-  if (!canManage(gate) || record?.ecn || record?.dispatch)
+  if (isCut(project().flowCuts, 'emergency') || !canManage(gate) || record?.ecn || record?.dispatch)
     return renderHome(gate, releaseHistory(getVersionAnchor()));
   return (
     '<div class="release-edit-form">' +
@@ -310,8 +356,18 @@ function renderEmergency(gate) {
   );
 }
 
-function archiveMaterials(gate) {
-  const reviews = [gate.testReview, gate.systemTestReview];
+function archiveMaterials(gate, selected) {
+  const cuts = project().flowCuts;
+  const reviews = [
+    ['testing', gate.testReview],
+    ['systemTesting', gate.systemTestReview],
+  ].map(([stage, review]) => {
+    if (!isCut(cuts, stage)) return review;
+    const reports = App.testReportRequirements(stage, gate.commit)
+      .items.filter((row) => row.row)
+      .map((row) => row.row);
+    return { status: '已裁剪', reports, reportIds: reports.map((row) => row.id) };
+  });
   const expected = [...new Set(reviews.flatMap((review) => review?.reportIds || []))];
   const reports = reviews.flatMap(
     (review) =>
@@ -328,31 +384,39 @@ function archiveMaterials(gate) {
       reports.some((report) => report.id === id && report.commit === gate.commit),
     )
   )
-    missing.push('当前版本已审核的测试报告');
+    missing.push('当前版本的测试报告');
 
-  const withDocument = (kind, item) => ({
-    ...item,
-    html: stageDocs[state.projectId + ':' + kind + ':' + item.id]?.html,
-  });
+  const run = deliveryRun();
+  const handoffRunId = getVersionAnchor().handoffRunId;
+  if (handoffRunId && handoffRunId !== run.id) missing.push('与提测 Commit 对应的生命周期');
+  const requirements = isCut(cuts, 'requirements-delivery') ? [] : [...run.requirements];
+  const designs = run.designs.filter((row) => !isCut(cuts, 'design-delivery:' + row.docType));
+  let testPlan = isCut(cuts, 'testPlan') ? null : run.testPlan;
+  for (const option of reuseOptions().filter(({ key }) => selected.includes(key))) {
+    const item = { ...option.item, reusedFrom: option.origin };
+    if (option.kind === 'requirements' && !requirements.some((row) => row.id === item.id))
+      requirements.push(item);
+    if (option.kind === 'designs' && !designs.some((row) => row.docType === item.docType))
+      designs.push(item);
+    if (option.kind === 'testPlan' && !testPlan) testPlan = item;
+  }
+  const [testReview, systemTestReview] = reviews.map((review) => ({
+    status: review.status,
+    reviewer: review.reviewer,
+    at: review.at,
+  }));
   const pcn = pcnRecord();
   return {
     missing,
     snapshot: {
       status: '已归档',
+      runId: run.id,
+      cuts,
       source,
-      planning: approvalRequests.filter(
-        (item) =>
-          item.projectId === state.projectId &&
-          item.stage === 'planning' &&
-          item.status === '已通过',
-      ),
-      requirements: (state.reqRecords || [])
-        .filter((item) => item.status === '已完成')
-        .map((item) => withDocument('requirement', item)),
-      designs: (state.designRecords || [])
-        .filter((item) => FINAL_DESIGN_STATUSES.includes(item.status))
-        .map((item) => withDocument('design', item)),
-      testPlan: getFlow().docs.testPlan || null,
+      planning: approvedProjectPlanning(),
+      requirements,
+      designs,
+      testPlan,
       development: {
         smokes: d.smokes.filter((item) => item.commit === gate.commit),
         selfTests: d.selfTests.filter((item) => item.commit === gate.commit),
@@ -363,16 +427,8 @@ function archiveMaterials(gate) {
       reports: expected
         .map((id) => reports.find((report) => report.id === id && report.commit === gate.commit))
         .filter(Boolean),
-      testReview: {
-        status: gate.testReview.status,
-        reviewer: gate.testReview.reviewer,
-        at: gate.testReview.at,
-      },
-      systemTestReview: {
-        status: gate.systemTestReview.status,
-        reviewer: gate.systemTestReview.reviewer,
-        at: gate.systemTestReview.at,
-      },
+      testReview,
+      systemTestReview,
       pcn: pcn?.relatedVersion === gate.version ? pcn : null,
     },
   };
@@ -387,12 +443,14 @@ function publish(record, gate, ecn, snapshot, at, by) {
     archive,
     published: { status: '已发布', commit: gate.commit, version: gate.version, at, by },
   });
+  deliveryRun().publishedCommit = gate.commit;
   getFlow().steps.release = true;
   const p = project();
   p.version = gate.version;
-  p.status = '已发布';
-  p.flowStatus = '结项阶段';
-  p.progress = Math.max(Number(p.progress) || 0, 95);
+  const skipClosing = isCut(snapshot.cuts, 'closing');
+  p.status = skipClosing ? '已结项' : '已发布';
+  p.flowStatus = skipClosing ? '已结项' : '结项阶段';
+  p.progress = Math.max(Number(p.progress) || 0, skipClosing ? 100 : 95);
   state.closingSection = 'versions';
   logFlowNote('文档已归档，正式发布并冻结 ' + gate.commit);
   showToast('归档完成，版本已正式发布');
@@ -536,6 +594,11 @@ export function bindReleaseEvents() {
     const gate = getReleaseGate();
     const anchor = getVersionAnchor();
     if (name === 'section') {
+      if (
+        button.dataset.closingSection === 'emergency-form' &&
+        isCut(project().flowCuts, 'emergency')
+      )
+        return;
       state.closingSection = button.dataset.closingSection;
       App.render();
       return;
@@ -587,18 +650,29 @@ export function bindReleaseEvents() {
         id: record.ecn?.id || 'ECN-' + project().code + '-' + commit,
         by: record.ecn?.submittedAt ? record.ecn.by : by,
       };
+      const selected = [...document.querySelectorAll('[data-release-reuse]:checked')].map(
+        (input) => input.value,
+      );
+      const choices = reuseOptions().filter(({ key }) => selected.includes(key));
+      const selectedTypes = choices.map(({ kind, item }) =>
+        kind === 'testPlan' ? kind : kind + ':' + (kind === 'designs' ? item.docType : item.id),
+      );
+      if (new Set(selectedTypes).size !== selectedTypes.length)
+        return showToast('同一文档请选择一个历史版本', 'warn');
       if (name === 'submit-form') {
-        const { missing, snapshot } = archiveMaterials(gate);
+        const { missing, snapshot } = archiveMaterials(gate, selected);
         if (missing.length) return showToast('归档材料缺少：' + missing.join('、'), 'warn');
         ecn.submittedAt ||= now;
         publish(record, gate, ecn, snapshot, now, by);
       } else {
         record.ecn = ecn;
+        record.reusedDeliveryKeys = selected;
         showToast('ECN 草稿已保存');
       }
     } else if (
       ['save-emergency', 'dispatch-emergency'].includes(name) &&
       state.closingSection === 'emergency-form' &&
+      !isCut(project().flowCuts, 'emergency') &&
       !record.ecn &&
       !record.dispatch
     ) {

@@ -2,7 +2,8 @@
 
 /** 单板、长运测试可按项目配置关闭；其余测试项始终启用。 */
 export function isTestKindEnabled(project, kind) {
-  if ((kind === 'single' || kind === 'long') && project.flowCuts?.['test:' + kind]) return false;
+  if (['single', 'long', 'system'].includes(kind) && project.flowCuts?.['test:' + kind])
+    return false;
   if (kind === 'single') return project.needsSingleTest !== '否';
   if (kind === 'long') return project.needsLongTest !== '否';
   return true;

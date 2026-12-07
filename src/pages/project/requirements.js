@@ -1,34 +1,40 @@
 /** 需求阶段：需求列表、筛选、详情与抽屉。 */
-import { documentId } from '../../store/lifecycle.js';
+import { documentId, getFlow } from '../../store/lifecycle.js';
 import { submitStageApproval } from '../../features/stage-approval.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, modalForm, openDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
-import { state } from '../../store/state.js';
+import { isCut } from '../../domain/flow-cuts.js';
+import { project, state } from '../../store/state.js';
+
+function reqTemplate() {
+  return {
+    id: '1000xxx',
+    title: '需求1',
+    status: '待开始/进行中',
+    priority: '高/中/低',
+    creator: '组织架构自动带出',
+    category: '下拉选择分类',
+    handler: '人员选择',
+    start: '日期',
+    end: '日期',
+    developer: '人员选择',
+    cc: '人员选择',
+    parent: '—',
+    template: '—',
+    version: '自动带出',
+    created: '日期',
+    summary: '请填写需求概要。',
+    comments: [],
+  };
+}
 
 function reqInit() {
+  if (getFlow().created) state.reqRecords ??= [];
   if (!state.reqRecords) {
     state.reqRecords = [
-      {
-        id: '1000xxx',
-        title: '需求1',
-        status: '待开始/进行中',
-        priority: '高/中/低',
-        creator: '组织架构自动带出',
-        category: '下拉选择分类',
-        handler: '人员选择',
-        start: '日期',
-        end: '日期',
-        developer: '人员选择',
-        cc: '人员选择',
-        parent: '—',
-        template: '—',
-        version: '自动带出',
-        created: '日期',
-        summary: '请填写需求概要。',
-        comments: [],
-      },
+      reqTemplate(),
       {
         id: 'REQ-139',
         title: '设备断线后自动重连',
@@ -114,7 +120,9 @@ export function reqRecord(id) {
   return (
     state.reqRecords.find(function (r) {
       return r.id === id;
-    }) || state.reqRecords[0]
+    }) ||
+    state.reqRecords[0] ||
+    reqTemplate()
   );
 }
 
@@ -414,7 +422,7 @@ function renderRequirements() {
     }) ||
     rows[0] ||
     state.reqRecords[0];
-  state.reqSelected = selected.id;
+  state.reqSelected = selected?.id;
   var categoryCount = function (category) {
     return category === '全部'
       ? state.reqRecords.length
@@ -500,7 +508,7 @@ function renderRequirements() {
     '<div class="req-list-table-wrap"><table class="req-table"><thead><tr><th>需求ID</th><th>需求名称</th><th>状态</th><th>优先级</th><th>创建人</th><th>分类</th><th><button class="req-column-settings" data-req-page-action="columns">表头自定义设置</button></th></tr></thead><tbody>' +
     (tableRows ||
       '<tr><td colspan="7"><div class="req-empty-state">没有匹配的需求，请调整分类或筛选条件。</div></td></tr>') +
-    '</tbody></table></div><div class="req-field-note">全量字段：状态、父需求、模板来源、优先级、处理人、预计开始、预计结束、开发人员、抄送人、分类、版本、创建人、创建时间。表格字段可通过自定义设置调整。</div></section></div></div>'
+    '</tbody></table></div></section></div></div>'
   );
 }
 App.renderRequirements = renderRequirements;
@@ -508,7 +516,7 @@ App.renderRequirements = renderRequirements;
 function openRequirementDrawer(id, mode) {
   reqInit();
   if (mode === 'create' && id === '1000xxx') {
-    state.reqDraftRecord = { ...reqRecord('1000xxx'), id: documentId('REQ'), comments: [] };
+    state.reqDraftRecord = { ...reqTemplate(), id: documentId('REQ') };
     id = state.reqDraftRecord.id;
   }
   state.reqSelected = id || '1000xxx';
@@ -765,6 +773,7 @@ export function bindRequirementListEvents() {
     e.stopPropagation();
     if (e.target.closest('select')) return;
     if (el.dataset.reqDrawerAction === 'create') {
+      if (isCut(project()?.flowCuts, 'requirements-delivery')) return;
       state.reqDetailTab = 'detail';
       openRequirementDrawer('1000xxx', 'create');
       return;

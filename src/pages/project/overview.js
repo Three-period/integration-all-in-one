@@ -41,6 +41,8 @@ function archiveDocumentGroups(record) {
     fragment.innerHTML = html || '';
     return fragment.content.textContent.trim();
   };
+  const withOrigin = (item, body) =>
+    item.reusedFrom ? '沿用版本 · ' + item.reusedFrom.version + '\n' + body : body;
   const closure = commit
     ? getVersionAnchor().closures?.find((item) => item.commit === commit)
     : null;
@@ -53,7 +55,7 @@ function archiveDocumentGroups(record) {
       '需求',
       (archive.requirements || []).map((item) => [
         item.title,
-        text(item.html || item.summary || item.content),
+        withOrigin(item, text(item.html || item.summary || item.content)),
       ]),
     ],
     [
@@ -61,16 +63,19 @@ function archiveDocumentGroups(record) {
       [
         ...(archive.designs || []).map((item) => [
           item.title || item.name || item.docType,
-          text(item.html || item.summary || item.content),
+          withOrigin(item, text(item.html || item.summary || item.content)),
           item.docType,
         ]),
         ...(archive.testPlan
           ? [
               [
                 '测试总体方案',
-                [text(archive.testPlan.overview), text(archive.testPlan.smoke)]
-                  .filter(Boolean)
-                  .join('\n'),
+                withOrigin(
+                  archive.testPlan,
+                  [text(archive.testPlan.overview), text(archive.testPlan.smoke)]
+                    .filter(Boolean)
+                    .join('\n'),
+                ),
               ],
             ]
           : []),

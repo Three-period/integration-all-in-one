@@ -5,7 +5,7 @@ import {
   isDesignLocked as isDesignLockedRule,
   isPriorDesignApproved as isPriorDesignApprovedRule,
 } from '../../domain/design.js';
-import { projectDesignDocTypes } from '../../features/lifecycle-flow.js';
+import { requiredDesignDocs } from '../../features/lifecycle-flow.js';
 import { renderTestPlan, saveTestPlan } from '../../features/design-test-plan.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, modalForm, openDrawer, openModal } from '../../components/overlays.js';
@@ -208,12 +208,12 @@ function designTypes() {
 /** 设计文档是否只读（规则见 domain/design.js）。 */
 /** 当前项目类别是否需要该设计文档。 */
 export function isDesignTypeApplicable(type) {
-  return projectDesignDocTypes().indexOf(type) !== -1;
+  return requiredDesignDocs().indexOf(type) !== -1;
 }
 
 /** 该设计文档的前置文档是否已审核通过。 */
 export function isPriorDesignApproved(type) {
-  return isPriorDesignApprovedRule(type, projectDesignDocTypes(), function () {
+  return isPriorDesignApprovedRule(type, requiredDesignDocs(), function () {
     App.designInit();
     return state.designRecords;
   });
@@ -222,7 +222,7 @@ export function isPriorDesignApproved(type) {
 export function isDesignLocked(record) {
   return isDesignLockedRule(record, {
     category: state.designCategory,
-    getOrder: projectDesignDocTypes,
+    getOrder: requiredDesignDocs,
     getRecords: function () {
       App.designInit();
       return state.designRecords;

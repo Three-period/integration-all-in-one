@@ -25,6 +25,7 @@ function creationBlocker(part, gate) {
 }
 
 function writable(part, gate = getReleaseGate()) {
+  if (gate.record?.archive?.cuts?.closing) return false;
   return !creationBlocker(part, gate);
 }
 

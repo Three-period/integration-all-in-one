@@ -81,11 +81,10 @@ export function initDocumentApproval() {
     return reportReadinessRule(enabled, enabled ? reportRows(kind) : [], commit);
   }
   /** 测试审核前检查：各类测试报告是否已提交并绑定当前提测 Commit。 */
-  function reportRequirements(stage) {
-    var z = getReleaseGate(),
-      result = { commit: z.commit, items: [], missing: [] };
+  function reportRequirements(stage, commit = getHandoffCommit()) {
+    var result = { commit, items: [], missing: [] };
     REPORT_KINDS.filter((kind) => !stage || testKindInScope(kind, stage)).forEach(function (kind) {
-      var r = reportReadiness(kind, z.commit);
+      var r = reportReadiness(kind, commit);
       result.items.push({
         kind: kind,
         name: REPORT_NAMES[kind],
@@ -187,7 +186,7 @@ export function initDocumentApproval() {
     return (
       '<div class="testing-report-panel v54-report-list">' +
       (!enabled
-        ? '<div class="v53-readonly-hint">项目基本信息设置为不需要' +
+        ? '<div class="v53-readonly-hint">当前项目不涉及' +
           REPORT_NAMES[kind] +
           '，页面仅供查看。</div>'
         : '') +
@@ -389,6 +388,11 @@ export function initDocumentApproval() {
       state.v54Draft = null;
     }
     closeDrawer();
+    if (submit) {
+      const gate = getReleaseGate();
+      if (gate.testPass) project().flowStatus = '发布阶段';
+      else if (gate.preTestPass) project().flowStatus = '整机测试';
+    }
     App.render();
     showToast(
       submit

@@ -11,7 +11,8 @@ import { isStageDone } from '../../features/lifecycle-flow.js';
 import { testingFeedback } from '../../features/test-feedback.js';
 import { renderApprovalBar } from '../../features/stage-approval.js';
 import { renderProjectShell } from './shell.js';
-import { state } from '../../store/state.js';
+import { isCut } from '../../domain/flow-cuts.js';
+import { project, state } from '../../store/state.js';
 
 const STAGE_TABS = [
   ['planning', '流程视图'],
@@ -63,7 +64,11 @@ function renderStageTabs() {
 /** 当前阶段是否可操作：流程视图始终可用，其余阶段到达后才可操作。 */
 export function isCurrentStageEditable() {
   const stage = state.lifecycleStage;
-  return stage === 'planning' || isStageEditable(stage, isStageDone);
+  return (
+    stage === 'planning' ||
+    (!(stage === 'requirements' && isCut(project().flowCuts, 'requirements-delivery')) &&
+      isStageEditable(stage, isStageDone))
+  );
 }
 
 function renderLifecycle() {
@@ -80,7 +85,11 @@ function renderLifecycle() {
     content;
   const block = editable
     ? '<div class="stage-block">' + body + '</div>'
-    : '<div class="stage-readonly-note" role="status">该阶段尚未开始，当前仅可查看。上一阶段完成后开放操作。</div><div class="stage-block" data-readonly="true">' +
+    : '<div class="stage-readonly-note" role="status">' +
+      (stage === 'requirements' && isCut(project().flowCuts, 'requirements-delivery')
+        ? '需求编写已裁剪，当前仅可查看。'
+        : '该阶段尚未开始，当前仅可查看。上一阶段完成后开放操作。') +
+      '</div><div class="stage-block" data-readonly="true">' +
       body +
       '</div>';
   return renderProjectShell(renderStageTabs() + block);

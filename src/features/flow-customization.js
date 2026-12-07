@@ -2,38 +2,53 @@
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
 import { showToast } from '../components/toast.js';
+import { isCut } from '../domain/flow-cuts.js';
 import { isTestKindEnabled } from '../domain/testing.js';
 import { can } from '../domain/permissions.js';
-import { approvalRequests } from '../store/lifecycle.js';
+import { approvalRequests, getDevReview, getFlow } from '../store/lifecycle.js';
 import { project, state } from '../store/state.js';
 import { isStageDone, logFlowNote, projectDesignDocTypes } from './lifecycle-flow.js';
 import { projectFeedback } from './test-feedback.js';
 import { getReleaseGate } from './version-anchor.js';
 
 export function flowCutKey(node) {
-  if (node.kind === 'approval' && node.stage === 'requirements') return 'requirements';
-  if (node.kind === 'approval' && node.docType) return 'design:' + node.docType;
+  if (node.cutKey) return node.cutKey;
+  if (node.stage === 'requirements')
+    return node.kind === 'approval' ? 'requirements' : 'requirements-delivery';
+  if (node.docType)
+    return (node.kind === 'approval' ? 'design:' : 'design-delivery:') + node.docType;
   if (node.testKind) return 'test:' + node.testKind;
   return '';
 }
 
 export function isFlowCut(node) {
-  return Boolean(project().flowCuts?.[flowCutKey(node)]);
+  return isCut(project().flowCuts, flowCutKey(node));
 }
 
 function canChange(key) {
   if (!can(state.role, 'flow.trim')) return false;
   const p = project();
-  if (key === 'requirements') {
+  const flow = getFlow();
+  const dev = getDevReview();
+  const developmentStarted = !!(dev.commit || dev.prep?.smoke || dev.prep?.self);
+  if (['requirements', 'requirements-delivery'].includes(key)) {
     return (
-      !isStageDone('requirements') &&
-      !approvalRequests.some((r) => r.projectId === state.projectId && r.stage === key)
+      !flow.steps.requirements &&
+      !developmentStarted &&
+      !approvalRequests.some(
+        (r) =>
+          r.projectId === state.projectId && (r.stage === 'requirements' || r.stage === 'design'),
+      ) &&
+      (key !== 'requirements-delivery' ||
+        !(state.reqRecords || []).some((row) => /^REQ-[a-f0-9]{16}$/.test(row.id))) &&
+      !flow.docs.testPlan
     );
   }
   const [category, type] = key.split(':');
-  if (category === 'design' && projectDesignDocTypes().includes(type)) {
+  if (['design', 'design-delivery'].includes(category) && projectDesignDocTypes().includes(type)) {
     return (
-      !isStageDone('design') &&
+      !flow.steps.design &&
+      !developmentStarted &&
       !approvalRequests.some(
         (r) =>
           r.projectId === state.projectId && r.stage === 'design' && r.deliverable.docType === type,
@@ -44,8 +59,18 @@ function canChange(key) {
       )
     );
   }
-  if (category === 'test' && ['single', 'long'].includes(type)) {
-    const gate = getReleaseGate();
+  if (key === 'testPlan') return !getFlow().docs.testPlan && !isStageDone('development');
+  const gate = getReleaseGate();
+  if (key === 'emergency')
+    return (
+      !gate.published && !gate.record?.dispatch && !gate.record?.dispatchDraft && !gate.record?.ecn
+    );
+  if (key === 'closing') return !gate.published;
+  if (key === 'testing')
+    return !gate.preTestPass && !(gate.commit && gate.testReview?.commit === gate.commit);
+  if (key === 'systemTesting')
+    return !gate.testPass && !(gate.commit && gate.systemTestReview?.commit === gate.commit);
+  if (category === 'test' && ['single', 'long', 'system'].includes(type)) {
     const started = (kind) =>
       gate.commit &&
       (App.testReportStarted(kind, gate.commit) ||
@@ -56,8 +81,9 @@ function canChange(key) {
         ));
     return (
       (isTestKindEnabled(p, type) || !!p.flowCuts?.[key]) &&
-      !gate.preTestPass &&
-      !(gate.commit && gate.testReview?.commit === gate.commit) &&
+      !(type === 'system'
+        ? gate.testPass || (gate.commit && gate.systemTestReview?.commit === gate.commit)
+        : gate.preTestPass || (gate.commit && gate.testReview?.commit === gate.commit)) &&
       !started(type) &&
       !(type === 'single' && started('long'))
     );
@@ -68,7 +94,8 @@ function canChange(key) {
 export function flowCutControl(node) {
   const key = flowCutKey(node);
   if (!key || !canChange(key)) return null;
-  const cut = isFlowCut(node);
+  const cut = !!project().flowCuts?.[key];
+  if (!cut && isFlowCut(node)) return null;
   return { key, label: (cut ? '恢复' : '裁剪') + node.label, mark: cut ? '+' : '−' };
 }
 

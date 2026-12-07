@@ -14,6 +14,8 @@ import {
   isStageDone as isStageDoneRule,
   isStagePrereqMet as isStagePrereqMetRule,
 } from '../domain/stages.js';
+import { enabledDesignDocs, isCut } from '../domain/flow-cuts.js';
+import { missingDesignReviews } from '../domain/design.js';
 import { project, state } from '../store/state.js';
 
 /* V55.4: the built-in thermal demo starts at development; an explicit Mock reset still starts from planning. */
@@ -24,6 +26,16 @@ export function logFlowNote(msg) {
 
 /** 当前项目某阶段是否已完成（规则见 domain/stages.js），只读取该阶段需要的数据。 */
 export function isStageDone(stage) {
+  if (stage === 'requirements' && isCut(project()?.flowCuts, 'requirements-delivery'))
+    return isStageDone('planning');
+  if (stage === 'design' && isStageDone('requirements')) {
+    const enabled = requiredDesignDocs();
+    if (
+      enabled.length < projectDesignDocTypes().length &&
+      !missingDesignReviews(enabled, state.designRecords || []).length
+    )
+      return true;
+  }
   return isStageDoneRule(stage, {
     get flowSteps() {
       return getFlow().steps;
@@ -234,6 +246,10 @@ export function designKeysForProject() {
 }
 
 /** 当前项目设计阶段需要评审的文档类型（含软件规格书），按评审先后排列。 */
+export function requiredDesignDocs() {
+  return enabledDesignDocs(projectDesignDocTypes(), project()?.flowCuts);
+}
+
 export function projectDesignDocTypes() {
   return designDocTypes(projectDesignType());
 }

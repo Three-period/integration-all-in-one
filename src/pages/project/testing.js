@@ -500,7 +500,7 @@ function renderTestingCases() {
     '</select><button class="btn" data-testing-page-action="reset">重置</button></div><div class="testing-table-wrap"><table class="testing-table"><thead><tr><th>用例库</th><th>用例编号</th><th>用例名称</th><th>关联需求</th><th>优先级</th><th>执行状态</th><th>负责人</th><th>操作</th></tr></thead><tbody>' +
     (html ||
       '<tr><td colspan="8"><div class="testing-empty">没有匹配的测试用例，请调整筛选条件。</div></td></tr>') +
-    '</tbody></table></div><div class="testing-footnote">用例编号按命名规则自动生成；用例名称由创建人填写；关联需求自动带出；优先级支持高 / 中 / 低；执行状态支持未执行 / 执行中 / 通过 / 失败；负责人按组织架构带出；操作支持查看与执行。</div>'
+    '</tbody></table></div>'
   );
 }
 App.renderTestingCases = renderTestingCases;

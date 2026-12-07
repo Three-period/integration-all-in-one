@@ -29,6 +29,7 @@ const SUBMITTED = ['待评审', '评审中', '执行变更', ...FINAL_DESIGN_STA
 
 const TEST_PLAN_NODE = {
   key: 'testPlan',
+  cutKey: 'testPlan',
   label: '编写测试总体方案',
   stage: 'design',
   target: 'test-plan',
@@ -81,6 +82,7 @@ function designNodes(label, reviewLabel, docType, designTypes) {
       stage: 'design',
       kind: 'content',
       designTypes,
+      docType,
       done: () => designStatus(docType).submitted,
     },
     {
@@ -162,6 +164,7 @@ const FLOW_ROWS = [
       },
       {
         label: '测试审核',
+        cutKey: 'testing',
         stage: 'testing',
         target: 'smoke-report',
         kind: 'approval',
@@ -169,6 +172,7 @@ const FLOW_ROWS = [
       },
       {
         label: '整机测试',
+        testKind: 'system',
         stage: 'testing',
         target: 'system-report',
         kind: 'content',
@@ -176,6 +180,7 @@ const FLOW_ROWS = [
       },
       {
         label: '整机测试审核',
+        cutKey: 'systemTesting',
         stage: 'testing',
         target: 'system-report',
         kind: 'approval',
@@ -201,7 +206,8 @@ const FLOW_ROWS = [
         done: () => !!getReleaseGate().record?.archive,
       },
       { label: '正式发布', stage: 'release', kind: 'content' },
-      { label: '结项与复盘', stage: 'closing', kind: 'content' },
+      { label: '结项与复盘', stage: 'closing', kind: 'content', cutKey: 'closing' },
+      { label: '紧急临时下发', stage: 'release', kind: 'content', cutKey: 'emergency' },
       { label: '完成', stage: 'closing', kind: 'end' },
     ],
   },

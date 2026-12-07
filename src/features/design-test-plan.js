@@ -4,7 +4,9 @@ import { isStageDone } from './lifecycle-flow.js';
 import { can } from '../domain/permissions.js';
 import { esc } from '../core/dom.js';
 import { getFlow } from '../store/lifecycle.js';
-import { state } from '../store/state.js';
+import { isCut } from '../domain/flow-cuts.js';
+import { recordDeliveryTestPlan } from './delivery-run.js';
+import { project, state } from '../store/state.js';
 
 const sections = [
   ['overview', '总体测试方案'],
@@ -17,7 +19,11 @@ export function testPlanState() {
 }
 
 function canEditTestPlan() {
-  return can(state.role, 'design.editTestPlan') && isStageDone('requirements');
+  return (
+    !isCut(project().flowCuts, 'testPlan') &&
+    can(state.role, 'design.editTestPlan') &&
+    isStageDone('requirements')
+  );
 }
 
 const allowedTags = new Set(['b', 'strong', 'i', 'em', 'p', 'div', 'br', 'ul', 'ol', 'li']);
@@ -85,10 +91,12 @@ export function saveTestPlan(root) {
   const docs = getFlow().docs;
   if (sections.some(([key]) => plan[key])) docs.testPlan = plan;
   else delete docs.testPlan;
+  recordDeliveryTestPlan(docs.testPlan || null);
   return true;
 }
 
 export function renderSmokePlan() {
+  if (isCut(project().flowCuts, 'testPlan')) return '<p class="mini-note">测试总体方案已裁剪</p>';
   const html = getFlow().docs.testPlan?.smoke;
   return (
     '<p class="mini-note">来源：设计阶段 / 测试文档 / 测试总体方案</p>' +

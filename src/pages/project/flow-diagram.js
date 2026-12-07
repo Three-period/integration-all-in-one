@@ -199,6 +199,7 @@ function nodes(h) {
     },
     {
       key: 'testReview',
+      cutKey: 'testing',
       label: '测试审核',
       stage: 'testing',
       kind: 'approval',
@@ -209,6 +210,7 @@ function nodes(h) {
     },
     {
       key: 'system',
+      testKind: 'system',
       label: '整机测试',
       stage: 'testing',
       kind: 'content',
@@ -219,6 +221,7 @@ function nodes(h) {
     },
     {
       key: 'systemReview',
+      cutKey: 'systemTesting',
       label: '整机测试审核',
       lines: ['整机测试', '审核'],
       stage: 'testing',
@@ -265,6 +268,7 @@ function nodes(h) {
     },
     {
       key: 'closing',
+      cutKey: 'closing',
       label: '结项与复盘',
       stage: 'closing',
       kind: 'content',
@@ -282,6 +286,7 @@ function nodes(h) {
     },
     {
       key: 'emergency',
+      cutKey: 'emergency',
       label: '紧急临时下发',
       lines: ['紧急临时', '下发'],
       stage: 'release',
@@ -452,6 +457,7 @@ function trimmed(points, from, to) {
 const path = (pts) => 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
 
 function edgeClass(edge, a, b) {
+  if (a.state === 'cut' || b.state === 'cut') return 'fd-edge is-skipped';
   if (edge.special) return 'fd-edge is-special';
   if (a.state === 'skipped' || b.state === 'skipped') return 'fd-edge is-skipped';
   if (a.state === 'done' && (b.state === 'done' || b.state === 'current')) return 'fd-edge is-done';
@@ -613,11 +619,21 @@ export function renderFlowDiagram(h) {
   const list = nodes(h);
   const byKey = Object.create(null);
   list.forEach((n) => {
-    n.state = n.kind === 'special' ? 'special' : h.stateOf(n);
+    const value = h.stateOf(n);
+    n.state = n.kind === 'special' && value !== 'cut' ? 'special' : value;
     byKey[n.key] = n;
   });
 
   const forward = forwardEdges(h.isTestEnabled);
+  for (const key of ['testReview', 'system', 'systemReview', 'closing']) {
+    if (byKey[key].state !== 'cut') continue;
+    const before = forward.find((edge) => edge.to === key);
+    const after = forward.find((edge) => edge.from === key);
+    if (before && after) {
+      before.to = after.to;
+      forward.splice(forward.indexOf(after), 1);
+    }
+  }
   const edges = forward.map((e) => {
     const a = byKey[e.from];
     const b = byKey[e.to];

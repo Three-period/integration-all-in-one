@@ -1,5 +1,5 @@
 /** Release and closure are anchored to the tested Commit. Published history survives a new handoff. */
-export function computeReleaseGate(anchor, commit) {
+export function computeReleaseGate(anchor, commit, bypass = {}) {
   const testReview = anchor.testReview;
   const systemTestReview = anchor.systemTestReview;
   const passed = (review) =>
@@ -10,8 +10,8 @@ export function computeReleaseGate(anchor, commit) {
       ? anchor.published
       : null;
   const published = record?.published || legacy || null;
-  const preTestPass = passed(testReview) || !!published;
-  const testPass = (preTestPass && passed(systemTestReview)) || !!published;
+  const preTestPass = passed(testReview) || !!bypass.front || !!published;
+  const testPass = (preTestPass && (passed(systemTestReview) || !!bypass.system)) || !!published;
   const closing = published ? anchor.closures?.find((item) => item.commit === commit) : null;
   return {
     commit,
@@ -23,7 +23,10 @@ export function computeReleaseGate(anchor, commit) {
     record,
     published,
     closing,
-    closingComplete: !!(closing?.application?.submittedAt && closing?.retro?.submittedAt),
+    closingComplete: !!(
+      record?.archive?.cuts?.closing ||
+      (closing?.application?.submittedAt && closing?.retro?.submittedAt)
+    ),
   };
 }
 
