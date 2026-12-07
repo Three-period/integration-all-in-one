@@ -140,10 +140,11 @@ function commitAddress(address, commit) {
     return '';
   }
 }
-function gitlabLink(url, { mock = false, commit = false, label = url } = {}) {
+function gitlabLink(url, { mock = false, commit = false, label = url, branch } = {}) {
   const attributes =
     (commit ? ' data-commit-link' : '') +
-    (mock ? ' data-feedback="preview-gitlab"' : ' target="_blank" rel="noopener noreferrer"');
+    (mock ? ' data-feedback="preview-gitlab"' : ' target="_blank" rel="noopener noreferrer"') +
+    (mock && branch ? ' data-gitlab-branch="' + esc(branch) + '"' : '');
   return (
     '<a href="' +
     esc(url) +
@@ -155,10 +156,15 @@ function gitlabLink(url, { mock = false, commit = false, label = url } = {}) {
     (mock ? ' <small>示例</small>' : '')
   );
 }
-export function archivedCommitLink(address, commit) {
+export function archivedCommitLink(address, commit, branch) {
   const url = commitAddress(address, commit);
   return url
-    ? gitlabLink(url, { commit: true, mock: address === SAMPLE_REPO, label: '查看 GitLab 版本' })
+    ? gitlabLink(url, {
+        commit: true,
+        mock: address === SAMPLE_REPO,
+        label: '查看 GitLab 版本',
+        branch,
+      })
     : '';
 }
 
@@ -420,7 +426,7 @@ export function initTestFeedback() {
       openModal(
         'gitlab-preview',
         el.hasAttribute('data-commit-link') ? 'GitLab 提交示例' : 'GitLab 仓库示例',
-        line('地址', el.href) + line('分支', SAMPLE_BRANCH),
+        line('地址', el.href) + line('分支', el.dataset.gitlabBranch || SAMPLE_BRANCH),
         '<button class="btn" data-action="close-modal">关闭</button>',
       );
       return;

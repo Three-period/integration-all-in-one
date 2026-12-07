@@ -153,6 +153,33 @@ const releaseAndClose = [
 
 export const scenarios = [
   {
+    name: '项目资料预设阶段、展开演示代码及打开版本资料包',
+    steps: [
+      login('pjm'),
+      nav('project-overview'),
+      { sel: '[data-action=overview-tab][data-tab=docs]' },
+      { count: ['.doc-tree details > summary', 6] },
+      { sel: '[data-material-type=软件规格书]' },
+      { count: ['.doc-main .doc-list > details', 2] },
+      { sel: '[data-material-type=code]' },
+      { sel: '.doc-main details summary' },
+      { check: '.doc-main details[open] [data-commit-link]' },
+      { sel: '[data-material-view=packages]' },
+      { count: ['[data-project-material-action=package]', 2] },
+      { sel: '[data-project-material-action=package]' },
+      { check: '#drawerBody .doc-list details[open]' },
+      { check: '#drawerBody [data-commit-link]' },
+      { sel: '[data-project-material-action=close]' },
+      nav('portfolio'),
+      { sel: '[data-action=open-project][data-project=gateway]' },
+      nav('project-overview'),
+      { sel: '[data-action=overview-tab][data-tab=docs]' },
+      { count: ['.doc-tree details > summary', 6] },
+      { absent: '.doc-main .archive-doc-item' },
+    ],
+  },
+
+  {
     name: '测试总体方案由测试工程师编辑，开发冒烟仅引用已保存章节',
     steps: [
       login('dev'),

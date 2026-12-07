@@ -8,6 +8,7 @@ import { getVersionAnchor } from '../../store/lifecycle.js';
 import { archivedCommitLink } from '../../features/test-feedback.js';
 import { closeDrawer, openDrawer } from '../../components/overlays.js';
 import { state } from '../../store/state.js';
+import { THERMAL_MATERIAL_SAMPLES } from '../../data/project-materials-sample.js';
 
 function overviewDashboard() {
   return `<div class="grid cols-4"><div class="card metric"><div class="metric-label">整体进度</div><div class="metric-value">72<span class="metric-unit">%</span></div><div class="metric-foot"><span class="up">↑ 4%</span> 较上周</div></div><div class="card metric"><div class="metric-label">里程碑完成率</div><div class="metric-value">5<span class="metric-unit">/ 8</span></div><div class="metric-foot">临期 1 · 逾期 1</div></div><div class="card metric"><div class="metric-label">缺陷闭环率</div><div class="metric-value">86<span class="metric-unit">%</span></div><div class="metric-foot">未关闭 12 个</div></div><div class="card metric"><div class="metric-label">风险水位</div><div class="metric-value down">中</div><div class="metric-foot">极高 1 · 高 2 · 中 4</div></div></div><div class="grid cols-2" style="margin-top:14px"><div class="card"><div class="card-head"><span class="card-title">进度概览</span><span class="card-note">实时计算</span></div><div style="display:flex;align-items:center;gap:28px;padding:19px"><div class="donut"><div class="donut-text"><strong>72%</strong><span>整体进度</span></div></div><div style="flex:1"><div class="bar-row"><span>计划进度</span><div class="track"><div class="fill" style="width:78%;background:#9bbcff"></div></div><b>78%</b></div><div class="bar-row"><span>实际进度</span><div class="track"><div class="fill" style="width:72%;background:#165dff"></div></div><b>72%</b></div><div class="mini-note">进度 = 已完成任务数 / 总任务数 × 100%</div></div></div></div><div class="card"><div class="card-head"><span class="card-title">里程碑状态</span><button class="op" data-action="overview-tab" data-tab="gantt">查看甘特图</button></div><div class="mini-list"><div class="mini-list-row"><i class="status-dot" style="width:8px;height:8px;background:var(--green);border-radius:50%"></i><div class="grow"><strong>需求评审通过</strong><small>已完成 · 2026-07-08</small></div>${tag('已完成', 'green')}</div><div class="mini-list-row"><i class="status-dot" style="width:8px;height:8px;background:var(--blue);border-radius:50%"></i><div class="grow"><strong>整机联调</strong><small>计划 2026-08-13 · 负责人王凯</small></div>${tag('进行中', 'blue')}</div><div class="mini-list-row"><i class="status-dot" style="width:8px;height:8px;background:var(--red);border-radius:50%"></i><div class="grow"><strong>版本发布</strong><small>计划 2026-09-12 · 受测试结果影响</small></div>${tag('风险', 'red')}</div></div></div></div>`;
@@ -148,10 +149,11 @@ function archiveDocumentGroups(record) {
 }
 
 function materialRecords() {
-  return releaseHistory(getVersionAnchor())
+  const records = releaseHistory(getVersionAnchor())
     .filter((item) => item.archive)
     .slice()
     .reverse();
+  return records.length || state.projectId !== 'thermal' ? records : THERMAL_MATERIAL_SAMPLES;
 }
 
 function materialsState() {
@@ -172,8 +174,27 @@ function documentDetails(title, body) {
 
 function codeLink(record) {
   return (
-    archivedCommitLink(record.archive.source?.repo, record.commit) ||
+    archivedCommitLink(record.archive.source?.repo, record.commit, record.archive.source?.branch) ||
     '<span class="mini-note">暂无代码链接</span>'
+  );
+}
+
+function codeDetails(record) {
+  const { source } = record.archive;
+  return (
+    '<details class="archive-doc-item"><summary>' +
+    esc(record.version) +
+    '</summary><p>' +
+    [
+      ['仓库', source?.repo],
+      ['分支', source?.branch],
+      ['Commit', record.commit],
+    ]
+      .map(([label, value]) => label + ' · ' + esc(value || '—'))
+      .join('\n') +
+    '</p>' +
+    codeLink(record) +
+    '</details>'
   );
 }
 
@@ -195,7 +216,7 @@ function openMaterialPackage(commit) {
         )
         .join('') || '<p class="mini-note">暂无文档快照</p>') +
       '</div><div class="detail-section"><h3 class="section-title">代码</h3>' +
-      codeLink(record) +
+      codeDetails(record) +
       '</div></div>',
     '<button class="btn" data-project-material-action="close">关闭</button>',
   );
@@ -218,7 +239,7 @@ function packageTable(records) {
           '</td><td>' +
           esc(r.archive.at || '—') +
           '</td><td>' +
-          tag(r.archive.status || '已归档', 'green') +
+          tag(r.archive.status || '已归档', r.archive.status === '演示资料' ? 'gray' : 'green') +
           '</td><td><button class="op" data-project-material-action="package" data-material-commit="' +
           esc(r.commit) +
           '">查看</button></td></tr>',
@@ -230,10 +251,12 @@ function packageTable(records) {
 }
 
 function materialsByType(records, selection) {
-  const stages = new Map();
+  const stages = new Map(
+    ['需求', '设计', '开发', '测试', '发布', '结项'].map((stage) => [stage, new Map()]),
+  );
   for (const record of records) {
     for (const [stage, docs] of archiveDocumentGroups(record)) {
-      if (!stages.has(stage)) stages.set(stage, new Map());
+      if (!stages.has(stage)) continue;
       const index = stages.get(stage);
       for (const [title, body, type = title] of docs) {
         if (!index.has(type)) index.set(type, []);
@@ -268,7 +291,6 @@ function materialsByType(records, selection) {
   const tree =
     '<div class="req-category-head">文档</div>' +
     [...stages]
-      .filter(([, docs]) => docs.size)
       .map(
         ([group, docs]) =>
           '<details' +
@@ -284,16 +306,7 @@ function materialsByType(records, selection) {
       .join('') +
     button('code', code);
   const rows = code
-    ? records
-        .map(
-          (r) =>
-            '<div class="archive-doc-item"><strong>' +
-            esc(r.version) +
-            '</strong> · ' +
-            codeLink(r) +
-            '</div>',
-        )
-        .join('')
+    ? records.map(codeDetails).join('')
     : (stages.get(stage)?.get(type) || [])
         .map(({ record, docs }) =>
           docs.length === 1
