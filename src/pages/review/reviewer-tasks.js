@@ -62,7 +62,6 @@ export function renderReviewOperations() {
     return b ? Math.round((a / b) * 100) + '%' : '—';
   };
   return (
-    '<div class="v41-note">演示指标按下方 Mock 检视批次统计；通过率 = 通过批次 / 已执行批次，问题闭环率 = 已关闭问题 / 总问题。数据仅供产品演示。</div>' +
     '<div class="ops2-metrics">' +
     ops2Metric('AI检视项目数', projectsCount, '参与 AI 检视的项目') +
     ops2Metric('AI检视批次数', total, '包含多次复检批次') +
@@ -76,7 +75,7 @@ export function renderReviewOperations() {
     ) +
     '</div>' +
     '<div class="ops2-grid cols-2">' +
-    '<section class="ops2-card"><div class="ops2-card-head"><strong>各项目 AI 检视批次与通过情况</strong><span class="mini-note">Mock 数据</span></div><div class="ops2-card-body">' +
+    '<section class="ops2-card"><div class="ops2-card-head"><strong>各项目 AI 检视批次与通过情况</strong></div><div class="ops2-card-body">' +
     data
       .map(function (d) {
         return (
@@ -94,7 +93,7 @@ export function renderReviewOperations() {
         );
       })
       .join('') +
-    '<p class="v41-caption">浅蓝：检视总批次；深蓝：通过批次</p></div></section>' +
+    '</div></section>' +
     '<section class="ops2-card"><div class="ops2-card-head"><strong>AI 检视质量摘要</strong></div><div class="ops2-card-body"><div class="v41-quality"><div><span>累计发现问题</span><b>' +
     issues +
     '</b></div><div><span>已闭环问题</span><b>' +
@@ -116,7 +115,7 @@ export function renderReviewOperations() {
       })
       .join('') +
     '</div></div></section></div>' +
-    '<section class="ops2-card" style="margin-top:12px"><div class="ops2-card-head"><strong>项目检视明细</strong><span class="mini-note">点击项目进入检视工作台</span></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>项目</th><th>AI检视批次</th><th>通过批次</th><th>通过率</th><th>发现问题</th><th>已闭环</th><th>平均检视耗时（分钟）</th><th>操作</th></tr></thead><tbody>' +
+    '<section class="ops2-card" style="margin-top:12px"><div class="ops2-card-head"><strong>项目检视明细</strong></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>项目</th><th>AI检视批次</th><th>通过批次</th><th>通过率</th><th>发现问题</th><th>已闭环</th><th>平均检视耗时（分钟）</th><th>操作</th></tr></thead><tbody>' +
     data
       .map(function (d) {
         return (

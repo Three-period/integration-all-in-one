@@ -147,8 +147,6 @@ function bugTable() {
           esc(r.id) +
           '</td><td><span class="bug-title">' +
           esc(r.name || '未命名缺陷') +
-          '</span><span class="bug-sub">' +
-          esc(r.summary || '—') +
           '</span></td><td>' +
           esc(r.project) +
           '</td><td>' +

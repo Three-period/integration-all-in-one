@@ -1,19 +1,5 @@
 .ops3-analysis {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid #e8edf3;
-}
-.ops3-analysis-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 10px;
-}
-.ops3-analysis-head h3 {
-  margin: 0;
-  font-size: 14px;
-  color: var(--ink);
+  margin-bottom: 14px;
 }
 .ops3-grid {
   display: grid;
@@ -332,10 +318,6 @@
   .ops3-grid,
   .ops3-grid-wide {
     grid-template-columns: 1fr;
-  }
-  .ops3-analysis-head {
-    align-items: flex-start;
-    flex-direction: column;
   }
   .ops3-ring-layout {
     justify-content: flex-start;

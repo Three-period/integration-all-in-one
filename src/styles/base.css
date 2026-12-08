@@ -5657,9 +5657,7 @@ button:disabled {
   font-weight: 600;
   color: #17253d;
 }
-.change-table .cell-sub,
-.risk-table .risk-sub,
-.bug-table .bug-sub {
+.change-table .cell-sub {
   display: block;
   color: #7c8798;
   font-size: 11px;
@@ -6305,7 +6303,6 @@ button:disabled {
 .help2-page {
   min-width: 0;
 }
-.ops2-head,
 .settings2-head,
 .help2-head {
   display: flex;
@@ -6314,25 +6311,17 @@ button:disabled {
   gap: 14px;
   margin-bottom: 12px;
 }
-.ops2-head h2,
 .settings2-head h2,
 .help2-head h2 {
   margin: 0;
   font-size: 17px;
   color: var(--ink);
 }
-.ops2-head p,
 .settings2-head p,
 .help2-head p {
   margin: 5px 0 0;
   color: var(--muted);
   font-size: 11px;
-}
-.ops2-actions {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 .ops2-tabs,
 .settings2-tabs {

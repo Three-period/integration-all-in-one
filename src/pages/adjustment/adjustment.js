@@ -34,7 +34,17 @@ export function renderAdjustment() {
                 '',
               )}</div><div class="risk-detail"><div class="detail-head"><div><h3>整机联调环境交付延期</h3><div>${tag('极高风险', 'red')} ${tag('处理中', 'blue')} <span class="mini-note">RSK-202608-001</span></div></div><div><button class="btn" data-action="edit-risk">编辑</button> <button class="btn primary" data-action="update-risk">更新进展</button></div></div><div class="kv-grid"><div class="kv"><label>风险类型</label><div>进度风险</div></div><div class="kv"><label>责任人</label><div>王凯 / 项目经理</div></div><div class="kv"><label>发现时间</label><div>2026-07-28 14:20</div></div><div class="kv"><label>计划完成时间</label><div class="down">2026-08-13</div></div><div class="kv"><label>发生概率</label><div>高（80%）</div></div><div class="kv"><label>影响程度</label><div>严重 · 可能影响发布节点</div></div></div><div class="detail-section"><h4>风险描述</h4><p>供应商联调设备交付延迟，当前整机联调无法完整开展，若再次延期将直接压缩系统测试窗口。</p></div><div class="detail-section"><h4>应对策略</h4><p>启用备用模拟环境完成主流程验证；每日与供应商同步进度；测试团队提前准备回归用例。</p></div><div class="detail-section"><h4>跟踪记录</h4><div class="timeline"><div class="timeline-item">备用模拟环境已完成基础配置<small>李明 · 07-30 16:42</small></div><div class="timeline-item">风险创建并升级为极高等级<small>赵敏 · 07-28 14:20</small></div></div></div></div></div>`
           : `<div class="toolbar"><input class="input search-input" placeholder="搜索缺陷标题 / ID"><button class="btn" data-action="batch-close">上传 Excel 批量闭环</button><button class="btn primary" data-action="raise-defect">＋ 提报缺陷</button></div><div class="card table-wrap"><table class="table"><thead><tr><th>缺陷 ID</th><th>标题</th><th>严重等级</th><th>关联版本</th><th>指派人</th><th>状态</th><th>操作</th></tr></thead><tbody><tr><td class="link">DFT-0198</td><td>高并发设备消息上报丢包</td><td>${tag('严重', 'red')}</td><td>V2.6</td><td>孙宁</td><td>${tag('待验证', 'purple')}</td><td><button class="op" data-action="open-defect">查看</button><button class="op" data-action="verify-defect">验证</button></td></tr><tr><td class="link">DFT-0197</td><td>断线重连状态同步延迟</td><td>${tag('一般', 'orange')}</td><td>V2.6</td><td>李明</td><td>${tag('打开', 'blue')}</td><td><button class="op" data-action="open-defect">查看</button></td></tr></tbody></table></div>`;
-  const content = `${commonHead('项目管理 / 项目调整', '项目调整', '集中管理项目评审、变更、风险与缺陷，所有对象均回写统一项目数据。', '<button class="btn" data-action="open-audit">操作记录</button>')}<div class="seg-tabs">${tabs.map(([k, n]) => `<button class="seg-tab ${state.adjustmentTab === k ? 'active' : ''}" data-action="adjust-tab" data-tab="${k}">${n}</button>`).join('')}</div>${body}`;
+  const auditAction =
+    state.adjustmentTab === 'changes' || state.adjustmentTab === 'risks'
+      ? ''
+      : '<button class="btn" data-action="open-audit">操作记录</button>';
+  const header = commonHead(
+    '项目管理 / 项目调整',
+    '项目调整',
+    '集中管理项目评审、变更、风险与缺陷，所有对象均回写统一项目数据。',
+    auditAction,
+  );
+  const content = `${header}<div class="seg-tabs">${tabs.map(([k, n]) => `<button class="seg-tab ${state.adjustmentTab === k ? 'active' : ''}" data-action="adjust-tab" data-tab="${k}">${n}</button>`).join('')}</div>${body}`;
   return renderProjectShell(content);
 }
 
