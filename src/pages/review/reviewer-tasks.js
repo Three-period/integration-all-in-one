@@ -93,7 +93,7 @@ export function renderReviewOperations() {
         );
       })
       .join('') +
-    '<p class="v41-caption">浅蓝：检视总批次；深蓝：通过批次</p></div></section>' +
+    '</div></section>' +
     '<section class="ops2-card"><div class="ops2-card-head"><strong>AI 检视质量摘要</strong></div><div class="ops2-card-body"><div class="v41-quality"><div><span>累计发现问题</span><b>' +
     issues +
     '</b></div><div><span>已闭环问题</span><b>' +

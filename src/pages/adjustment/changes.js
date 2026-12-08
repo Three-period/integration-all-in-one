@@ -1,7 +1,6 @@
 /** 项目调整 — 变更管理（V1.4）。 */
 import { App } from '../../core/app.js';
 import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
-import { commonHead } from '../../components/shell.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { setView } from '../../core/navigation.js';
@@ -622,15 +621,7 @@ function applyChangeManagementSurface() {
   if (state.view !== 'project-adjustment' || state.adjustmentTab !== 'changes') return;
   var host = document.querySelector('#appView .project-layout > div');
   if (!host || host.querySelector('.change-reference-page')) return;
-  host.innerHTML =
-    commonHead(
-      '项目管理 / 项目调整',
-      '项目调整',
-      '集中管理项目变更、风险与缺陷，所有对象均回写统一项目数据。',
-      '<button class="btn" data-action="open-audit">操作记录</button>',
-    ) +
-    changeAdjustmentTabs() +
-    renderChangeManagement();
+  host.innerHTML = changeAdjustmentTabs() + renderChangeManagement();
 }
 
 const changeManagementObserver = new MutationObserver(function () {

@@ -32,10 +32,6 @@
   top: 3.5px;
   background: #043491;
 }
-.v41-caption {
-  font-size: 10px;
-  color: #98a2b3;
-}
 .v41-quality {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

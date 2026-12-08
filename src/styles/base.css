@@ -5657,9 +5657,7 @@ button:disabled {
   font-weight: 600;
   color: #17253d;
 }
-.change-table .cell-sub,
-.risk-table .risk-sub,
-.bug-table .bug-sub {
+.change-table .cell-sub {
   display: block;
   color: #7c8798;
   font-size: 11px;
@@ -6324,13 +6322,6 @@ button:disabled {
   margin: 5px 0 0;
   color: var(--muted);
   font-size: 11px;
-}
-.ops2-actions {
-  margin-bottom: 12px;
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 .ops2-tabs,
 .settings2-tabs {

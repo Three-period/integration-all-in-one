@@ -1,7 +1,6 @@
 /** 项目调整 — 风险管理（V1.5）。 */
 import { App } from '../../core/app.js';
 import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
-import { commonHead } from '../../components/shell.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { setView } from '../../core/navigation.js';
@@ -278,8 +277,6 @@ function riskTable() {
           esc(r.id) +
           '</td><td><span class="risk-title">' +
           esc(r.name || '未命名风险') +
-          '</span><span class="risk-sub">' +
-          esc(r.description || '—') +
           '</span></td><td>' +
           esc(r.project) +
           '</td><td>' +
@@ -578,15 +575,7 @@ function applyRiskManagementSurface() {
   if (state.view !== 'project-adjustment' || state.adjustmentTab !== 'risks') return;
   var host = document.querySelector('#appView .project-layout > div');
   if (!host || host.querySelector('.risk-reference-page')) return;
-  host.innerHTML =
-    commonHead(
-      '项目管理 / 项目调整',
-      '项目调整',
-      '集中管理项目变更、风险与缺陷，所有对象均回写统一项目数据。',
-      '<button class="btn" data-action="open-audit">操作记录</button>',
-    ) +
-    changeAdjustmentTabs() +
-    renderRiskManagement();
+  host.innerHTML = changeAdjustmentTabs() + renderRiskManagement();
 }
 
 const riskManagementObserver = new MutationObserver(function () {
