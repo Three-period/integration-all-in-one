@@ -1,6 +1,11 @@
 /** 检视流程 V5（V56）：开发与 AI 检视的作用域 Mock 工作流。 */
 import { can } from '../../domain/permissions.js';
-import { createReviewModel, devReviewStore, getDevReview } from '../../store/lifecycle.js';
+import {
+  createReviewModel,
+  devReviewStore,
+  getDevReview,
+  getVersionAnchor,
+} from '../../store/lifecycle.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDrawer } from '../../components/overlays.js';
 import { commonHead } from '../../components/shell.js';
@@ -77,6 +82,24 @@ function unique(list) {
   return [...new Set(list)];
 }
 
+function reviewVersion(d, commit) {
+  const anchor = getVersionAnchor();
+  return (
+    d.commits.find((record) => record.commit === commit)?.releaseVersion ||
+    (anchor.handoffCommit === commit ? anchor.handoffVersion : '') ||
+    anchor.history.find((record) => record.commit === commit)?.version ||
+    project().version ||
+    'V1.0.0'
+  );
+}
+
+function displayReviewVersion(version) {
+  if (!/^v?\d+(?:\.\d+){0,2}$/i.test(version)) return version;
+  const parts = version.replace(/^v/i, '').split('.');
+  while (parts.length < 3) parts.push('0');
+  return 'V' + parts.join('.');
+}
+
 function model(d) {
   if (!d.reviewV5) {
     d.reviewV5 = createReviewModel();
@@ -98,6 +121,7 @@ function model(d) {
         round: 1,
         type: '首次正式检视',
         commit: d.formalRequest.commit,
+        version: reviewVersion(d, d.formalRequest.commit),
         aiRunId: (currentRun(d) || {}).id || '',
         issueIds: humanItems(d).map(function (i) {
           return i.id;
@@ -170,6 +194,7 @@ function createReview(d) {
       round: m.tasks.length + 1,
       type: check.type,
       commit: d.commit,
+      version: reviewVersion(d, d.commit),
       aiRunId: (r && r.id) || '',
       issueIds: check.issues.map(function (i) {
         return i.id;
@@ -255,7 +280,7 @@ function evidencePanel(d) {
   );
 }
 
-function roundsPanel(m) {
+function roundsPanel(d, m) {
   const tasks = m.tasks.slice().sort((a, b) => b.round - a.round);
   var rows = tasks
     .map(function (t) {
@@ -266,9 +291,9 @@ function roundsPanel(m) {
         h(t.type) +
         '</small></td><td>' +
         h(t.processId) +
-        '</td><td>第 ' +
-        t.round +
-        ' 轮</td><td>' +
+        '</td><td>' +
+        h(displayReviewVersion(t.version || reviewVersion(d, t.commit))) +
+        '</td><td>' +
         h(t.commit) +
         '<small>' +
         h(t.aiRunId || '无 AI 批次') +
@@ -291,7 +316,7 @@ function roundsPanel(m) {
   return devPanel(
     '检视人工介入轮次',
     '<div class="review-rounds">' +
-      '<div class="table-wrap"><table class="v5-table"><thead><tr><th>待办</th><th>过程</th><th>轮次</th><th>Commit / AI</th><th>裁定数</th><th>状态</th><th>发起人 / 时间</th><th>操作</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="v5-table"><thead><tr><th>待办</th><th>过程</th><th>版本</th><th>Commit / AI</th><th>裁定数</th><th>状态</th><th>发起人 / 时间</th><th>操作</th></tr></thead><tbody>' +
       (rows ||
         '<tr><td colspan="8" class="v5-empty">暂无符合条件的人工检视待办。开发工程师提交正式人工检视后才会生成任务。</td></tr>') +
       '</tbody></table></div></div>',
@@ -438,43 +463,46 @@ function exitPanel(d, m) {
       return i.id + '(' + i.status + ')';
     })
     .join('、');
-  return devPanel(
-    '准出确认',
-    '<div class="v5-gates"><div class="v5-gate"><b>G1：必须处理的问题全部闭环</b>' +
-      '<div>' +
-      h(
-        x.gate1
-          ? '已通过'
-          : problems || (!x.aiValid ? '当前 Commit 的 AI 检视未有效完成' : '尚有问题'),
-      ) +
-      '</div></div>' +
-      '<div class="v5-gate"><b>G2：人工三项专业检视完成</b><div>' +
-      counts(d, m) +
-      '/3 · ' +
-      h(x.missing.join('、') || '全部完成') +
-      '</div></div></div>' +
-      '<div class="v5-row"><button class="btn primary" data-v5="approve" ' +
-      (!done || already || !can(state.role, 'review.perform') ? 'disabled' : '') +
-      '>确认检视通过并进入冒烟测试</button>' +
-      (already
-        ? '<span class="tag green">版本提测审核通过 · ' + h(m.process.approval.commit) + '</span>'
-        : '') +
-      '</div>',
+  const gate1Detail = x.gate1
+    ? '已通过'
+    : problems || (!x.aiValid ? '当前 Commit 的 AI 检视未有效完成' : '尚有问题');
+  return (
+    '<section class="approval-bar review-exit"><div class="approval-bar-head">' +
+    '<div class="approval-bar-main"><h3>准出确认</h3><div class="approval-checks">' +
+    '<span class="' +
+    (x.gate1 ? 'is-ok' : 'is-pending') +
+    '" title="' +
+    h(gate1Detail) +
+    '">G1 AI 检视问题 · ' +
+    (x.gate1 ? '闭环' : '待闭环') +
+    '</span><span class="' +
+    (x.gate2 ? 'is-ok' : 'is-pending') +
+    '" title="' +
+    h(x.missing.join('、') || '全部完成') +
+    '">G2 人工三项检视 · ' +
+    counts(d, m) +
+    '/3 完成</span>' +
+    (already
+      ? '<span class="is-ok" title="版本提测审核通过 · ' + h(m.process.approval.commit) + '">版本提测审核通过</span>'
+      : '') +
+    '</div></div><div class="approval-bar-actions"><button class="btn primary" data-v5="approve" ' +
+    (!done || already || !can(state.role, 'review.perform') ? 'disabled' : '') +
+    '>检视通过</button></div></div></section>'
   );
 }
 
 function professionalPage(d, m) {
   const t = chosenTask(m) || { issueIds: [], status: '已完成' };
 
-  var left = issueCard(d, m, t) + manualCard(d, m, t) + feedbackCard(d, m, t);
+  const review = issueCard(d, m, t) + manualCard(d, m, t) + feedbackCard(d, m, t);
   return (
     exitPanel(d, m) +
-    roundsPanel(m) +
-    '<div class="v5-columns"><section class="v5-left">' +
-    left +
-    '</section><aside class="v5-right">' +
+    roundsPanel(d, m) +
+    '<div class="v5-columns"><aside class="v5-left">' +
     evidencePanel(d) +
-    '</aside></div>'
+    '</aside><section class="v5-right">' +
+    review +
+    '</section></div>'
   );
 }
 

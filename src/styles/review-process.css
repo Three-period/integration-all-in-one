@@ -6,6 +6,9 @@
 .v5-root .v35-panel {
   margin: 0 0 12px;
 }
+.review-exit {
+  margin-bottom: 0;
+}
 .v5-tabs {
   display: flex;
   gap: 8px;
@@ -27,13 +30,21 @@
 }
 .v5-columns {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
   gap: 15px;
-  align-items: start;
 }
 .v5-left,
 .v5-right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   min-width: 0;
+}
+.v5-root .v5-columns .v35-panel {
+  margin: 0;
+}
+.v5-columns .v35-panel:last-child {
+  flex-grow: 1;
 }
 .v5-evidence {
   border-bottom: 1px solid #e6eaf1;
@@ -126,23 +137,6 @@
   color: #667085;
   line-height: 1.7;
 }
-.v5-gates {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 8px 0;
-}
-.v5-gate {
-  border: 1px solid #dae2ed;
-  padding: 7px 9px;
-  border-radius: 6px;
-}
-.v5-gate div {
-  font-size: 11px;
-  color: #667085;
-  margin-top: 4px;
-  line-height: 1.6;
-}
 .v5-issue-block {
   border: 1px solid #dde4ee;
   border-radius: 7px;
@@ -187,8 +181,7 @@
   background: #fafcff;
 }
 @media (max-width: 900px) {
-  .v5-columns,
-  .v5-gates {
+  .v5-columns {
     grid-template-columns: 1fr;
   }
   .v5-table {
