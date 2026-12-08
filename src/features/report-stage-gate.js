@@ -22,7 +22,6 @@ export function initReportStageGate() {
   .v491-toolbar button{background:#fff;border:1px solid #d9e0eb;border-radius:5px;padding:6px 9px;font-size:12px;cursor:pointer;color:#344054}
   .v491-editor{min-height:210px;padding:20px;line-height:1.8;outline:0;white-space:normal;overflow-wrap:anywhere}
   .v491-editor:focus{box-shadow:inset 0 0 0 2px #9fc1ef}
-  .v491-editor h1{font-size:23px;margin:12px 0}.v491-editor h2{font-size:19px;margin:11px 0}.v491-editor h3{font-size:16px;margin:10px 0}
   .v49-locked-stage input:disabled,.v49-locked-stage select:disabled,.v49-locked-stage textarea:disabled,.v49-locked-stage button:disabled{cursor:not-allowed!important;opacity:.62}
   .v49-locked-stage [contenteditable="false"]{opacity:.65;cursor:default}
   `;

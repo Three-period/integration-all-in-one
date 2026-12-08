@@ -20,6 +20,12 @@
   --purple: #7a5af8;
   --purple-soft: #f0ecff;
   --shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+  --card-title-size: 13px;
+  --section-title-size: 14px;
+  --detail-title-size: 15px;
+  --detail-text-size: 12px;
+  --card-inline-inset: 17px;
+  --overlay-inline-inset: 20px;
 }
 * {
   box-sizing: border-box;
@@ -433,11 +439,11 @@ button:disabled {
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.02);
 }
 .card-pad {
-  padding: 17px;
+  padding: 17px var(--card-inline-inset);
 }
 .card-head {
   min-height: 48px;
-  padding: 0 17px;
+  padding: 0 var(--card-inline-inset);
   border-bottom: 1px solid #edf0f5;
   display: flex;
   align-items: center;
@@ -445,18 +451,15 @@ button:disabled {
   gap: 12px;
 }
 .card-title {
-  font-size: 13px;
+  font-size: var(--card-title-size);
   font-weight: 700;
 }
 .card-note {
   font-size: 11px;
   color: var(--light);
 }
-.section-title,
-.doc-main .archive-doc-item > summary {
-  font-size: 14px;
-}
 .section-title {
+  font-size: var(--section-title-size);
   font-weight: 700;
   margin: 0 0 14px;
 }
@@ -1067,11 +1070,11 @@ button:disabled {
   margin-top: 3px;
 }
 .detail-section h4 {
-  font-size: 12px;
+  font-size: var(--detail-text-size);
   margin: 0 0 9px;
 }
 .detail-section p {
-  font-size: 12px;
+  font-size: var(--detail-text-size);
   color: #475467;
   line-height: 1.7;
   margin: 0;
@@ -1410,6 +1413,15 @@ button:disabled {
 }
 .mini-list {
   padding: 5px 16px 13px;
+}
+.widget > :is(.compact-metrics, .mini-list, .todo, .activity, .chart-area, .people-bars) {
+  padding-inline: var(--card-inline-inset);
+}
+.widget > .chart-area {
+  padding-block: 16px;
+}
+.widget > .people-bars {
+  padding-block: 17px;
 }
 .mini-list-row {
   display: flex;
@@ -2383,14 +2395,14 @@ button:disabled {
 }
 .modal-head {
   height: 58px;
-  padding: 0 19px;
+  padding: 0 var(--overlay-inline-inset);
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 .modal-head h3 {
-  font-size: 15px;
+  font-size: var(--detail-title-size);
   margin: 0;
 }
 .modal-close {
@@ -2401,10 +2413,10 @@ button:disabled {
   line-height: 1;
 }
 .modal-body {
-  padding: 19px;
+  padding: 19px var(--overlay-inline-inset);
 }
 .modal-foot {
-  padding: 13px 19px;
+  padding: 13px var(--overlay-inline-inset);
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: flex-end;
@@ -2421,7 +2433,6 @@ button:disabled {
   display: block;
 }
 .drawer {
-  --drawer-title-font-size: 15px;
   position: fixed;
   top: 0;
   right: -520px;
@@ -2439,23 +2450,23 @@ button:disabled {
 }
 .drawer-head {
   height: 60px;
-  padding: 0 20px;
+  padding: 0 var(--overlay-inline-inset);
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 .drawer-head h3 {
-  font-size: var(--drawer-title-font-size);
+  font-size: var(--detail-title-size);
   margin: 0;
 }
 .drawer-body {
-  padding: 19px;
+  padding: 19px var(--overlay-inline-inset);
   overflow: auto;
   flex: 1;
 }
 .drawer-foot {
-  padding: 13px 19px;
+  padding: 13px var(--overlay-inline-inset);
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: flex-end;
@@ -2904,11 +2915,14 @@ button:disabled {
 .req-list-panel {
   overflow: hidden;
 }
+.req-list-panel:has(> .req-create-row) {
+  --document-list-inset: 12px;
+}
 .req-create-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 11px 12px;
+  padding: 11px var(--document-list-inset, 12px);
   border-bottom: 1px solid var(--line);
 }
 .req-create-row .btn {
@@ -2985,6 +2999,12 @@ button:disabled {
   border-bottom: 1px solid #eef1f5;
   color: var(--text);
   white-space: nowrap;
+}
+.req-list-panel:has(> .req-create-row) :is(.req-table, .design-table) :is(th, td):first-child {
+  padding-inline-start: var(--document-list-inset);
+}
+.req-list-panel:has(> .req-create-row) :is(.req-table, .design-table) :is(th, td):last-child {
+  padding-inline-end: var(--document-list-inset);
 }
 .req-table tbody tr:first-child {
   background: #f0f6ff;
@@ -3222,7 +3242,7 @@ button:disabled {
   min-height: 100%;
 }
 .req-form-pane {
-  padding: 20px 22px 26px;
+  padding: 20px var(--overlay-inline-inset) 26px;
   min-width: 0;
 }
 .req-form-heading {
@@ -3452,7 +3472,7 @@ button:disabled {
   margin-top: 3px;
 }
 .req-drawer-large .drawer-foot {
-  padding: 12px 20px;
+  padding: 12px var(--overlay-inline-inset);
 }
 .req-foot-link {
   border: 0;
@@ -5075,10 +5095,10 @@ button:disabled {
 }
 .release-summary .closing-panel-head {
   height: auto;
-  padding: 1em 13px;
+  padding: 1em var(--closing-panel-inset);
 }
 .release-summary .closing-form {
-  padding: 1em 13px;
+  padding: 1em var(--closing-panel-inset);
 }
 .release-summary .kv-grid {
   padding-block: 0;
@@ -5103,7 +5123,7 @@ button:disabled {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .project-detail-content {
-  --detail-inset: 22px;
+  --detail-inset: var(--overlay-inline-inset);
   padding: 18px var(--detail-inset) 22px;
 }
 .closure-drawer-content > :is(.req-form-grid, .release-review) {
@@ -5136,9 +5156,10 @@ button:disabled {
   border-bottom: 1px solid var(--line);
 }
 .archived-project-docs {
-  font-size: 12px;
+  font-size: var(--detail-text-size);
 }
 .archived-project-docs .archive-doc-item > summary {
+  font-size: var(--card-title-size);
   font-weight: 650;
 }
 .archived-project-docs .archive-doc-item > .doc-list {
@@ -5150,14 +5171,17 @@ button:disabled {
 }
 /* 发布资料入口与版本资料共用紧凑的信息层级。 */
 .release-materials {
-  font-size: 12px;
+  font-size: var(--detail-text-size);
 }
 .release-materials strong {
-  font-size: 12px;
+  font-size: var(--detail-text-size);
   font-weight: 650;
 }
-.material-package > .section-title {
-  font-size: var(--drawer-title-font-size);
+.material-package {
+  padding-inline: 0;
+}
+.material-package .section-title {
+  font-size: var(--detail-title-size);
 }
 .material-package .archive-doc-item {
   border-bottom: 0;
@@ -5196,6 +5220,7 @@ button:disabled {
   }
 }
 .closing-panel {
+  --closing-panel-inset: 13px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -5207,13 +5232,13 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 13px;
+  padding: 0 var(--closing-panel-inset);
   border-bottom: 1px solid var(--line);
 }
 .closing-panel-head h3 {
   margin: 0;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--card-title-size);
 }
 .closing-panel-head p {
   margin: 4px 0 0;
@@ -5231,7 +5256,13 @@ button:disabled {
   height: 30px;
 }
 .closing-form {
-  padding: 15px;
+  padding: 15px var(--closing-panel-inset);
+}
+.closing-form > .release-table-wrap :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+.closing-form > .release-table-wrap :is(th, td):last-child {
+  padding-inline-end: 0;
 }
 .closing-form .req-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5244,7 +5275,7 @@ button:disabled {
 .closing-form .req-form-field input,
 .closing-form .req-form-field select,
 .closing-form .req-form-field textarea {
-  font-size: 11px;
+  font-size: var(--detail-text-size);
 }
 .closing-form .req-form-field textarea {
   height: 88px;
@@ -6378,6 +6409,7 @@ button:disabled {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .ops2-card {
+  --ops-card-inset: 14px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -6388,15 +6420,15 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 12px var(--ops-card-inset);
   border-bottom: 1px solid #eef1f5;
 }
 .ops2-card-head strong {
-  font-size: 12px;
+  font-size: var(--card-title-size);
   color: var(--ink);
 }
 .ops2-card-body {
-  padding: 13px 14px;
+  padding: 13px var(--ops-card-inset);
 }
 .ops2-metrics {
   display: grid;
@@ -6631,6 +6663,12 @@ button:disabled {
   padding: 0 10px;
   border-bottom: 1px solid #eef1f5;
   white-space: nowrap;
+}
+.ops2-card > .ops2-table-wrap :is(th, td):first-child {
+  padding-inline-start: var(--ops-card-inset);
+}
+.ops2-card > .ops2-table-wrap :is(th, td):last-child {
+  padding-inline-end: var(--ops-card-inset);
 }
 .ops2-table tbody tr:hover {
   background: #f7f9fc;
@@ -7082,7 +7120,6 @@ button:disabled {
   padding: 13px;
   min-height: 130px;
   outline: 0;
-  font-size: 12px;
   color: #344054;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -7364,7 +7401,7 @@ button:disabled {
 }
 .v35-panel-head h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--card-title-size);
 }
 .v35-panel-body {
   padding: 14px;

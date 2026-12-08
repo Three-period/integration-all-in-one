@@ -77,7 +77,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--section-title-size);
 }
 .approval-bar-head p {
   margin: 4px 0 0;

@@ -9,7 +9,19 @@
 
 [data-doc-editor] {
   min-width: 0;
+  font-family: inherit;
+  font-size: var(--card-title-size);
   overflow-wrap: anywhere;
+}
+
+[data-doc-editor] h1 {
+  font-size: 21px;
+}
+[data-doc-editor] h2 {
+  font-size: 18px;
+}
+[data-doc-editor] h3 {
+  font-size: var(--detail-title-size);
 }
 
 .document-tools-upload {
