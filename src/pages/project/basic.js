@@ -1,6 +1,5 @@
 /** 项目基本信息页：项目基础信息表单、审核人配置、操作记录与项目通知。 */
 import { App } from '../../core/app.js';
-import { commonHead } from '../../components/shell.js';
 import { renderProjectShell } from './shell.js';
 import { renderApprovalBar, renderApproverConfig } from '../../features/stage-approval.js';
 import { project } from '../../store/state.js';
@@ -11,19 +10,12 @@ const NOTICE_CARD = `<div class="card card-pad"><h3 class="section-title">项目
 
 function renderProjectBasic() {
   const p = project();
-  const head = commonHead(
-    '项目管理 / 基本信息',
-    '基本信息',
-    '维护项目基础数据、审核人与操作记录。',
-    '<button class="btn" data-action="share">共享</button><button class="btn" data-action="open-audit">操作记录</button>',
-  );
   const form =
     '<section class="card card-pad basic-info-card"><div class="card-head"><b>项目基础信息</b></div>' +
     App.renderProjectFormFields(p, 'edit') +
     '<div class="form-foot"><button class="btn primary" data-v47="save-basic">保存项目基础信息</button></div></section>';
   return renderProjectShell(
-    head +
-      renderApprovalBar('planning') +
+    renderApprovalBar('planning') +
       form +
       renderApproverConfig() +
       '<div class="grid cols-2 basic-side-grid">' +
