@@ -18,6 +18,7 @@ const commands = {
   'approval-action': 'submit confirm',
   v47: 'create-project save-basic',
   'req-action': 'save submit comment',
+  'design-page-action': 'save-test-plan',
   'req-page-action': 'save submit create-and-continue',
   'design-drawer-action': 'save submit comment request-change',
   v35: 'save-repo save-self submit-self submit-smoke request-ai request-formal batch-fix confirm-fix mark-fix confirm-dispute-batch confirm-dispute verdict offline-save save-manual approve handoff',

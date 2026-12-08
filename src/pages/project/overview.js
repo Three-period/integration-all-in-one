@@ -43,7 +43,7 @@ function archiveDocumentGroups(record) {
   };
   const withOrigin = (item, body) =>
     item.reusedFrom ? '沿用版本 · ' + item.reusedFrom.version + '\n' + body : body;
-  const closure = commit
+  const closure = commit && archive.status !== '退回冻结'
     ? getVersionAnchor().closures?.find((item) => item.commit === commit)
     : null;
   const groups = [
@@ -154,10 +154,13 @@ function archiveDocumentGroups(record) {
 }
 
 function materialRecords() {
-  const records = releaseHistory(getVersionAnchor())
-    .filter((item) => item.archive)
-    .slice()
-    .reverse();
+  const anchor = getVersionAnchor();
+  const records = [...releaseHistory(anchor).filter((item) => item.archive), ...(anchor.frozenMaterials || [])]
+    .reverse()
+    .sort((a, b) =>
+      (Date.parse(b.archive.frozenAt || b.archive.at) || 0) -
+      (Date.parse(a.archive.frozenAt || a.archive.at) || 0),
+    );
   return records.length || state.projectId !== 'thermal' ? records : THERMAL_MATERIAL_SAMPLES;
 }
 
@@ -210,13 +213,15 @@ function codeDetails(record) {
   );
 }
 
-function openMaterialPackage(commit) {
-  const record = materialRecords().find((item) => item.commit === commit);
+export function openMaterialPackage(
+  record,
+  footer = '<button class="btn" data-project-material-action="close">关闭</button>',
+) {
   if (!record) return;
   const groups = archiveDocumentGroups(record).filter(([, docs]) => docs.length);
   openDrawer(
     '版本资料 · ' + record.version,
-    '<div class="card-pad archived-project-docs"><h3 class="section-title">文档</h3><div class="doc-list">' +
+    '<div class="card-pad archived-project-docs material-package"><h3 class="section-title">文档</h3><div class="doc-list">' +
       (groups
         .map(
           ([stage, docs]) =>
@@ -230,10 +235,10 @@ function openMaterialPackage(commit) {
       '</div><div class="detail-section"><h3 class="section-title">代码</h3>' +
       codeDetails(record) +
       '</div></div>',
-    '<button class="btn" data-project-material-action="close">关闭</button>',
+    footer,
+    state.projectId,
   );
 }
-App.openProjectMaterialPackage = openMaterialPackage;
 
 function packageTable(records) {
   return (
@@ -368,7 +373,8 @@ document.addEventListener('click', (event) => {
   if (!control) return;
   const { projectMaterialAction, materialCommit, materialView, materialStage, materialType } =
     control.dataset;
-  if (projectMaterialAction === 'package') return openMaterialPackage(materialCommit);
+  if (projectMaterialAction === 'package')
+    return openMaterialPackage(materialRecords().find((item) => item.commit === materialCommit));
   if (projectMaterialAction === 'close') return closeDrawer();
   const selection = materialsState();
   if (projectMaterialAction === 'view') selection.view = materialView;

@@ -47,7 +47,7 @@ const SPINE_X = c2(1) + P1 / 2; // 设计分支起点
  * kind：content 阶段节点 / approval 审核节点 / end 终点 / special 特殊流程。
  * docType：设计文档节点对应的文档类型；report：测试节点对应的报告类型。
  */
-function nodes(h) {
+export function flowDiagramNodes(h) {
   const lane = (n, types, y, docs) =>
     docs.map(([key, label, docType, col, kind]) => ({
       key: key + n,
@@ -616,7 +616,7 @@ function renderSection(s) {
  *   specTip 软件规格书提示（status、owner）；以及若干 done 判断（planningSubmitted 等）。
  */
 export function renderFlowDiagram(h) {
-  const list = nodes(h);
+  const list = flowDiagramNodes(h);
   const byKey = Object.create(null);
   list.forEach((n) => {
     const value = h.stateOf(n);

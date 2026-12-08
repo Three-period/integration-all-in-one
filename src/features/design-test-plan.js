@@ -6,6 +6,7 @@ import { esc } from '../core/dom.js';
 import { getFlow } from '../store/lifecycle.js';
 import { isCut } from '../domain/flow-cuts.js';
 import { recordDeliveryTestPlan } from './delivery-run.js';
+import { finishTestPlan } from './testing-tasks.js';
 import { project, state } from '../store/state.js';
 
 const sections = [
@@ -46,7 +47,7 @@ function safeSectionHtml(html) {
 
 export function renderTestPlan() {
   const editable = canEditTestPlan();
-  const plan = getFlow().docs.testPlan || {};
+  const plan = getFlow().docs.testPlan || getFlow().returnedTestPlanDraft || {};
   return (
     '<section class="req-list-panel design-test-plan" data-test-plan>' +
     '<div class="req-create-row"><strong>测试总体方案</strong></div>' +
@@ -92,6 +93,15 @@ export function saveTestPlan(root) {
   if (sections.some(([key]) => plan[key])) docs.testPlan = plan;
   else delete docs.testPlan;
   recordDeliveryTestPlan(docs.testPlan || null);
+  if (docs.testPlan) {
+    const flow = getFlow();
+    if (flow.needsRevisedTestPlan) {
+      delete flow.needsRevisedTestPlan;
+      if (isStageDone('design')) project().flowStatus = '开发阶段';
+    }
+    delete flow.returnedTestPlanDraft;
+    finishTestPlan();
+  }
   return true;
 }
 

@@ -1,6 +1,6 @@
 import { normalizeMockDocument, registerDocumentTools } from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
-import { getDevPrep, getDevReview, getVersionAnchor } from '../store/lifecycle.js';
+import { getDevPrep, getDevReview, getFlow, getVersionAnchor } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
 import { closeDrawer, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
@@ -200,8 +200,8 @@ function nextReleaseFields(d) {
     '</select></div>' +
     '<div class="v35-field"><label for="nextReleaseVersion">GitLab 新版本</label>' +
     '<input id="nextReleaseVersion" placeholder="例如 V2.7" value="' +
-    escText(current?.commit !== baseline.commit ? current?.releaseVersion || '' : '') +
-    '"></div>'
+    escText(getFlow().deliveryRun?.version || (current?.commit !== baseline.commit ? current?.releaseVersion || '' : '')) +
+    '"' + (getFlow().deliveryRun?.version ? ' readonly' : '') + '></div>'
   );
 }
 
@@ -857,7 +857,7 @@ export function initDevReview() {
       const history = publishedVersions();
       const baseline = history.at(-1);
       const repo = document.querySelector('#v35Repo').value.trim();
-      const releaseVersion = document.querySelector('#nextReleaseVersion')?.value.trim();
+      const releaseVersion = getFlow().deliveryRun?.version || document.querySelector('#nextReleaseVersion')?.value.trim();
       const changeId = document.querySelector('#releaseChange')?.value;
       const change = releaseChanges(baseline).find((item) => item.id === changeId);
       if (
@@ -894,7 +894,8 @@ export function initDevReview() {
         repo: d.repo,
         branch: d.branch,
         fixSummary,
-        ...(baseline ? { releaseVersion, changeId } : {}),
+        ...(releaseVersion ? { releaseVersion } : {}),
+        ...(baseline ? { changeId } : {}),
       });
       d.smokes.push(Object.assign({}, p.smoke, { commit: commit, owner: owner }));
       d.selfTests.push(Object.assign({}, p.self, { commit: commit, owner: owner }));

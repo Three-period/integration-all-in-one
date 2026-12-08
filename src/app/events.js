@@ -1,4 +1,5 @@
 /** 全局事件：data-nav / data-action 点击分发与页面级事件绑定。 */
+import { myTestingTasks } from '../features/testing-tasks.js';
 import { App } from '../core/app.js';
 import { closeDrawer, modalForm, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
@@ -126,6 +127,25 @@ export function bindGlobal() {
         state.lifecycleStage = 'testing';
         setView('project-lifecycle');
         break;
+      case 'open-testing-task': {
+        const task = myTestingTasks().find(
+          (item) => item.projectId === el.dataset.project && item.key === el.dataset.task,
+        );
+        if (!task) return;
+        state.projectId = task.projectId;
+        state.projectSection = 'lifecycle';
+        if (task.kind === 'plan') {
+          App.designInit();
+          state.lifecycleStage = 'design';
+          state.designTestPlanOpen = true;
+        } else {
+          App.testingInit();
+          state.lifecycleStage = 'testing';
+          state.testingSection = 'system';
+        }
+        setView('project-lifecycle');
+        break;
+      }
       case 'open-dev-project':
         if (state.role !== 'developer' || !projects[el.dataset.project]) return;
         state.projectId = el.dataset.project;

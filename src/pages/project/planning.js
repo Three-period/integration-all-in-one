@@ -12,7 +12,7 @@ import { FINAL_DESIGN_STATUSES, currentDesignRecord } from '../../domain/design.
 import { flowNodeState, stageState } from '../../domain/stages.js';
 import { isTestKindEnabled } from '../../domain/testing.js';
 import { approvalRequests, getDevReview } from '../../store/lifecycle.js';
-import { renderFlowDiagram } from './flow-diagram.js';
+import { flowDiagramNodes, renderFlowDiagram } from './flow-diagram.js';
 import { isStageDone, projectDesignType } from '../../features/lifecycle-flow.js';
 import { getHandoffCommit, getReleaseGate } from '../../features/version-anchor.js';
 import { testPlanState } from '../../features/design-test-plan.js';
@@ -294,10 +294,20 @@ function diagramStateOf(ctx) {
   };
 }
 
-function renderDiagram(ctx) {
+function flowContext() {
+  const p = project();
+  return {
+    stageStateOf: (stage) => stageState(stage, isStageDone),
+    designType: projectDesignType(),
+    isTestEnabled: (kind) => isTestKindEnabled(p, kind),
+    approvalStatus: (stage) => stageApprovalStatus(stage),
+  };
+}
+
+function diagramContext(ctx) {
   App.designInit();
   const spec = currentDesignRecord(state.designRecords || [], '软件规格书');
-  return renderFlowDiagram({
+  return {
     stateOf: diagramStateOf(ctx),
     designType: ctx.designType,
     testReviewState,
@@ -311,17 +321,26 @@ function renderDiagram(ctx) {
     releaseGate: getReleaseGate(),
     testPlan: TEST_PLAN_NODE,
     versionHandoff: VERSION_HANDOFF_NODE,
+  };
+}
+
+export function testReturnTargets(origin) {
+  const ctx = diagramContext(flowContext());
+  const nodes = flowDiagramNodes(ctx);
+  const source = nodes.find((node) => node.report === origin);
+  const multiStage = ['tester', 'testManager'].includes(state.role);
+  return nodes.filter((node) => {
+    if (node.kind !== 'content' || node.key === 'noDesign') return false;
+    if (node.key === 'coding') return true;
+    if (!multiStage || !['planning', 'requirements', 'design', 'testing'].includes(node.stage))
+      return false;
+    if (!['done', 'current'].includes(ctx.stateOf(node))) return false;
+    return !node.report || (source && node.x < source.x);
   });
 }
 
 function renderPlanning() {
-  const p = project();
-  const ctx = {
-    stageStateOf: (stage) => stageState(stage, isStageDone),
-    designType: projectDesignType(),
-    isTestEnabled: (kind) => isTestKindEnabled(p, kind),
-    approvalStatus: (stage) => stageApprovalStatus(stage),
-  };
+  const ctx = flowContext();
   const rows = FLOW_ROWS.map((row, r) => {
     let prevDone = false;
     const items = row.nodes
@@ -355,7 +374,7 @@ function renderPlanning() {
   return (
     '<div class="lc-flow"><div class="lc-flow-head"><h2>流程流转图</h2><ul class="lc-legend"><li class="is-done">已完成</li><li class="is-current">进行中</li><li class="is-pending">未开始</li><li class="is-skipped">不涉及</li><li class="is-approval">审核节点</li><li class="is-back">退回路径</li><li class="is-special">特殊流程</li></ul></div>' +
     '<div class="lc-diagram">' +
-    renderDiagram(ctx) +
+    renderFlowDiagram(diagramContext(ctx)) +
     '</div><div class="lc-rows">' +
     rows +
     '</div></div>'

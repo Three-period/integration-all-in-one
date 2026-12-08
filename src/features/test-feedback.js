@@ -5,15 +5,19 @@ import { esc } from '../core/dom.js';
 import { project, state } from '../store/state.js';
 import { bugBlank, ensureBugRecords } from '../store/bugs.js';
 import {
-  approvalRequests,
   createReviewModel,
   documentId,
   getDevReview,
+  getFlow,
 } from '../store/lifecycle.js';
 import { closeDrawer, closeModal, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
-import { canExecuteTest, canReturnTest, TEST_APPROVAL_STAGES } from './test-stage-access.js';
+import { canExecuteTest, canReturnTest } from './test-stage-access.js';
 import { getReleaseGate } from './version-anchor.js';
+import { freezeAndRestart, freezesMaterials, invalidateDownstreamTests } from './test-return.js';
+import { testReturnTargets } from '../pages/project/planning.js';
+import { setView } from '../core/navigation.js';
+import { syncSystemTestingTask } from './testing-tasks.js';
 
 const kinds = { smoke: '冒烟测试', single: '单板测试', long: '长运测试', system: '整机测试' };
 const fields = { phenomenon: '问题现象', requirement: '整改要求', expected: '预期结果' };
@@ -86,6 +90,7 @@ function feedbackRounds(rounds) {
         esc(r.foundCommit) +
         '</h4>' +
         line('测试反馈', r.actor + ' · ' + r.at) +
+        (r.returnTarget ? line('退回阶段', r.returnTarget) : '') +
         Object.entries(fields)
           .map(([k, label]) => line(label, r[k]))
           .join('') +
@@ -303,8 +308,8 @@ export function returnControl(kind) {
   const available = kind ? canReturnTest(kind) : Object.keys(kinds).some(canReturnTest);
   const context = { kind, commit: gate.commit, project: state.projectId };
   if (!available)
-    return '<button class="btn" disabled title="当前角色或测试环节不可退回">退回开发整改</button>';
-  return button('open-return', '退回开发整改', context);
+    return '<button class="btn" disabled title="当前角色或测试环节不可退回">退回整改</button>';
+  return button('open-return', '退回整改', context);
 }
 
 export function testingRegressionActions(row) {
@@ -360,40 +365,91 @@ export function archiveReviewProcess(d) {
   d.reviewV5 = createReviewModel();
 }
 
-function returnToDevelopment(d, row, round) {
-  archiveReviewProcess(d);
-  const current = d.commits.find((c) => c.commit === d.commit);
-  if (current) {
-    current.repo ??= d.repo;
-    current.branch ??= d.branch;
-  }
-  d.handoff = false;
-  d.approval = null;
-  d.formalRequest = null;
-  d.prep = { owner: d.developer, smoke: null, self: null };
-  d.v47NeedsNewCommit = true;
-  row.testFeedback.rounds.push(round);
-  row.testFeedback.verifyCommit = '';
-  row.status = '待整改';
-  row.updated = round.at;
-  for (const req of approvalRequests) {
-    if (
-      req.projectId === state.projectId &&
-      TEST_APPROVAL_STAGES.includes(req.stage) &&
-      req.status === '待审核'
-    ) {
-      req.status = '已失效';
-      req.invalidReason = '测试退回开发整改 · ' + row.id + ' · ' + round.foundCommit;
+function returnDraftOptions(kind) {
+  return testReturnTargets(kind).map((node) =>
+    '<option value="' + esc(node.key) + '"' + (node.key === 'coding' ? ' selected' : '') +
+    '>' + esc(node.label) + '</option>',
+  ).join('');
+}
+
+function showReturnImpact(modal, kind) {
+  const select = modal.querySelector('[data-return-target]');
+  const target = testReturnTargets(kind).find((node) => node.key === select?.value);
+  if (!target) return;
+  modal.querySelector('[data-return-impact]').textContent = '退回至' + target.label + '。' +
+    (freezesMaterials(target)
+      ? '当前文档和代码将冻结到项目资料，并开启下一版本。'
+      : target.report ? '沿用当前资料版本和 Commit，重新执行相关测试。'
+        : '沿用当前资料版本，整改后提交新的 GitLab Commit。');
+}
+
+function returnForCorrection(d, defect, round, target, gate) {
+  const freeze = freezesMaterials(target);
+  if (freeze) freezeAndRestart(target, gate, d, round.at, round.actor);
+  invalidateDownstreamTests(target, gate.commit);
+  if (!target.report) {
+    archiveReviewProcess(d);
+    const current = d.commits.find((c) => c.commit === d.commit);
+    if (current) {
+      current.repo ??= d.repo;
+      current.branch ??= d.branch;
     }
+    d.handoff = false;
+    d.approval = null;
+    d.formalRequest = null;
+    d.prep = { owner: d.developer, smoke: null, self: null };
+    d.v47NeedsNewCommit = true;
+    if (!freeze) project().flowStatus = '开发阶段';
+  } else {
+    project().flowStatus = target.report === 'system' ? '整机测试' : '测试阶段';
+    project().progress = target.report === 'system' ? 70 : 60;
+    state.testingSection = target.report;
   }
-  project().flowStatus = '开发阶段';
+  defect.testFeedback.rounds.push(round);
+  defect.testFeedback.verifyCommit = target.report ? gate.commit : '';
+  defect.status = target.report ? '待回归验证' : '待整改';
+  defect.updated = round.at;
+  const flow = getFlow();
+  flow.testReturnRevision = (flow.testReturnRevision || 0) + 1;
   d.log.unshift({
     at: round.at,
     commit: round.foundCommit,
-    text: kinds[row.testFeedback.kind] + '退回整改 · ' + row.id,
+    text: kinds[defect.testFeedback.kind] + '退回至' + target.label + ' · ' + defect.id,
   });
 }
+
+function openReturnDestination(target) {
+  if (target.stage === 'planning') {
+    state.projectSection = 'basic';
+    setView('project-basic');
+    return;
+  }
+  if (['requirements', 'design'].includes(target.stage)) {
+    state.lifecycleStage = target.stage;
+    state.projectSection = 'lifecycle';
+    if (target.stage === 'design') {
+      App.designInit();
+      state.designTestPlanOpen = target.key === 'testPlan';
+      if (target.docType) state.designCategory = target.docType;
+    }
+    setView('project-lifecycle');
+    return;
+  }
+  App.render();
+}
+
 export function initTestFeedback() {
+  document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!input.matches('[data-return-kind], [data-return-target]')) return;
+    const modal = input.closest('#modalRoot.show');
+    if (!modal) return;
+    const kind = modal.querySelector('[data-return-kind]')?.value ||
+      modal.querySelector('[data-feedback=submit]')?.dataset.kind;
+    if (input.matches('[data-return-kind]'))
+      modal.querySelector('[data-return-target]').innerHTML = returnDraftOptions(kind);
+    showReturnImpact(modal, kind);
+  });
   document.addEventListener('click', (event) => {
     const el = event.target.closest('[data-feedback]');
     if (!el) return;
@@ -444,7 +500,7 @@ export function initTestFeedback() {
       showToast('测试版本或缺陷状态已变化，请查看当前记录。', 'warn');
       return;
     }
-    const attrs = { project: pid, kind, commit, ...(id ? { id } : {}) };
+    const attrs = { project: pid, kind, commit, revision: getFlow().testReturnRevision || 0, ...(id ? { id } : {}) };
     if (action === 'open-return') {
       const body =
         '<div data-owner-project="' +
@@ -459,6 +515,9 @@ export function initTestFeedback() {
               .map(([key, label]) => '<option value="' + key + '">' + label + '</option>')
               .join('') +
             '</select></label>') +
+        '<label class="field">退回阶段 *<select data-return-target required aria-describedby="returnImpact">' +
+        returnDraftOptions(kind) +
+        '</select></label><p id="returnImpact" class="mini-note" data-return-impact></p>' +
         Object.entries(fields)
           .map(
             ([key, label]) =>
@@ -472,11 +531,12 @@ export function initTestFeedback() {
         '</div>';
       openModal(
         'test-feedback',
-        id ? '回归未通过 · 再次退回开发整改' : '退回开发整改',
+        id ? '回归未通过 · 再次退回整改' : '退回整改',
         body,
         '<button class="btn" data-action="close-modal">取消</button>' +
-          button('submit', '提交并退回开发', attrs),
+          button('submit', '提交并退回', attrs),
       );
+      showReturnImpact(document.querySelector('#modalRoot.show'), kind);
       return;
     }
     const at = timestamp(),
@@ -487,12 +547,19 @@ export function initTestFeedback() {
       row.updated = at;
       row.actual = at;
       row.conclusion = '回归通过 · ' + commit;
+      syncSystemTestingTask();
       App.render();
       showToast('回归验证通过，缺陷已关闭');
       return;
     }
     if (action !== 'submit') return;
-    const round = { foundCommit: commit, at, actor, repairs: [] };
+    const selected = document.querySelector('#modalRoot.show [data-return-target]')?.value;
+    const target = testReturnTargets(kind).find((node) => node.key === selected);
+    if (!target || Number(el.dataset.revision) !== (getFlow().testReturnRevision || 0)) {
+      showToast('流程已变化，请重新选择退回阶段', 'warn');
+      return;
+    }
+    const round = { foundCommit: commit, at, actor, repairs: [], returnTarget: target.label };
     for (const [key, label] of Object.entries(fields)) {
       const input = document.querySelector('#modalRoot.show [data-return-field="' + key + '"]');
       if (!input?.value.trim()) {
@@ -518,10 +585,10 @@ export function initTestFeedback() {
     };
     if (row) row.testFeedback.rounds.at(-1).verification = { result: '未通过', commit, at, actor };
     else state.bugRecords.unshift(defect);
-    returnToDevelopment(d, defect, round);
+    returnForCorrection(d, defect, round, target, gate);
     closeModal();
     closeDrawer();
-    App.render();
-    showToast('已退回开发整改 · ' + defect.id);
+    openReturnDestination(target);
+    showToast('已退回整改 · ' + target.label + ' · ' + defect.id);
   });
 }

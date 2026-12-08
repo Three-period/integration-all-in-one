@@ -33,7 +33,7 @@ const viewerControls = [
 const returnEntry = '[data-feedback="open-return"]:not([data-id])';
 const returnModal = '#modalRoot.show:has([data-feedback="submit"]:not([data-id]))';
 const returnFormControls =
-  '[data-return-field], [data-return-kind], [data-feedback="submit"]:not([data-id])';
+  '[data-return-field], [data-return-kind], [data-return-target], [data-feedback="submit"]:not([data-id])';
 
 function isAllowed(el) {
   if (canExecuteTest('system')) {

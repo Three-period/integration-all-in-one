@@ -29,6 +29,7 @@ export function isStageDone(stage) {
   if (stage === 'requirements' && isCut(project()?.flowCuts, 'requirements-delivery'))
     return isStageDone('planning');
   if (stage === 'design' && isStageDone('requirements')) {
+    if (getFlow().needsRevisedTestPlan && !isCut(project().flowCuts, 'testPlan')) return false;
     const enabled = requiredDesignDocs();
     if (
       enabled.length < projectDesignDocTypes().length &&

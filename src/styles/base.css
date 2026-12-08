@@ -5131,9 +5131,6 @@ button:disabled {
   gap: 6px;
   padding-block: 11px;
 }
-.release-materials strong {
-  font-size: var(--drawer-title-font-size);
-}
 .archived-project-docs .archive-doc-item {
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
@@ -5150,6 +5147,23 @@ button:disabled {
 .archived-project-docs .archive-doc-item p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* 发布资料入口与版本资料共用紧凑的信息层级。 */
+.release-materials {
+  font-size: 12px;
+}
+.release-materials strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+.material-package > .section-title {
+  font-size: var(--drawer-title-font-size);
+}
+.material-package .archive-doc-item {
+  border-bottom: 0;
+}
+.material-package .archive-doc-item + .archive-doc-item {
+  border-top: 1px solid var(--line);
 }
 .closure-version-fields > div {
   display: grid;

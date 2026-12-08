@@ -8,6 +8,7 @@ import { isTestKindEnabled, reportReadiness as reportReadinessRule } from '../do
 import { getHandoffCommit, getReleaseGate } from './version-anchor.js';
 import { canExecuteTest, testKindInScope } from './test-stage-access.js';
 import { project, state } from '../store/state.js';
+import { syncSystemTestingTask } from './testing-tasks.js';
 
 /** V54 文档驱动的阶段审批 */
 export function initDocumentApproval() {
@@ -132,6 +133,19 @@ export function initDocumentApproval() {
       });
     }
   };
+  App.testReportsForCommit = (commit) => REPORT_KINDS.flatMap((kind) =>
+    reportRows(kind).filter((row) => row.commit === commit),
+  );
+  App.invalidateTestReports = (commit, kinds) => {
+    for (const kind of kinds) {
+      for (const row of reportRows(kind)) {
+        if (row.commit === commit) row.status = '已失效';
+      }
+    }
+    if (state.v54Draft?.projectId === state.projectId && kinds.includes(state.v54Draft.kind))
+      state.v54Draft = null;
+  };
+
   App.testReportStarted = (kind, commit) => reportRows(kind).some((row) => row.commit === commit);
 
   // The testing section is now a read-only report index. The existing V491 rich
@@ -394,6 +408,7 @@ export function initDocumentApproval() {
       const gate = getReleaseGate();
       if (gate.testPass) project().flowStatus = '发布阶段';
       else if (gate.preTestPass) project().flowStatus = '整机测试';
+      syncSystemTestingTask();
     }
     App.render();
     showToast(

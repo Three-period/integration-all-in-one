@@ -36,6 +36,7 @@ import {
 } from './lifecycle-flow.js';
 import { nowStamp } from './dev-review.js';
 import { getReleaseGate } from './version-anchor.js';
+import { notifyTestPlan, syncSystemTestingTask } from './testing-tasks.js';
 import { project, state } from '../store/state.js';
 
 export const APPROVAL_TITLES = {
@@ -287,10 +288,11 @@ const EFFECTS = {
       if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
         req.runId = deliveryRun().id;
       recordDeliveryDocument(req, rec);
+      if (req.deliverable.docType === '软件规格书') notifyTestPlan(req);
     }
     if (!approved || f.steps.design || missingDesigns(record).length) return;
     f.steps.design = true;
-    p.flowStatus = '开发阶段';
+    p.flowStatus = isStageDone('design') ? '开发阶段' : '设计阶段';
     p.progress = Math.max(Number(p.progress) || 0, 40);
   },
   testing: applyTestDecision,
@@ -315,6 +317,7 @@ function applyTestDecision(req, approved, p, f, by) {
   const final = req.stage === 'systemTesting';
   p.progress = Math.max(Number(p.progress) || 0, final ? 82 : 70);
   p.flowStatus = final || getReleaseGate().testPass ? '发布阶段' : '整机测试';
+  if (!final) syncSystemTestingTask();
 }
 
 /** 每道测试审核都只批准当前版本的对应报告。 */

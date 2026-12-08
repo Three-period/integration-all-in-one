@@ -1,5 +1,6 @@
 /** 个人工作台：仪表盘、任务、流程、日历、联系人与文档。 */
 import { can } from '../../domain/permissions.js';
+import { myTestingTasks } from '../../features/testing-tasks.js';
 import { App } from '../../core/app.js';
 import { currentUser } from '../../core/auth.js';
 import { closeDrawer, openDrawer } from '../../components/overlays.js';
@@ -139,6 +140,16 @@ export function renderWorkbench() {
       SAMPLE_NAME +
       '</strong><small>Mock 项目</small></div><button class="btn primary" data-action="open-testing-sample">打开整改示例</button></div></div>' +
       widgets.todo;
+  }
+  const assigned = myTestingTasks();
+  if (assigned.length) {
+    widgets.todo = '<div class="mini-list">' + assigned.map((task) =>
+      '<div class="mini-list-row"><div class="grow"><strong>' + esc(task.title) +
+      '</strong><small>' + esc(projects[task.projectId].name) + ' · ' +
+      esc(task.commit || task.version || '当前版本') +
+      '</small></div><button class="btn" data-action="open-testing-task" data-project="' +
+      esc(task.projectId) + '" data-task="' + esc(task.key) + '">查看</button></div>',
+    ).join('') + '</div>' + widgets.todo;
   }
   const sizes = {
     notices: 'span-8',

@@ -13,7 +13,7 @@ import { can } from '../../domain/permissions.js';
 import { releaseHistory, releaseStatus } from '../../domain/release-gate.js';
 import { getDevReview, getFlow, getVersionAnchor } from '../../store/lifecycle.js';
 import { project, state } from '../../store/state.js';
-import { setView } from '../../core/navigation.js';
+import { openMaterialPackage } from './overview.js';
 import { archivedCommitLink, renderReleaseCommitDetails } from '../../features/test-feedback.js';
 import { getReleaseGate } from '../../features/version-anchor.js';
 import { logFlowNote } from '../../features/lifecycle-flow.js';
@@ -611,13 +611,10 @@ export function bindReleaseEvents() {
       if (name === 'open-ecn-detail') return openEcnDetail(record);
       if (name === 'open-code-detail') return openCodeDetail(record);
       if (!record.archive) return;
-      state.projectMaterials = { projectId: state.projectId, view: 'packages' };
-      state.overviewTab = 'docs';
-      state.projectSection = 'overview';
-      closeDrawer();
-      setView('project-overview');
-      App.openProjectMaterialPackage(commit);
-      return;
+      return openMaterialPackage(
+        record,
+        action('返回发布详情', 'open-record', commitData(record.commit)),
+      );
     }
     if (!canManage(gate) || commit !== gate.commit) {
       showToast('当前版本或角色不可办理此操作', 'warn');

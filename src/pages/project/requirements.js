@@ -30,7 +30,7 @@ function reqTemplate() {
   };
 }
 
-function reqInit() {
+export function reqInit() {
   if (getFlow().created) state.reqRecords ??= [];
   if (!state.reqRecords) {
     state.reqRecords = [
