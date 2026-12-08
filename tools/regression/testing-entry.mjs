@@ -22,10 +22,23 @@ async function clickDrawer(page, selector) {
   await page.click(target);
 }
 
+// Prepare the existing correction fixture without adding a demo entry to anyone's inbox.
+async function openTestingFixture(page) {
+  await page.evaluate(() => {
+    const fixture = document.createElement('button');
+    fixture.dataset.action = 'open-testing-sample';
+    document.body.append(fixture);
+    fixture.click();
+    // Workflow sync replays the click under its storage lock, so leave the fixture connected.
+  });
+  await page.waitForSelector('[data-stage=testing].active');
+  await page.evaluate(() => document.querySelector('body > [data-action=open-testing-sample]')?.remove());
+}
+
 try {
   await fresh();
   assert.equal(await qa.evaluate(loginAs, 'qa'), 'ok');
-  await qa.click('[data-action=open-testing-sample]');
+  await openTestingFixture(qa);
   const actions = '[data-approval-stage=testing] .approval-bar-actions';
   const entry = actions + ' [data-feedback=open-return]';
   await qa.waitForSelector(entry, { visible: true });
@@ -167,7 +180,7 @@ try {
   await dev.waitForSelector('#modalRoot.show', { visible: true });
   assert.match(await dev.$eval('#modalRoot h3', (el) => el.textContent), /GitLab 提交示例/);
   await qa.reload();
-  await qa.click('[data-action=open-testing-sample]');
+  await openTestingFixture(qa);
   await qa.waitForSelector('[data-stage=development].is-current');
   assert.equal(await qa.$('.testing-feedback'), null);
   await qa.click('[data-testing-section=defects]');
@@ -180,7 +193,7 @@ try {
   await qa.bringToFront();
   await fresh();
   assert.equal(await qa.evaluate(loginAs, 'qa'), 'ok');
-  await qa.click('[data-action=open-testing-sample]');
+  await openTestingFixture(qa);
   await qa.waitForSelector(entry + ':enabled');
   assert.equal(await qa.evaluate(loginAs, 'testlead'), 'ok');
   assert.equal(await qa.evaluate(runStep, { nav: 'portfolio' }), 'ok');

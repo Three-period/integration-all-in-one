@@ -36,7 +36,7 @@ import {
 } from './lifecycle-flow.js';
 import { nowStamp } from './dev-review.js';
 import { getReleaseGate } from './version-anchor.js';
-import { notifyTestPlan, syncSystemTestingTask } from './testing-tasks.js';
+import { notifyPlanningApproved, notifyPlanFollowup, notifyTestPlan, syncReleaseTask, syncSystemTestingTask } from './testing-tasks.js';
 import { project, state } from '../store/state.js';
 
 export const APPROVAL_TITLES = {
@@ -141,6 +141,7 @@ function testApprovalBlocker(stage, gate, reportIds) {
 
 /** 提交前检查：返回不能提交的原因，可以提交时返回空字符串。 */
 function submitBlocker(stage, deliverable) {
+  if (stage === 'design' && !can(state.role, 'design.author')) return '当前角色仅可查看设计文档';
   const testStage = TEST_APPROVAL_STAGES.includes(stage);
   const cuts = project().flowCuts;
   if (
@@ -257,6 +258,7 @@ const EFFECTS = {
   planning(req, approved, p, f) {
     if (!approved) return;
     f.steps.planning = true;
+    notifyPlanningApproved(req);
     p.status = '进行中';
     p.flowStatus = isStageDone('design')
       ? '开发阶段'
@@ -272,6 +274,7 @@ const EFFECTS = {
     if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
       req.runId = deliveryRun().id;
     recordDeliveryDocument(req, rec);
+    notifyTestPlan(deliveryRun().id);
     if (f.steps.requirements) return;
     f.steps.requirements = true;
     p.flowStatus = isStageDone('design') ? '开发阶段' : '设计阶段';
@@ -288,7 +291,10 @@ const EFFECTS = {
       if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
         req.runId = deliveryRun().id;
       recordDeliveryDocument(req, rec);
-      if (req.deliverable.docType === '软件规格书') notifyTestPlan(req);
+      if (req.deliverable.docType === '软件规格书') {
+        notifyTestPlan(deliveryRun().id);
+        notifyPlanFollowup(req);
+      }
     }
     if (!approved || f.steps.design || missingDesigns(record).length) return;
     f.steps.design = true;
@@ -318,6 +324,7 @@ function applyTestDecision(req, approved, p, f, by) {
   p.progress = Math.max(Number(p.progress) || 0, final ? 82 : 70);
   p.flowStatus = final || getReleaseGate().testPass ? '发布阶段' : '整机测试';
   if (!final) syncSystemTestingTask();
+  syncReleaseTask();
 }
 
 /** 每道测试审核都只批准当前版本的对应报告。 */

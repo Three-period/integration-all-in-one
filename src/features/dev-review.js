@@ -116,10 +116,6 @@ export function devButton(label, act, attrs, cl) {
 }
 
 function renderDevSummaryCard(title, status, note, type, badge) {
-  if (type === 'repo' && getDevReview().v47NeedsNewCommit) {
-    status = '待提交 · 整改新 Commit';
-    badge = 'warn';
-  }
   return (
     '<section class="v35-card" data-v35="open" data-kind="' +
     type +
@@ -216,7 +212,7 @@ function openRepoDrawer() {
         '"></div><div class="v35-field"><label>当前分支</label><input id="v35Branch" value="' +
         escText(d.branch) +
         '"></div><div class="v35-field"><label>当前 Commit（输入新的提交 SHA / 版本号）</label><input id="v35Commit" placeholder="例如 a7d42f1" value="' +
-        escText(d.commit) +
+        escText(d.v47NeedsNewCommit ? '' : d.commit) +
         '"></div>' +
         nextReleaseFields(d) +
         (repairsDue().length
@@ -991,6 +987,7 @@ export function initDevReview() {
       d.prep = { owner: d.developer, smoke: null, self: null };
       d.v45Selection = [];
       logDevEvent('批量认可整改 ' + items.length + ' 项，待新 Commit AI 复检');
+      refreshDevView();
       App.openAiReviewDrawer();
       showToast(
         '已将 ' +
@@ -1007,6 +1004,7 @@ export function initDevReview() {
       d.v47NeedsNewCommit = true;
       d.prep = { owner: d.developer, smoke: null, self: null };
       logDevEvent('开发确认整改 ' + id + '，待新 Commit AI 复检');
+      refreshDevView();
       App.openAiReviewDrawer();
       showToast('该问题已变灰待复检；请重新冒烟、自测、提交新 Commit 并申请 AI 复检');
       return;

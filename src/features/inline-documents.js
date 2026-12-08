@@ -7,6 +7,7 @@ import {
 } from '../components/document-tools.js';
 /** 需求 / 设计抽屉内联文档（V47）。 */
 import { getFlow, stageDocs } from '../store/lifecycle.js';
+import { can } from '../domain/permissions.js';
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
 import { logFlowNote } from './lifecycle-flow.js';
@@ -43,7 +44,7 @@ function renderInlineDoc(kind) {
   const design = kind === 'design' && App.designCurrentRecord();
   const readonly =
     design &&
-    (state.designCategory === '全部' ||
+    (!can(state.role, 'design.author') || state.designCategory === '全部' ||
       !isDesignTypeApplicable(design.docType) ||
       !isPriorDesignApproved(design.docType) ||
       (state.designDrawerMode !== 'create' && isDesignLocked(design)));
@@ -81,7 +82,7 @@ function renderInlineDoc(kind) {
     '</div>' +
     documentToolsPanel() +
     '</section>' +
-    documentUploadControl()
+    (readonly ? '' : documentUploadControl())
   );
 }
 
@@ -90,6 +91,7 @@ function saveInlineDoc() {
   if (!el?.isContentEditable) return;
   var key = el.dataset.v47InlineEditor,
     d = getInlineDoc(state.projectId + ':' + key);
+  if (key.startsWith('design:') && !can(state.role, 'design.author')) return;
   if (d) {
     d.html = el.innerHTML;
     getFlow().docs[key] = d.html;

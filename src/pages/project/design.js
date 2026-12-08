@@ -1,5 +1,6 @@
 /** 设计阶段：设计文档列表、详情抽屉与变更。 */
-import { documentId } from '../../store/lifecycle.js';
+import { can } from '../../domain/permissions.js';
+import { documentId, getVersionAnchor } from '../../store/lifecycle.js';
 import { openDeliverableApproval, submitStageApproval } from '../../features/stage-approval.js';
 import {
   isDesignLocked as isDesignLockedRule,
@@ -140,7 +141,7 @@ function baseDesignInit() {
         id: 'DSN-004-V100',
         docType: '详细设计',
         title: '详细设计',
-        version: 'V1.0.0',
+        version: nextDesignVersion(state.designCategory),
         status: '待开始',
         template: '需求阶段 / 最终需求文档 V2.1',
         priority: '低',
@@ -220,7 +221,7 @@ export function isPriorDesignApproved(type) {
 }
 
 export function isDesignLocked(record) {
-  return isDesignLockedRule(record, {
+  return !can(state.role, 'design.author') || isDesignLockedRule(record, {
     category: state.designCategory,
     getOrder: requiredDesignDocs,
     getRecords: function () {
@@ -291,6 +292,16 @@ function designRecord(id) {
       return record.id === id;
     }) || state.designRecords[0]
   );
+}
+
+function nextDesignVersion(type) {
+  const anchor = getVersionAnchor();
+  const frozen = (anchor.frozenMaterials || []).flatMap((item) => item.archive?.designs || []);
+  const history = frozen.filter((row) => row.docType === type);
+  if (!history.length) return 'V1.0.0';
+  const related = [...history, ...state.designRecords.filter((row) => row.docType === type)];
+  const major = Math.max(...related.map((row) => Number(/^v?(\d+)/i.exec(row.version)?.[1] || 0)));
+  return 'V' + (major + 1) + '.0.0';
 }
 
 function baseDesignCurrentRecord() {
@@ -466,6 +477,7 @@ function designDrawerBody(record) {
 
 function baseDesignDrawerFoot() {
   var record = App.designCurrentRecord();
+  if (!can(state.role, 'design.author')) return '<button class="btn" data-design-drawer-action="close">关闭</button>';
   if (state.designDrawerMode !== 'create' && isDesignLocked(record))
     return '<button class="btn" data-design-drawer-action="close">关闭</button><button class="btn warning" data-design-drawer-action="request-change">发起变更</button>';
   return '<button class="btn" data-design-drawer-action="cancel">取消</button><button class="btn" data-design-drawer-action="save">保存草稿</button><button class="btn primary" data-design-drawer-action="submit">提交评审</button>';
@@ -497,6 +509,7 @@ function designUpdateDrawer() {
 }
 
 function openDesignDrawer(id, mode) {
+  if (mode === 'create' && !can(state.role, 'design.author')) return;
   if (mode !== 'create' && openDeliverableApproval('design', id)) return;
   App.designInit();
   state.designSelected = id || (state.designRecords[0] && state.designRecords[0].id) || '';
@@ -515,12 +528,13 @@ function openDesignDrawer(id, mode) {
 }
 
 export function collectDesign() {
+  if (!can(state.role, 'design.author')) return;
   var record = App.designCurrentRecord();
   var body = document.querySelector('#drawerBody');
   if (!body) return;
   body.querySelectorAll('[data-design-input]').forEach(function (input) {
     var key = input.dataset.designInput;
-    if (key !== 'comment' && !input.disabled) record[key] = input.value;
+    if (!['comment', 'version'].includes(key) && !input.disabled) record[key] = input.value;
   });
 }
 
@@ -532,6 +546,7 @@ export function submitDesignRecord(record) {
       recordId: record.id,
       title: record.docType + ' · ' + record.title,
       docType: record.docType,
+      version: record.version,
     },
     record,
   );
@@ -549,6 +564,7 @@ function baseSaveDesign(mode) {
 }
 /** 新建抽屉保存 / 提交时插入新文档；前置文档未通过审核的分类不能新建。 */
 function saveDesign(mode) {
+  if (!can(state.role, 'design.author')) return;
   if (state.designDrawerMode !== 'create') return baseSaveDesign(mode);
   if (
     state.designCategory === '全部' ||
@@ -562,6 +578,7 @@ function saveDesign(mode) {
   var r = App.designCurrentRecord();
   r.projectId = state.projectId;
   r.docType = state.designCategory;
+  r.version = nextDesignVersion(r.docType);
   if (!r.title || r.title === '新建设计文档') r.title = r.docType;
   if (mode === 'submit' && !submitDesignRecord(r)) return;
   if (mode !== 'submit') r.status = '待开始';
@@ -735,7 +752,7 @@ function renderDesign() {
     );
   var html = baseRenderDesign(),
     current = state.designCategory;
-  if (current === '全部' || !isDesignTypeApplicable(current)) {
+  if (!can(state.role, 'design.author') || current === '全部' || !isDesignTypeApplicable(current)) {
     html = html.replace(
       '<button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button>',
       '',

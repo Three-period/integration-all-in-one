@@ -21,6 +21,7 @@ const PERMISSIONS = {
   'testing.execute': ['tester'],
   'testing.executeSystem': ['systemTester'],
   'flow.trim': ['project'],
+  'design.author': ['project', 'product'],
   'design.editTestPlan': ['tester'],
   /** 测试阶段退回开发整改 */
   'testing.returnToDevelopment': ['tester', 'testManager', 'systemTester'],

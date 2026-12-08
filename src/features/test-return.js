@@ -108,7 +108,10 @@ export function freezeAndRestart(target, gate, dev, at, by) {
   const resetPlan =
     target.key === 'testPlan' || resetRequirements || resetDesigns.includes('软件规格书');
 
-  if (target.stage === 'planning') flow.steps.planning = false;
+  if (target.stage === 'planning') {
+    flow.steps.planning = false;
+    invalidateTestingTasks('planning');
+  }
   if (resetRequirements) {
     flow.steps.requirements = false;
     for (const row of requirements) {
@@ -133,6 +136,7 @@ export function freezeAndRestart(target, gate, dev, at, by) {
     if (flow.docs.testPlan) flow.returnedTestPlanDraft = flow.docs.testPlan;
     delete flow.docs.testPlan;
     invalidateTestingTasks('plan');
+    invalidateTestingTasks('planFollowup');
   }
   invalidateApprovals(
     (request) =>
@@ -154,7 +158,7 @@ export function freezeAndRestart(target, gate, dev, at, by) {
     testPlan: resetPlan ? null : snapshot.testPlan,
   };
   if (target.key === 'testPlan')
-    notifyTestPlan({ runId: flow.deliveryRun.id, deliverable: { recordId: target.key } });
+    notifyTestPlan(flow.deliveryRun.id);
   p.flowStatus = { planning: '立项阶段', requirements: '需求阶段', design: '设计阶段' }[
     target.stage
   ];
@@ -179,4 +183,5 @@ export function invalidateDownstreamTests(target, commit) {
   flow.steps.release = false;
   flow.steps.closing = false;
   invalidateTestingTasks('system');
+  invalidateTestingTasks('release');
 }

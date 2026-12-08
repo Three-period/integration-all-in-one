@@ -17,7 +17,7 @@ import { getReleaseGate } from './version-anchor.js';
 import { freezeAndRestart, freezesMaterials, invalidateDownstreamTests } from './test-return.js';
 import { testReturnTargets } from '../pages/project/planning.js';
 import { setView } from '../core/navigation.js';
-import { syncSystemTestingTask } from './testing-tasks.js';
+import { syncReleaseTask, syncSystemTestingTask } from './testing-tasks.js';
 
 const kinds = { smoke: '冒烟测试', single: '单板测试', long: '长运测试', system: '整机测试' };
 const fields = { phenomenon: '问题现象', requirement: '整改要求', expected: '预期结果' };
@@ -548,6 +548,7 @@ export function initTestFeedback() {
       row.actual = at;
       row.conclusion = '回归通过 · ' + commit;
       syncSystemTestingTask();
+      syncReleaseTask();
       App.render();
       showToast('回归验证通过，缺陷已关闭');
       return;

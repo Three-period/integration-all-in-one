@@ -13,7 +13,7 @@ const storageKey = 'rd-platform:workflow:v1:' + new URL('.', document.baseURI).p
 // Existing handlers own all decisions and stage transitions. Only commands that
 // commit business data need to enter the cross-tab transaction.
 const commands = {
-  action: 'confirm-delete-project open-testing-sample',
+  action: 'confirm-delete-project open-testing-sample open-testing-task',
   feedback: 'submit close-verified',
   'approval-action': 'submit confirm',
   v47: 'create-project save-basic',

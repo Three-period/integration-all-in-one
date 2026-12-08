@@ -241,10 +241,10 @@ function renderDevelopment() {
     ) +
     App.renderDevSummaryCard(
       '代码仓库关联',
-      d.commit ? '当前 ' + d.commit : '未提交 Commit',
+      ready.commit ? '当前 ' + d.commit : '未提交 Commit',
       '第 3 步 · ' + d.branch,
       'repo',
-      d.commit ? 'ok' : 'warn',
+      ready.commit ? 'ok' : 'warn',
     ) +
     App.renderDevSummaryCard(
       'AI 检视报告',

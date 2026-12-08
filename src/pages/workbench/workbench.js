@@ -10,10 +10,10 @@ import { esc, person, tag } from '../../core/dom.js';
 import { rolePolicy, widgetMeta } from '../../data/roles.js';
 import { currentLayout } from '../../store/layout.js';
 import { projects } from '../../data/projects.js';
-import { SAMPLE_NAME } from '../../data/testing-sample.js';
+import { SAMPLE_ID } from '../../data/testing-sample.js';
 import { devReviewStore, flowStore } from '../../store/lifecycle.js';
 import { state } from '../../store/state.js';
-import { renderApprovalWidget } from '../../features/stage-approval.js';
+import { APPROVAL_TITLES, myPendingApprovals, renderApprovalWidget } from '../../features/stage-approval.js';
 
 /**
  * 桌面 12 列网格按顺序排卡片：放不下时上一张卡片补满本行，最后一张补满末行，
@@ -100,7 +100,7 @@ export function renderWorkbench() {
   const widgets = {
     notices: projectNotices(),
     summary: `<div class="compact-metrics"><div class="compact-metric"><span>参与项目</span><b>6</b></div><div class="compact-metric"><span>本周完成任务</span><b>18</b></div><div class="compact-metric"><span>待处理缺陷</span><b class="down">12</b></div><div class="compact-metric"><span>项目平均进度</span><b>72%</b></div></div>`,
-    todo: `<div class="todo"><div class="todo-row" data-sample-projects="algorithm"><button class="check" data-action="open-todo" title="处理审批"></button><div class="todo-title">审批项目立项申请<small>液冷控制算法预研 · 王凯 · 10分钟前</small></div>${tag('逾期', 'red')}</div><div class="todo-row" data-sample-projects="thermal"><button class="check" data-action="open-todo"></button><div class="todo-title">验证缺陷：高并发设备消息上报<small>智能温控平台 V2.6 · 孙宁 · 2小时前</small></div>${tag('高优', 'orange')}</div><div class="todo-row" data-sample-projects="cloud"><button class="check" data-action="open-todo"></button><div class="todo-title">确认需求变更影响范围<small>设备云平台 3.0 · 陈思 · 昨日</small></div>${tag('待处理', 'blue')}</div></div>`,
+    todo: '',
     activity: `<div class="activity"><div class="activity-item" data-sample-projects="thermal"><i class="mini-avatar">赵</i><p><b>赵敏</b> 在需求评审中@你：请补充能耗数据边界说明<small>10分钟前 · 智能温控平台 V2.6</small></p></div><div class="activity-item" data-sample-projects="cloud"><i class="mini-avatar">孙</i><p><b>孙宁</b> 更新了缺陷 DFT-0198 的修复状态<small>1小时前 · 设备云平台 3.0</small></p></div><div class="activity-item" data-sample-projects="thermal"><i class="mini-avatar">系</i><p>《软件规格书》已生成新版本 V1.3<small>昨日 18:20 · 智能温控平台 V2.6</small></p></div></div>`,
     projects: `<div class="mini-list"><div class="mini-list-row" data-sample-projects="thermal"><i class="mini-avatar">智</i><div class="grow"><strong>智能温控平台 V2.6</strong><small>项目经理：王凯 · 进度 72%</small></div>${tag('进行中', 'blue')}</div><div class="mini-list-row" data-sample-projects="cloud"><i class="mini-avatar">设</i><div class="grow"><strong>设备云平台 3.0</strong><small>参与成员 · 进度 61%</small></div>${tag('进行中', 'blue')}</div><div class="mini-list-row" data-sample-projects="gateway"><i class="mini-avatar">边</i><div class="grow"><strong>边缘计算网关适配</strong><small>项目经理：陈思 · 进度 54%</small></div>${tag('已延期', 'red')}</div></div>`,
     requirements: `<div class="chart-area" style="padding:16px"><div class="bar-row"><span>原始需求</span><div class="track"><div class="fill" style="width:100%;background:#9bbcff"></div></div><b>8</b></div><div class="bar-row"><span>评审中</span><div class="track"><div class="fill" style="width:62%;background:#ffd49a"></div></div><b>5</b></div><div class="bar-row"><span>已通过</span><div class="track"><div class="fill" style="width:42%;background:#6fd6a1"></div></div><b>3</b></div></div>`,
@@ -115,31 +115,20 @@ export function renderWorkbench() {
     widgets.summary = App.renderReviewerSummaryWidget();
   }
   if (state.role === 'tester') {
-    widgets.todo =
-      '<div class="mini-list">' +
-      Object.entries(devReviewStore)
-        .filter(
-          ([id, d]) =>
-            projects[id] &&
-            d.handoff &&
-            d.approval?.commit === d.commit &&
-            projects[id].flowStatus === '测试阶段',
-        )
-        .map(
-          ([id, d]) =>
-            '<div class="mini-list-row"><div class="grow"><strong>' +
-            esc(projects[id].name) +
-            '</strong><small>待测试 · ' +
-            esc(d.commit) +
-            '</small></div><button class="btn" data-action="open-testing-project" data-project="' +
-            esc(id) +
-            '">进入测试</button></div>',
-        )
-        .join('') +
-      '<div class="mini-list-row"><div class="grow"><strong>' +
-      SAMPLE_NAME +
-      '</strong><small>Mock 项目</small></div><button class="btn primary" data-action="open-testing-sample">打开整改示例</button></div></div>' +
-      widgets.todo;
+    const handoffs = Object.entries(devReviewStore)
+      .filter(([id, dev]) =>
+        id !== SAMPLE_ID && projects[id] &&
+        dev.handoff &&
+        dev.approval?.commit === dev.commit &&
+        projects[id].flowStatus === '测试阶段',
+      )
+      .map(([id, dev]) =>
+        '<div class="mini-list-row"><div class="grow"><strong>' + esc(projects[id].name) +
+        '</strong><small>待测试 · ' + esc(dev.commit) +
+        '</small></div><button class="btn" data-action="open-testing-project" data-project="' +
+        esc(id) + '">进入测试</button></div>',
+      );
+    if (handoffs.length) widgets.todo = '<div class="mini-list">' + handoffs.join('') + '</div>';
   }
   const assigned = myTestingTasks();
   if (assigned.length) {
@@ -151,6 +140,17 @@ export function renderWorkbench() {
       esc(task.projectId) + '" data-task="' + esc(task.key) + '">查看</button></div>',
     ).join('') + '</div>' + widgets.todo;
   }
+  const pendingApprovals = myPendingApprovals().filter((request) => projects[request.projectId]);
+  if (pendingApprovals.length) {
+    widgets.todo += '<div class="mini-list">' + pendingApprovals.map((request) =>
+      '<div class="mini-list-row"><div class="grow"><strong>' + esc(APPROVAL_TITLES[request.stage]) +
+      '</strong><small>' + esc(projects[request.projectId].name) +
+      '</small></div><button class="btn" data-approval-action="goto" data-id="' +
+      esc(request.id) + '">查看</button></div>',
+    ).join('') + '</div>';
+  }
+  if (!widgets.todo)
+    widgets.todo = '<p class="mini-note">暂无待办</p>';
   const sizes = {
     notices: 'span-8',
     summary: 'span-4',

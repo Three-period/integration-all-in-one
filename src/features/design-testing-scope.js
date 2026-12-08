@@ -1,4 +1,5 @@
 /** 设计导航、可选测试报告、冒烟报告与用例选择（V53）。 */
+import { can } from '../domain/permissions.js';
 import { App } from '../core/app.js';
 import { showToast } from '../components/toast.js';
 import { isTestKindEnabled as isTestKindEnabledRule } from '../domain/testing.js';
@@ -21,6 +22,7 @@ export function initDesignTestingScope() {
     if (state.designDrawerMode === 'create' || isDesignLocked(record))
       html = html.replace(/<select(?=[^>]*data-design-input="docType")/g, '<select disabled');
     if (
+      !can(state.role, 'design.author') ||
       state.designCategory === '全部' ||
       !isDesignTypeApplicable(record.docType) ||
       !isPriorDesignApproved(record.docType)

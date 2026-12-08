@@ -1,5 +1,5 @@
 /** Project-scoped trimming applies to eligible steps before execution starts. */
-import { syncSystemTestingTask } from './testing-tasks.js';
+import { syncReleaseTask, syncSystemTestingTask } from './testing-tasks.js';
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
 import { showToast } from '../components/toast.js';
@@ -123,6 +123,7 @@ export function toggleFlowCut(key, label) {
   if (cuts[key]) delete cuts[key];
   else cuts[key] = { at: new Date().toISOString(), by: state.user.name };
   if (key === 'testing' || key === 'test:system') syncSystemTestingTask();
+  if (['testing', 'systemTesting', 'test:system'].includes(key)) syncReleaseTask();
   logFlowNote(label);
   App.render();
   showToast(label);

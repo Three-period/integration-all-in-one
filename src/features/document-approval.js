@@ -8,7 +8,7 @@ import { isTestKindEnabled, reportReadiness as reportReadinessRule } from '../do
 import { getHandoffCommit, getReleaseGate } from './version-anchor.js';
 import { canExecuteTest, testKindInScope } from './test-stage-access.js';
 import { project, state } from '../store/state.js';
-import { syncSystemTestingTask } from './testing-tasks.js';
+import { syncReleaseTask, syncSystemTestingTask } from './testing-tasks.js';
 
 /** V54 文档驱动的阶段审批 */
 export function initDocumentApproval() {
@@ -409,6 +409,7 @@ export function initDocumentApproval() {
       if (gate.testPass) project().flowStatus = '发布阶段';
       else if (gate.preTestPass) project().flowStatus = '整机测试';
       syncSystemTestingTask();
+      syncReleaseTask();
     }
     App.render();
     showToast(

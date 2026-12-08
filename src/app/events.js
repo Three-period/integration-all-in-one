@@ -1,5 +1,5 @@
 /** 全局事件：data-nav / data-action 点击分发与页面级事件绑定。 */
-import { myTestingTasks } from '../features/testing-tasks.js';
+import { acknowledgeWorkflowNotice, myTestingTasks } from '../features/testing-tasks.js';
 import { App } from '../core/app.js';
 import { closeDrawer, modalForm, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
@@ -132,9 +132,19 @@ export function bindGlobal() {
           (item) => item.projectId === el.dataset.project && item.key === el.dataset.task,
         );
         if (!task) return;
+        acknowledgeWorkflowNotice(task);
         state.projectId = task.projectId;
         state.projectSection = 'lifecycle';
-        if (task.kind === 'plan') {
+        if (task.kind === 'planning') {
+          state.projectSection = 'basic';
+          setView('project-basic');
+          break;
+        }
+        if (task.kind === 'release') {
+          state.lifecycleStage = 'release';
+          state.releasePageProject = task.projectId;
+          state.closingSection = 'home';
+        } else if (['plan', 'planFollowup'].includes(task.kind)) {
           App.designInit();
           state.lifecycleStage = 'design';
           state.designTestPlanOpen = true;

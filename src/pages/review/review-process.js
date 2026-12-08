@@ -1301,9 +1301,7 @@ function updateDevDrawer() {
     '</div>' +
     '<button class="btn primary" data-v5="dev-submit" ' +
     (!check.ok ? 'disabled' : '') +
-    '>提交' +
-    h(check.type || '正式人工检视') +
-    '</button>' +
+    '>提交人工检视</button>' +
     (m.process
       ? '<p class="v35-mini">过程 ' +
         h(m.process.id) +
@@ -1514,9 +1512,11 @@ export function initReviewProcess() {
     );
   };
   App.renderReviewerTodoWidget = function () {
+    const pending = entries().filter((task) => task.status !== '已完成');
+    if (!pending.length) return '';
     return (
       '<div class="mini-list">' +
-      entries()
+      pending
         .slice(0, 4)
         .map(function (t) {
           return (

@@ -1,4 +1,5 @@
 /** 发布阶段：正常 ECN、临时下发、归档发布与历史查询。 */
+import { syncReleaseTask } from '../../features/testing-tasks.js';
 import { App } from '../../core/app.js';
 import { esc, tag } from '../../core/dom.js';
 import { closeDrawer, openDrawer } from '../../components/overlays.js';
@@ -689,6 +690,7 @@ export function bindReleaseEvents() {
       return;
     }
     if (!current) (anchor.releases ??= []).push(record);
+    if (record.published) syncReleaseTask();
     App.render();
   });
 }
