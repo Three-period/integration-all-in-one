@@ -184,56 +184,8 @@
   border-radius: 5px;
   padding: 8px;
 }
-.v47-ops-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.v47-chart-card {
-  padding: 16px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-}
-.v47-bar {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 0;
-  font-size: 11px;
-}
-.v47-bar span {
-  width: 86px;
-  flex: none;
-}
-.v47-bar div {
-  flex: 1;
-  background: #edf2fa;
-  border-radius: 4px;
-  height: 11px;
-  overflow: hidden;
-}
-.v47-bar i {
-  height: 100%;
-  display: block;
-  background: #517dd7;
-  border-radius: 4px;
-}
-.v47-line {
-  fill: none;
-  stroke: #356cc4;
-  stroke-width: 3;
-}
-.v47-stack {
-  display: flex;
-  height: 16px;
-  overflow: hidden;
-  border-radius: 5px;
-  background: #edf2fa;
-}
 @media (max-width: 900px) {
-  .v47-form,
-  .v47-ops-grid {
+  .v47-form {
     grid-template-columns: 1fr;
   }
 }

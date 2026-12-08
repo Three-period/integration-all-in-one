@@ -3,7 +3,7 @@ import { can } from '../domain/permissions.js';
 import { App } from '../core/app.js';
 import { modalForm, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
-import { $, esc, person } from '../core/dom.js';
+import { $, person } from '../core/dom.js';
 import { projects } from '../data/projects.js';
 import { setView } from '../core/navigation.js';
 import { renderReviewOperations } from './review/reviewer-tasks.js';
@@ -83,130 +83,12 @@ function ops2ProjectBoard() {
   );
 }
 
-/** 项目运营看板顶部的五个统计图（阶段分布、进度、趋势、缺陷构成、健康度）。 */
-function ops2ProjectCharts() {
-  var f = Object.entries(projects),
-    counts = {};
-  f.forEach(function (x) {
-    var s = x[1].flowStatus || x[1].status;
-    counts[s] = (counts[s] || 0) + 1;
-  });
-
-  var charts = '<div class="v47-ops-grid" style="margin-top:16px">';
-  charts +=
-    '<div class="v47-chart-card"><b>① 项目阶段分布 · 柱状图</b>' +
-    ['立项阶段', '需求阶段', '设计阶段', '开发阶段', '测试阶段', '发布阶段', '已发布']
-      .map(function (s) {
-        var n = f.filter(function (x) {
-          return (x[1].flowStatus || '').includes(s);
-        }).length;
-        return (
-          '<div class="v47-bar"><span>' +
-          s +
-          '</span><div><i style="width:' +
-          (n / Math.max(1, f.length)) * 100 +
-          '%"></i></div><strong>' +
-          n +
-          '</strong></div>'
-        );
-      })
-      .join('') +
-    '</div>';
-  charts +=
-    '<div class="v47-chart-card"><b>② 里程碑达成 · 横向柱状图</b>' +
-    f
-      .slice(0, 6)
-      .map(function (x) {
-        var n = x[1].progress || 0;
-        return (
-          '<div class="v47-bar"><span>' +
-          esc(x[1].name.slice(0, 8)) +
-          '</span><div><i style="width:' +
-          n +
-          '%"></i></div><b>' +
-          n +
-          '%</b></div>'
-        );
-      })
-      .join('') +
-    '</div>';
-  charts +=
-    '<div class="v47-chart-card"><b>③ 项目延期趋势 · 折线图（历史 Mock）</b><svg viewBox="0 0 340 125" style="width:100%;max-height:125px;margin-top:8px"><path d="M20 92H330M20 50H330M20 10H330" stroke="#e3eaf4"/><polyline class="v47-line" points="20,55 76,65 132,38 188,52 244,22 310,35"/>' +
-    [20, 76, 132, 188, 244, 310]
-      .map(function (x, i) {
-        return (
-          '<text x="' +
-          x +
-          '" y="119" text-anchor="middle" font-size="10" fill="#667085">' +
-          (i + 5) +
-          '月</text>'
-        );
-      })
-      .join('') +
-    '</svg></div>';
-  charts +=
-    '<div class="v47-chart-card"><b>④ 需求变更结构 · 堆叠柱状图（历史 Mock）</b>' +
-    [
-      ['智能温控', 8, 3, 1],
-      ['设备云', 5, 2, 1],
-      ['边缘网关', 4, 3, 0],
-      ['液冷算法', 6, 1, 1],
-    ]
-      .map(function (x) {
-        var total = x[1] + x[2] + x[3];
-        return (
-          '<div style="padding:10px 0"><small>' +
-          x[0] +
-          ' · ' +
-          total +
-          ' 项</small><div class="v47-stack"><i style="width:' +
-          (x[1] / total) * 100 +
-          '%;background:#3874d5"></i><i style="width:' +
-          (x[2] / total) * 100 +
-          '%;background:#f79009"></i><i style="width:' +
-          (x[3] / total) * 100 +
-          '%;background:#98a2b3"></i></div></div>'
-        );
-      })
-      .join('') +
-    '<small>蓝：新增　橙：变更　灰：取消</small></div>';
-  var risks = f.reduce(function (acc, x) {
-    var status = x[1].health || '健康';
-    acc[status] = (acc[status] || 0) + 1;
-    return acc;
-  }, {});
-  charts +=
-    '<div class="v47-chart-card"><b>⑤ 项目风险等级 · 分布条形图</b>' +
-    Object.entries(risks)
-      .map(function (x) {
-        return (
-          '<div class="v47-bar"><span>' +
-          esc(x[0]) +
-          '</span><div><i style="width:' +
-          (x[1] / f.length) * 100 +
-          '%;background:' +
-          (x[0] === '风险' ? '#f79009' : '#42ad90') +
-          '"></i></div><b>' +
-          x[1] +
-          '</b></div>'
-        );
-      })
-      .join('') +
-    '</div></div>';
-  return charts;
-}
-
-function ops2Projects() {
-  return ops2ProjectCharts() + ops2ProjectBoard();
-}
-App.ops2Projects = ops2Projects;
-
 function ops2People() {
   return '<div class="ops2-toolbar"><select class="input ops2-select"><option>研发中心</option><option>软件一科</option><option>质量部</option></select><select class="input ops2-select"><option>未来 4 周</option><option>未来 1 周</option><option>未来 2 周</option></select></div><div class="ops2-grid cols-2"><div class="ops2-card"><div class="ops2-card-head"><strong>人员负载总览</strong><span class="mini-note">部门全员 · 甘特排期</span></div><div class="ops2-card-body"><div class="ops2-members"><div class="ops2-member-bar"><span>赵敏</span><div class="bar"><i class="warn" style="width:112%"></i></div><b class="down">112%</b></div><div class="ops2-member-bar"><span>王凯</span><div class="bar"><i class="warn" style="width:104%"></i></div><b class="down">104%</b></div><div class="ops2-member-bar"><span>孙宁</span><div class="bar"><i style="width:86%"></i></div><b>86%</b></div><div class="ops2-member-bar"><span>李明</span><div class="bar"><i style="width:74%"></i></div><b>74%</b></div></div><div class="settings2-help" style="margin-top:14px">点击人员可查看项目明细、任务排期、剩余工时和当前卡点。</div></div></div><div class="ops2-card"><div class="ops2-card-head"><strong>人员效能趋势</strong><span class="mini-note">支持绩效分析</span></div><div class="ops2-card-body"><div class="ops2-grid cols-3"><div class="ops2-metric"><div class="ops2-metric-label">任务完成率</div><div class="ops2-metric-value">91%</div></div><div class="ops2-metric"><div class="ops2-metric-label">平均交付周期</div><div class="ops2-metric-value">4.6<span style="font-size:11px"> 天</span></div></div><div class="ops2-metric"><div class="ops2-metric-label">缺陷引入率</div><div class="ops2-metric-value down">3.2%</div></div></div><div class="ops2-alert" style="margin-top:14px;border-left-color:#e5a54b;background:#fffaf0;color:#80551b"><b>负载预警</b><span>赵敏当前负载 112%，建议主管调整测试任务排期。</span></div></div></div></div><div class="ops2-card" style="margin-top:12px"><div class="ops2-card-head"><strong>部门成员列表</strong><span class="mini-note">项目、人效与卡点统一视图</span></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>成员</th><th>部门 / 岗位</th><th>负责项目</th><th>参与项目</th><th>当前进度</th><th>剩余工时</th><th>卡点与风险</th><th>操作</th></tr></thead><tbody><tr><td>赵敏</td><td>质量部 / 测试工程师</td><td>1</td><td>2</td><td>72%</td><td>24h</td><td><span class="tag red">设备待交付</span></td><td><button class="op" data-ops2-action="person-detail" data-ops2-person="赵敏">查看</button></td></tr><tr><td>王凯</td><td>项目管理 / 项目经理</td><td>2</td><td>1</td><td>68%</td><td>18h</td><td><span class="tag orange">联调延期</span></td><td><button class="op" data-ops2-action="person-detail" data-ops2-person="王凯">查看</button></td></tr><tr><td>孙宁</td><td>软件一科 / 后端开发</td><td>1</td><td>2</td><td>86%</td><td>12h</td><td><span class="tag blue">正常</span></td><td><button class="op" data-ops2-action="person-detail" data-ops2-person="孙宁">查看</button></td></tr></tbody></table></div></div><div class="ops2-card" style="margin-top:12px"><div class="ops2-card-head"><strong>资源空闲度分析</strong><span class="mini-note">未来 1—4 周可分配工时</span></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>成员</th><th>第 1 周</th><th>第 2 周</th><th>第 3 周</th><th>第 4 周</th><th>建议</th></tr></thead><tbody><tr><td>赵敏</td><td class="down">0h</td><td class="down">4h</td><td>12h</td><td>18h</td><td>不建议插单</td></tr><tr><td>孙宁</td><td>8h</td><td>12h</td><td>18h</td><td>24h</td><td>可承接小型任务</td></tr><tr><td>李明</td><td>16h</td><td>22h</td><td>26h</td><td>28h</td><td>可调配</td></tr></tbody></table></div></div>';
 }
 
 function ops2Resources() {
-  return '<div class="ops2-toolbar"><select class="input ops2-select"><option>研发中心</option><option>软件一科</option><option>质量部</option><option>产品与设计</option></select><button class="btn" data-ops2-action="resource-filter">技能标签筛选</button><span class="ops2-spacer"></span><span class="mini-note">资源数据来源：项目排期、任务工时与组织架构</span></div><div class="ops2-card"><div class="ops2-card-head"><strong>部门资源池</strong><span class="mini-note">按技术方向 / 技能标签分组</span></div><div class="ops2-card-body"><div class="ops2-skill-grid"><div class="ops2-skill"><strong>后端开发</strong><small>4 人 · 平均负载 88%</small><div class="people"><span class="ops2-person">孙宁 · 86%</span><span class="ops2-person busy">李明 · 104%</span><span class="ops2-person">周航 · 74%</span></div></div><div class="ops2-skill"><strong>测试工程</strong><small>3 人 · 平均负载 103%</small><div class="people"><span class="ops2-person busy">赵敏 · 112%</span><span class="ops2-person busy">陈璐 · 101%</span><span class="ops2-person">刘洋 · 96%</span></div></div><div class="ops2-skill"><strong>产品与设计</strong><small>3 人 · 平均负载 68%</small><div class="people"><span class="ops2-person">何盈 · 68%</span><span class="ops2-person">王凯 · 82%</span></div></div></div></div></div><div class="ops2-card" style="margin-top:12px"><div class="ops2-card-head"><strong>项目资源占用</strong><span class="tag red">2 项资源冲突</span></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>成员</th><th>项目 A</th><th>项目 B</th><th>总负载</th><th>冲突原因</th><th>处理</th></tr></thead><tbody><tr data-sample-projects="algorithm gateway"><td>王凯</td><td>液冷算法 68%</td><td>边缘网关 36%</td><td class="down">104%</td><td>排期重叠</td><td><button class="op" data-ops2-action="resource-request">发起调配</button></td></tr><tr data-sample-projects="cloud algorithm"><td>李明</td><td>设备云 74%</td><td>液冷算法 34%</td><td class="down">108%</td><td>关键任务并行</td><td><button class="op" data-ops2-action="resource-request">发起调配</button></td></tr><tr data-sample-projects="algorithm"><td>孙宁</td><td>液冷算法 62%</td><td>—</td><td>62%</td><td>正常</td><td>—</td></tr></tbody></table></div></div><div class="ops2-grid cols-2" style="margin-top:12px"><div class="ops2-card"><div class="ops2-card-head"><strong>资源需求预测</strong><span class="mini-note">基于待立项项目预估工时</span></div><div class="ops2-card-body"><div class="ops2-trend"><div class="ops2-trend-col"><i style="height:54%"></i><i class="alt" style="height:72%"></i></div><div class="ops2-trend-col"><i style="height:68%"></i><i class="alt" style="height:86%"></i></div><div class="ops2-trend-col"><i style="height:76%"></i><i class="alt" style="height:94%"></i></div><div class="ops2-trend-col"><i style="height:61%"></i><i class="alt" style="height:82%"></i></div></div><div class="ops2-xlabels"><span>8月</span><span>9月</span><span>10月</span><span>11月</span></div><div class="ops2-alert" style="margin-top:12px;border-left-color:#e5a54b;background:#fffaf0;color:#80551b"><b>资源缺口预测</b><span>9 月预计存在 2 人资源缺口，建议提前发起跨部门调配。</span></div></div></div><div class="ops2-card"><div class="ops2-card-head"><strong>跨部门调配记录</strong><button class="btn primary" data-ops2-action="resource-request">发起调配申请</button></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>调配对象</th><th>来源部门</th><th>目标项目</th><th>周期</th><th>审批状态</th><th>操作</th></tr></thead><tbody><tr data-sample-projects="algorithm"><td>陈璐 · 测试工程师</td><td>软件二科</td><td>液冷控制算法</td><td>08/15—09/12</td><td><span class="tag orange">审批中</span></td><td><button class="op" data-ops2-action="approve">审批</button></td></tr><tr data-sample-projects="cloud"><td>李明 · 后端开发</td><td>软件一科</td><td>设备云平台</td><td>08/18—09/05</td><td><span class="tag green">已通过</span></td><td><button class="op" data-ops2-action="resource-detail">查看</button></td></tr></tbody></table></div></div></div>';
+  return '<div class="ops2-toolbar"><select class="input ops2-select"><option>研发中心</option><option>软件一科</option><option>质量部</option><option>产品与设计</option></select><button class="btn" data-ops2-action="resource-filter">技能标签筛选</button><span class="ops2-spacer"></span></div><div class="ops2-card"><div class="ops2-card-head"><strong>部门资源池</strong></div><div class="ops2-card-body"><div class="ops2-skill-grid"><div class="ops2-skill"><strong>后端开发</strong><small>4 人 · 平均负载 88%</small><div class="people"><span class="ops2-person">孙宁 · 86%</span><span class="ops2-person busy">李明 · 104%</span><span class="ops2-person">周航 · 74%</span></div></div><div class="ops2-skill"><strong>测试工程</strong><small>3 人 · 平均负载 103%</small><div class="people"><span class="ops2-person busy">赵敏 · 112%</span><span class="ops2-person busy">陈璐 · 101%</span><span class="ops2-person">刘洋 · 96%</span></div></div><div class="ops2-skill"><strong>产品与设计</strong><small>3 人 · 平均负载 68%</small><div class="people"><span class="ops2-person">何盈 · 68%</span><span class="ops2-person">王凯 · 82%</span></div></div></div></div></div><div class="ops2-card" style="margin-top:12px"><div class="ops2-card-head"><strong>项目资源占用</strong><span class="tag red">2 项资源冲突</span></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>成员</th><th>项目 A</th><th>项目 B</th><th>总负载</th><th>冲突原因</th><th>处理</th></tr></thead><tbody><tr data-sample-projects="algorithm gateway"><td>王凯</td><td>液冷算法 68%</td><td>边缘网关 36%</td><td class="down">104%</td><td>排期重叠</td><td><button class="op" data-ops2-action="resource-request">发起调配</button></td></tr><tr data-sample-projects="cloud algorithm"><td>李明</td><td>设备云 74%</td><td>液冷算法 34%</td><td class="down">108%</td><td>关键任务并行</td><td><button class="op" data-ops2-action="resource-request">发起调配</button></td></tr><tr data-sample-projects="algorithm"><td>孙宁</td><td>液冷算法 62%</td><td>—</td><td>62%</td><td>正常</td><td>—</td></tr></tbody></table></div></div><div class="ops2-grid cols-2" style="margin-top:12px"><div class="ops2-card"><div class="ops2-card-head"><strong>资源需求预测</strong></div><div class="ops2-card-body"><div class="ops2-trend"><div class="ops2-trend-col"><i style="height:54%"></i><i class="alt" style="height:72%"></i></div><div class="ops2-trend-col"><i style="height:68%"></i><i class="alt" style="height:86%"></i></div><div class="ops2-trend-col"><i style="height:76%"></i><i class="alt" style="height:94%"></i></div><div class="ops2-trend-col"><i style="height:61%"></i><i class="alt" style="height:82%"></i></div></div><div class="ops2-xlabels"><span>8月</span><span>9月</span><span>10月</span><span>11月</span></div><div class="ops2-alert" style="margin-top:12px;border-left-color:#e5a54b;background:#fffaf0;color:#80551b"><b>资源缺口预测</b><span>9 月预计存在 2 人资源缺口，建议提前发起跨部门调配。</span></div></div></div><div class="ops2-card"><div class="ops2-card-head"><strong>跨部门调配记录</strong><button class="btn primary" data-ops2-action="resource-request">发起调配申请</button></div><div class="ops2-table-wrap"><table class="ops2-table"><thead><tr><th>调配对象</th><th>来源部门</th><th>目标项目</th><th>周期</th><th>审批状态</th><th>操作</th></tr></thead><tbody><tr data-sample-projects="algorithm"><td>陈璐 · 测试工程师</td><td>软件二科</td><td>液冷控制算法</td><td>08/15—09/12</td><td><span class="tag orange">审批中</span></td><td><button class="op" data-ops2-action="approve">审批</button></td></tr><tr data-sample-projects="cloud"><td>李明 · 后端开发</td><td>软件一科</td><td>设备云平台</td><td>08/18—09/05</td><td><span class="tag green">已通过</span></td><td><button class="op" data-ops2-action="resource-detail">查看</button></td></tr></tbody></table></div></div></div>';
 }
 
 function applyOps2Surface() {
@@ -226,18 +108,8 @@ const informationArchitectureObserver = new MutationObserver(function () {
   applyOps2Surface();
 });
 
-function ops2Head(title, subtitle) {
-  var actions =
-    '<button class="btn" data-ops2-action="refresh">↻ 刷新数据</button><button class="btn" data-ops2-action="export">导出报告</button>';
-  return (
-    '<div class="ops2-head"><div><h2>' +
-    title +
-    '</h2>' +
-    (subtitle ? '<p>' + subtitle + '</p>' : '') +
-    '</div><div class="ops2-actions">' +
-    actions +
-    '</div></div>'
-  );
+function ops2Actions() {
+  return '<div class="ops2-actions"><button class="btn" data-ops2-action="refresh">↻ 刷新数据</button><button class="btn" data-ops2-action="export">导出报告</button></div>';
 }
 
 function ops3ProjectAnalytics() {
@@ -259,26 +131,12 @@ function renderOps2() {
         ? ops2People()
         : tab === 'resources'
           ? ops2Resources()
-          : App.ops2Projects();
+          : ops3ProjectAnalytics() + ops2ProjectBoard();
   return (
     '<section class="page"><div class="ops2-page">' +
-    ops2Head(
-      tab === 'review'
-        ? 'AI 检视运营看板'
-        : tab === 'people'
-          ? '人员运营看板'
-          : tab === 'resources'
-            ? '资源分配看板'
-            : '项目运营看板',
-      tab === 'review'
-        ? '主管视图 · AI 检视演示数据（Mock，不连接真实服务）'
-        : tab === 'projects'
-          ? ''
-          : '主管专用视图 · 数据自动统计',
-    ) +
+    ops2Actions() +
     App.ops2Tabs() +
     body +
-    (tab === 'projects' ? ops3ProjectAnalytics() : '') +
     '</div></section>'
   );
 }
@@ -289,7 +147,10 @@ function ensureOps3Fallback() {
   var app = $('#appView');
   if (!app || app.querySelector('.ops3-analysis')) return;
   var host = app.querySelector('.ops2-page') || app.querySelector('.page');
-  if (host) host.insertAdjacentHTML('beforeend', ops3ProjectAnalytics());
+  if (!host) return;
+  var tabs = host.querySelector('.ops2-tabs');
+  if (tabs) tabs.insertAdjacentHTML('afterend', ops3ProjectAnalytics());
+  else host.insertAdjacentHTML('afterbegin', ops3ProjectAnalytics());
 }
 
 const ops3FallbackObserver = new MutationObserver(function () {
