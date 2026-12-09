@@ -610,7 +610,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   text-decoration: underline;
 }
 .fd-label {
-  font-size: 10.5px;
+  font-size: 15.75px;
   font-weight: 600;
   fill: #344054;
   text-anchor: middle;

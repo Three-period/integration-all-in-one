@@ -8,8 +8,9 @@
  */
 import { esc } from '../../core/dom.js';
 
-const R = 10.5; // 标准节点半径
-const R_SMALL = 7; // 紧凑节点半径
+const NODE_SCALE = 0.75;
+const R = 21; // 标准节点占位半径
+const R_SMALL = 14; // 紧凑节点占位半径
 const W = 1128;
 
 /* ---------- 布局 ---------- */
@@ -437,7 +438,8 @@ const BACK_EDGES = [
 
 /* ---------- 绘制 ---------- */
 
-const radius = (n) => (n.small ? R_SMALL : R);
+const layoutRadius = (n) => (n.small ? R_SMALL : R);
+const radius = (n) => layoutRadius(n) * NODE_SCALE;
 
 /** 折线两端收缩到节点圆边，避免箭头压在节点上。 */
 function trimmed(points, from, to) {
@@ -466,7 +468,7 @@ function edgeClass(edge, a, b) {
 
 function labelLines(n) {
   if (n.lines) return n.lines;
-  return n.label.length > 6 ? [n.label.slice(0, 5), n.label.slice(5)] : [n.label];
+  return n.label.length > 5 ? [n.label.slice(0, 4), n.label.slice(4)] : [n.label];
 }
 
 const STATE_LABELS = {
@@ -481,7 +483,7 @@ const STATE_LABELS = {
 function renderNode(n, specTip, control) {
   const r = radius(n);
   // 沿用原圆的占位，防止标签和裁剪按钮挤到连线上。
-  const layoutRadius = r * 2;
+  const spacingRadius = layoutRadius(n);
   const mark =
     n.state === 'done'
       ? '<text class="fd-mark" y="5">✓</text>'
@@ -501,7 +503,7 @@ function renderNode(n, specTip, control) {
         '<text class="fd-label" x="' +
         n.x +
         '" y="' +
-        (n.y + layoutRadius + 16 + i * 14) +
+        (n.y + spacingRadius + 16 + i * 18) +
         '">' +
         esc(t) +
         '</text>',
@@ -524,7 +526,7 @@ function renderNode(n, specTip, control) {
     esc(n.label + ' · ' + STATE_LABELS[n.state]) +
     '</title>' +
     (n.state === 'current'
-      ? '<circle class="fd-halo" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 3) + '"/>'
+      ? '<circle class="fd-halo" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 6 * NODE_SCALE) + '"/>'
       : '') +
     '<circle class="fd-circle" cx="' +
     n.x +
@@ -533,7 +535,7 @@ function renderNode(n, specTip, control) {
     '" r="' +
     r +
     '"/>' +
-    (mark ? `<g transform="translate(${n.x} ${n.y}) scale(0.5)" pointer-events="none">${mark}</g>` : '') +
+    (mark ? `<g transform="translate(${n.x} ${n.y}) scale(${NODE_SCALE})" pointer-events="none">${mark}</g>` : '') +
     labels +
     tip +
     '</g>' +
@@ -545,13 +547,13 @@ function renderNode(n, specTip, control) {
         '"><title>' +
         esc(control.label) +
         '</title><circle class="fd-circle" cx="' +
-        (n.x - layoutRadius - 11) +
+        (n.x - spacingRadius - 11) +
         '" cy="' +
-        (n.y - layoutRadius + 1) +
+        (n.y - spacingRadius + 1) +
         '" r="8"/><text class="fd-mark fd-mark-sm" x="' +
-        (n.x - layoutRadius - 11) +
+        (n.x - spacingRadius - 11) +
         '" y="' +
-        (n.y - layoutRadius + 5) +
+        (n.y - spacingRadius + 5) +
         '">' +
         control.mark +
         '</text></g>'
@@ -562,7 +564,7 @@ function renderNode(n, specTip, control) {
 /** 软件规格书节点悬停提示：当前状态与负责人。 */
 function renderTip(n, info) {
   const x = n.x - 20;
-  const y = n.y + radius(n) * 2 + 40;
+  const y = n.y + layoutRadius(n) + 40;
   return (
     '<g class="fd-tip" aria-hidden="true"><rect x="' +
     x +
