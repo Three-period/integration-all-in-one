@@ -597,11 +597,20 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .fd-node:focus-visible .fd-circle {
   stroke-width: 3.5;
 }
+.fd-node[data-flow-view-action] .fd-circle {
+  stroke-width: 1;
+}
+.fd-node[data-flow-view-action].is-current .fd-circle {
+  stroke-width: 1.25;
+}
+.fd-node[data-flow-view-action]:is(:hover, :focus-visible) .fd-circle {
+  stroke-width: 1.75;
+}
 .fd-node:focus-visible .fd-label {
   text-decoration: underline;
 }
 .fd-label {
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 600;
   fill: #344054;
   text-anchor: middle;

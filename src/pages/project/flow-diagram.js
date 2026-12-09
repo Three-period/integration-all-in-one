@@ -8,8 +8,8 @@
  */
 import { esc } from '../../core/dom.js';
 
-const R = 21; // 节点半径
-const R_SMALL = 14; // 终点节点半径
+const R = 10.5; // 标准节点半径
+const R_SMALL = 7; // 紧凑节点半径
 const W = 1128;
 
 /* ---------- 布局 ---------- */
@@ -38,7 +38,7 @@ const ROW2_L2 = ROW2_TOP + 296;
 const H = ROW2_TOP + 412;
 
 const TRANS_Y = 583; // 第一行汇合后转入第二行的连线高度
-const CONV_X = c2(7) + R + 16; // 设计分支汇合线
+const CONV_X = c2(7) + 37; // 设计分支汇合线
 const SPINE_X = c2(1) + P1 / 2; // 设计分支起点
 
 /* ---------- 节点 ---------- */
@@ -480,17 +480,19 @@ const STATE_LABELS = {
 
 function renderNode(n, specTip, control) {
   const r = radius(n);
+  // 沿用原圆的占位，防止标签和裁剪按钮挤到连线上。
+  const layoutRadius = r * 2;
   const mark =
     n.state === 'done'
-      ? '<text class="fd-mark" x="' + n.x + '" y="' + (n.y + 5) + '">✓</text>'
+      ? '<text class="fd-mark" y="5">✓</text>'
       : n.state === 'cut'
-        ? '<text class="fd-mark fd-mark-sm" x="' + n.x + '" y="' + (n.y + 4) + '">已裁剪</text>'
+        ? '<text class="fd-mark fd-mark-sm" y="4">已裁剪</text>'
         : n.state === 'skipped'
-          ? '<text class="fd-mark" x="' + n.x + '" y="' + (n.y + 4) + '">–</text>'
+          ? '<text class="fd-mark" y="4">–</text>'
           : n.kind === 'approval'
-            ? '<text class="fd-mark fd-mark-sm" x="' + n.x + '" y="' + (n.y + 4) + '">审</text>'
+            ? '<text class="fd-mark fd-mark-sm" y="4">审</text>'
             : n.state === 'current' && !n.small
-              ? '<circle class="fd-dot" cx="' + n.x + '" cy="' + n.y + '" r="5"/>'
+              ? '<circle class="fd-dot" r="5"/>'
               : '';
   const lines = labelLines(n);
   const labels = lines
@@ -499,7 +501,7 @@ function renderNode(n, specTip, control) {
         '<text class="fd-label" x="' +
         n.x +
         '" y="' +
-        (n.y + r + 16 + i * 14) +
+        (n.y + layoutRadius + 16 + i * 14) +
         '">' +
         esc(t) +
         '</text>',
@@ -522,7 +524,7 @@ function renderNode(n, specTip, control) {
     esc(n.label + ' · ' + STATE_LABELS[n.state]) +
     '</title>' +
     (n.state === 'current'
-      ? '<circle class="fd-halo" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 6) + '"/>'
+      ? '<circle class="fd-halo" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 3) + '"/>'
       : '') +
     '<circle class="fd-circle" cx="' +
     n.x +
@@ -531,7 +533,7 @@ function renderNode(n, specTip, control) {
     '" r="' +
     r +
     '"/>' +
-    mark +
+    (mark ? `<g transform="translate(${n.x} ${n.y}) scale(0.5)" pointer-events="none">${mark}</g>` : '') +
     labels +
     tip +
     '</g>' +
@@ -543,13 +545,13 @@ function renderNode(n, specTip, control) {
         '"><title>' +
         esc(control.label) +
         '</title><circle class="fd-circle" cx="' +
-        (n.x - r - 11) +
+        (n.x - layoutRadius - 11) +
         '" cy="' +
-        (n.y - r + 1) +
+        (n.y - layoutRadius + 1) +
         '" r="8"/><text class="fd-mark fd-mark-sm" x="' +
-        (n.x - r - 11) +
+        (n.x - layoutRadius - 11) +
         '" y="' +
-        (n.y - r + 5) +
+        (n.y - layoutRadius + 5) +
         '">' +
         control.mark +
         '</text></g>'
@@ -560,7 +562,7 @@ function renderNode(n, specTip, control) {
 /** 软件规格书节点悬停提示：当前状态与负责人。 */
 function renderTip(n, info) {
   const x = n.x - 20;
-  const y = n.y + R + 40;
+  const y = n.y + radius(n) * 2 + 40;
   return (
     '<g class="fd-tip" aria-hidden="true"><rect x="' +
     x +
@@ -663,12 +665,12 @@ export function renderFlowDiagram(h) {
   const back = BACK_EDGES.map((e) => {
     const a = byKey[e.from];
     const b = byKey[e.to];
-    const ly = a.y - R - (e.high ? 28 : 14);
+    const ly = a.y - (e.high ? 49 : 35);
     const pts = [
-      [a.x, a.y - R - 1],
+      [a.x, a.y - radius(a) - 1],
       [a.x, ly],
       [b.x, ly],
-      [b.x, b.y - R - 4],
+      [b.x, b.y - radius(b) - 4],
     ];
     const label = e.label
       ? '<text class="fd-back-label" x="' +
