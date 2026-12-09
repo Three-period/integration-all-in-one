@@ -587,21 +587,22 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   cursor: pointer;
   outline: none;
 }
-.fd-circle {
+.fd-node-shape {
   fill: #f2f4f7;
   stroke: #cfd6e0;
   stroke-width: 2;
   transition: stroke-width 0.15s ease;
 }
-.fd-node:hover .fd-circle,
-.fd-node:focus-visible .fd-circle {
+.fd-node:hover .fd-node-shape,
+.fd-node:focus-visible .fd-node-shape {
   stroke-width: 3.5;
 }
 .fd-node:focus-visible .fd-label {
   text-decoration: underline;
 }
 .fd-label {
-  font-size: 12px;
+  font-size: 10.5px;
+  dominant-baseline: central;
   font-weight: 600;
   fill: #344054;
   text-anchor: middle;
@@ -618,16 +619,36 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   fill: #b9c1cd;
 }
 .fd-dot {
+  fill: #98a2b3;
+  pointer-events: none;
+}
+.fd-node.is-current .fd-dot {
   fill: var(--blue);
+}
+.fd-node.kind-approval.is-current .fd-dot {
+  fill: #d92d20;
+}
+.fd-node.kind-special .fd-dot {
+  fill: #9880ca;
+}
+.fd-node.is-done :is(.fd-dot, .fd-label) {
+  fill: #fff;
+}
+.fd-node.is-skipped .fd-dot {
+  fill: #cfd6e0;
+}
+.fd-node.is-cut .fd-dot {
+  fill: none;
+  stroke: #8a96a8;
 }
 .fd-halo {
   fill: rgba(4, 52, 145, 0.12);
 }
-.fd-node.is-done .fd-circle {
+.fd-node.is-done .fd-node-shape {
   fill: var(--blue);
   stroke: var(--blue);
 }
-.fd-node.is-current .fd-circle {
+.fd-node.is-current .fd-node-shape {
   fill: #fff;
   stroke: var(--blue);
   stroke-width: 2.5;
@@ -635,46 +656,42 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .fd-node.is-pending .fd-label {
   fill: #8a96a8;
 }
-.fd-node.is-skipped .fd-circle {
+.fd-node.is-skipped .fd-node-shape {
   fill: none;
   stroke: #d5dbe4;
   stroke-dasharray: 4 3;
 }
-.fd-node.is-skipped .fd-label,
-.fd-node.is-skipped .fd-mark {
+.fd-node.is-skipped .fd-label {
   fill: #b8c0cc;
 }
-.fd-node.kind-approval .fd-circle {
+.fd-node.kind-approval .fd-node-shape {
   stroke: #ecc3bf;
   fill: #fbf3f2;
 }
-.fd-node.kind-approval.is-done .fd-circle {
+.fd-node.kind-approval.is-done .fd-node-shape {
   fill: #d92d20;
   stroke: #d92d20;
 }
-.fd-node.kind-approval.is-current .fd-circle {
+.fd-node.kind-approval.is-current .fd-node-shape {
   fill: #fff;
   stroke: #d92d20;
 }
 .fd-node.kind-approval.is-current .fd-halo {
   fill: rgba(217, 45, 32, 0.12);
 }
-.fd-node.kind-approval.is-current .fd-mark-sm {
-  fill: #d92d20;
-}
-.fd-node.kind-approval.is-pending .fd-circle {
+.fd-node.kind-approval.is-pending .fd-node-shape {
   fill: #f6f3f3;
   stroke: #e3cfcd;
 }
-.fd-node.kind-approval.is-skipped .fd-circle {
+.fd-node.kind-approval.is-skipped .fd-node-shape {
   fill: none;
   stroke: #e6d6d4;
 }
-.fd-node.kind-special .fd-circle {
+.fd-node.kind-special .fd-node-shape {
   fill: #f3efff;
   stroke: #9880ca;
 }
-.fd-node.kind-end.is-done .fd-circle {
+.fd-node.kind-end.is-done .fd-node-shape {
   fill: var(--blue);
 }
 .fd-tip {

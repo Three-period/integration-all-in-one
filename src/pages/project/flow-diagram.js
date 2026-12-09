@@ -2,14 +2,14 @@
  * 流程视图 · 流程图（桌面 / 平板）。
  *
  * 保留原流程图的拓扑：四个环节分区、I–IV 类设计分支、单板 / 长运测试分叉、
- * 橙色虚线退回路径、紫色特殊流程（ECN、紧急临时下发）。节点为圆形：
+ * 橙色虚线退回路径、紫色特殊流程（ECN、紧急临时下发）。节点为胶囊形：
  * 阶段节点为蓝色系，审核节点为红色系；已完成点亮，进行中带外圈，未开始为灰色，
  * 本项目不涉及的分支变淡并以虚线表示。四个环节排成两行，桌面无需横向滚动。
  */
 import { esc } from '../../core/dom.js';
 
-const R = 21; // 节点半径
-const R_SMALL = 14; // 终点节点半径
+const NODE_WIDTH = 66;
+const NODE_HEIGHT = 34;
 const W = 1128;
 
 /* ---------- 布局 ---------- */
@@ -38,7 +38,7 @@ const ROW2_L2 = ROW2_TOP + 296;
 const H = ROW2_TOP + 412;
 
 const TRANS_Y = 583; // 第一行汇合后转入第二行的连线高度
-const CONV_X = c2(7) + R + 16; // 设计分支汇合线
+const CONV_X = c2(7) + 37; // 设计分支汇合线
 const SPINE_X = c2(1) + P1 / 2; // 设计分支起点
 
 /* ---------- 节点 ---------- */
@@ -437,20 +437,39 @@ const BACK_EDGES = [
 
 /* ---------- 绘制 ---------- */
 
-const radius = (n) => (n.small ? R_SMALL : R);
+function capsuleSize(node) {
+  if (node.kind === 'end') return { width: 52, height: 28 };
+  const dense = node.y >= ROW2_TOP && node.x < S04.x;
+  return { width: dense ? 62 : NODE_WIDTH, height: NODE_HEIGHT };
+}
 
-/** 折线两端收缩到节点圆边，避免箭头压在节点上。 */
+/** 沿连线方向求胶囊的边界，箭头落在节点外侧。 */
+function capsuleEdge(node, dx, dy) {
+  const { width, height } = capsuleSize(node);
+  const radius = height / 2;
+  const capCenter = width / 2 - radius;
+  const flatDistance = radius / Math.abs(dy);
+  if (Math.abs(dx) * flatDistance <= capCenter) return flatDistance;
+
+  const projection = capCenter * Math.abs(dx);
+  return projection + Math.sqrt(projection * projection + radius * radius - capCenter * capCenter);
+}
+
 function trimmed(points, from, to) {
   const pts = points.map((p) => p.slice());
-  const shrink = (a, b, r) => {
+  const shrink = (a, b, node, gap) => {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
-    const len = Math.hypot(dx, dy) || 1;
-    a[0] += (dx / len) * r;
-    a[1] += (dy / len) * r;
+    const length = Math.hypot(dx, dy);
+    if (!length) return;
+    const ux = dx / length;
+    const uy = dy / length;
+    const distance = capsuleEdge(node, ux, uy) + gap;
+    a[0] += ux * distance;
+    a[1] += uy * distance;
   };
-  shrink(pts[0], pts[1], radius(from) + 1);
-  shrink(pts[pts.length - 1], pts[pts.length - 2], radius(to) + 3);
+  shrink(pts[0], pts[1], from, 1);
+  shrink(pts[pts.length - 1], pts[pts.length - 2], to, 3);
   return pts;
 }
 
@@ -466,7 +485,7 @@ function edgeClass(edge, a, b) {
 
 function labelLines(n) {
   if (n.lines) return n.lines;
-  return n.label.length > 6 ? [n.label.slice(0, 5), n.label.slice(5)] : [n.label];
+  return n.label.length > 5 ? [n.label.slice(0, 3), n.label.slice(3)] : [n.label];
 }
 
 const STATE_LABELS = {
@@ -478,32 +497,20 @@ const STATE_LABELS = {
   special: '特殊流程',
 };
 
+function capsuleRect(className, x, y, width, height) {
+  return `<rect class="${className}" x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}" rx="${height / 2}"/>`;
+}
+
 function renderNode(n, specTip, control) {
-  const r = radius(n);
-  const mark =
-    n.state === 'done'
-      ? '<text class="fd-mark" x="' + n.x + '" y="' + (n.y + 5) + '">✓</text>'
-      : n.state === 'cut'
-        ? '<text class="fd-mark fd-mark-sm" x="' + n.x + '" y="' + (n.y + 4) + '">已裁剪</text>'
-        : n.state === 'skipped'
-          ? '<text class="fd-mark" x="' + n.x + '" y="' + (n.y + 4) + '">–</text>'
-          : n.kind === 'approval'
-            ? '<text class="fd-mark fd-mark-sm" x="' + n.x + '" y="' + (n.y + 4) + '">审</text>'
-            : n.state === 'current' && !n.small
-              ? '<circle class="fd-dot" cx="' + n.x + '" cy="' + n.y + '" r="5"/>'
-              : '';
+  const { width, height } = capsuleSize(n);
+  const cutX = n.x + width / 2 - 6;
+  const cutY = n.y - height / 2 - 3;
   const lines = labelLines(n);
   const labels = lines
-    .map(
-      (t, i) =>
-        '<text class="fd-label" x="' +
-        n.x +
-        '" y="' +
-        (n.y + r + 16 + i * 14) +
-        '">' +
-        esc(t) +
-        '</text>',
-    )
+    .map((line, i) => {
+      const y = n.y + (i - (lines.length - 1) / 2) * 12;
+      return `<text class="fd-label" x="${n.x + 4}" y="${y}">${esc(line)}</text>`;
+    })
     .join('');
   const target = n.target || n.stage;
   const tip = n.tip && specTip ? renderTip(n, specTip) : '';
@@ -521,17 +528,9 @@ function renderNode(n, specTip, control) {
     '"><title>' +
     esc(n.label + ' · ' + STATE_LABELS[n.state]) +
     '</title>' +
-    (n.state === 'current'
-      ? '<circle class="fd-halo" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 6) + '"/>'
-      : '') +
-    '<circle class="fd-circle" cx="' +
-    n.x +
-    '" cy="' +
-    n.y +
-    '" r="' +
-    r +
-    '"/>' +
-    mark +
+    (n.state === 'current' ? capsuleRect('fd-halo', n.x, n.y, width + 8, height + 8) : '') +
+    capsuleRect('fd-node-shape', n.x, n.y, width, height) +
+    `<circle class="fd-dot" cx="${n.x - width / 2 + 7}" cy="${n.y}" r="2.75"/>` +
     labels +
     tip +
     '</g>' +
@@ -542,14 +541,14 @@ function renderNode(n, specTip, control) {
         esc(control.label) +
         '"><title>' +
         esc(control.label) +
-        '</title><circle class="fd-circle" cx="' +
-        (n.x - r - 11) +
+        '</title><circle class="fd-node-shape" cx="' +
+        cutX +
         '" cy="' +
-        (n.y - r + 1) +
+        cutY +
         '" r="8"/><text class="fd-mark fd-mark-sm" x="' +
-        (n.x - r - 11) +
+        cutX +
         '" y="' +
-        (n.y - r + 5) +
+        (cutY + 4) +
         '">' +
         control.mark +
         '</text></g>'
@@ -560,7 +559,7 @@ function renderNode(n, specTip, control) {
 /** 软件规格书节点悬停提示：当前状态与负责人。 */
 function renderTip(n, info) {
   const x = n.x - 20;
-  const y = n.y + R + 40;
+  const y = n.y + capsuleSize(n).height / 2 + 40;
   return (
     '<g class="fd-tip" aria-hidden="true"><rect x="' +
     x +
@@ -663,12 +662,12 @@ export function renderFlowDiagram(h) {
   const back = BACK_EDGES.map((e) => {
     const a = byKey[e.from];
     const b = byKey[e.to];
-    const ly = a.y - R - (e.high ? 28 : 14);
+    const ly = a.y - (e.high ? 49 : 35);
     const pts = [
-      [a.x, a.y - R - 1],
+      [a.x, a.y - capsuleSize(a).height / 2 - 1],
       [a.x, ly],
       [b.x, ly],
-      [b.x, b.y - R - 4],
+      [b.x, b.y - capsuleSize(b).height / 2 - 4],
     ];
     const label = e.label
       ? '<text class="fd-back-label" x="' +
@@ -718,7 +717,7 @@ export function renderFlowDiagram(h) {
         (k) =>
           '<marker id="fd-arrow-' +
           k +
-          '" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fd-arrow-' +
+          '" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="fd-arrow-' +
           k +
           '" d="M0 0 L8 4 L0 8 z"/></marker>',
       )
