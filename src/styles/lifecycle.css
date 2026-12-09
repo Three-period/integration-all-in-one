@@ -496,21 +496,30 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 
 /* 流程视图 · 流程图（≥768 显示；手机显示 .lc-rows 列表） */
-.lc-diagram {
+.lc-diagram-panel {
+  min-width: 0;
   padding: 16px;
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: 10px;
+}
+.lc-diagram {
   overflow-x: auto;
+  scrollbar-width: none;
+}
+.lc-diagram-progress {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  accent-color: var(--blue);
+  cursor: ew-resize;
 }
 .lc-rows {
   display: none;
 }
 .fd-svg {
   display: block;
-  width: 100%;
-  min-width: 960px;
-  height: auto;
+  max-width: none;
   font-family: inherit;
 }
 .fd-section {
@@ -728,7 +737,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 
 @media (max-width: 767px) {
-  .lc-diagram {
+  .lc-diagram-panel {
     display: none;
   }
   .lc-rows {

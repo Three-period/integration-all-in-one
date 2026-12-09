@@ -4,43 +4,46 @@
  * 保留原流程图的拓扑：四个环节分区、I–IV 类设计分支、单板 / 长运测试分叉、
  * 橙色虚线退回路径、紫色特殊流程（ECN、紧急临时下发）。节点为圆形：
  * 阶段节点为蓝色系，审核节点为红色系；已完成点亮，进行中带外圈，未开始为灰色，
- * 本项目不涉及的分支变淡并以虚线表示。四个环节排成两行，桌面无需横向滚动。
+ * 本项目不涉及的分支变淡并以虚线表示。四个环节沿同一横轴展开，可横向滚动查看。
  */
 import { esc } from '../../core/dom.js';
 
 const NODE_SCALE = 0.75;
 const R = 21; // 标准节点占位半径
 const R_SMALL = 14; // 紧凑节点占位半径
-const W = 1128;
-
 /* ---------- 布局 ---------- */
 
-// 第一行：01 立项与需求（4 列）+ 02 分类设计（8 列），列距 88。
-const P1 = 88;
-const S01 = { x: 0, y: 0, w: 368, h: 566, title: '01 立项与需求' };
-const S02 = { x: 384, y: 0, w: W - 384, h: 566, title: '02 分类设计（I / II / III / IV 类）' };
-const c1 = (i) => S01.x + 8 + P1 / 2 + i * P1;
-const c2 = (i) => S02.x + 8 + P1 / 2 + i * P1;
-const ROW1_MAIN = 96;
+const SECTION_GAP = 16;
+const SECTION_HEIGHT = 566;
+const DESIGN_LABEL_SPACE = 128;
+const MAIN_Y = 96;
+const TESTING_Y = [196, 296];
 const LANES = [196, 296, 396, 496]; // I / II / III / IV 类
 const TEST_PLAN_Y = 326;
 
-// 第二行：03 开发与测试（8 列）+ 04 审核、发布与结项（5 列）。
-const P2 = 98;
-const P3 = 73;
-const ROW2_TOP = 600;
-const S03 = { x: 0, y: ROW2_TOP, w: 604, h: 410, title: '03 开发与测试' };
-const S04 = { x: 620, y: ROW2_TOP, w: W - 620, h: 410, title: '04 审核、发布与结项' };
-const c3 = (i) => S03.x + 8 + P3 / 2 + i * P3;
-const c4 = (i) => S04.x + 8 + P2 / 2 + i * P2;
-const ROW2_MAIN = ROW2_TOP + 96;
-const ROW2_L1 = ROW2_TOP + 196;
-const ROW2_L2 = ROW2_TOP + 296;
-const H = ROW2_TOP + 412;
+const sections = [
+  { w: 368, title: '01 立项与需求' },
+  { w: 744 + DESIGN_LABEL_SPACE, title: '02 分类设计（I / II / III / IV 类）' },
+  { w: 604, title: '03 开发与测试' },
+  { w: 508, title: '04 审核、发布与结项' },
+];
 
-const TRANS_Y = 583; // 第一行汇合后转入第二行的连线高度
+let sectionX = 0;
+const [S01, S02, S03, S04] = sections.map(({ w, title }) => {
+  const section = { x: sectionX, y: 0, w, h: SECTION_HEIGHT, title };
+  sectionX += w + SECTION_GAP;
+  return section;
+});
+
+const W = S04.x + S04.w;
+const H = SECTION_HEIGHT + 2;
+const nodeX = (section, pitch, column) => section.x + 8 + pitch / 2 + column * pitch;
+const c1 = (i) => nodeX(S01, 88, i);
+const c2 = (i) => nodeX(S02, 88, i) + (i >= 2 ? DESIGN_LABEL_SPACE : 0);
+const c3 = (i) => nodeX(S03, 73, i);
+const c4 = (i) => nodeX(S04, 98, i);
 const CONV_X = c2(7) + 37; // 设计分支汇合线
-const SPINE_X = c2(1) + P1 / 2; // 设计分支起点
+const SPINE_X = c2(1) + 44; // 设计分支起点
 
 /* ---------- 节点 ---------- */
 
@@ -68,7 +71,7 @@ export function flowDiagramNodes(h) {
       target: 'basic',
       kind: 'content',
       x: c1(0),
-      y: ROW1_MAIN,
+      y: MAIN_Y,
       done: h.planningSubmitted,
     },
     {
@@ -77,7 +80,7 @@ export function flowDiagramNodes(h) {
       stage: 'planning',
       kind: 'approval',
       x: c1(1),
-      y: ROW1_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'reqCollect',
@@ -86,7 +89,7 @@ export function flowDiagramNodes(h) {
       stage: 'requirements',
       kind: 'content',
       x: c1(2),
-      y: ROW1_MAIN,
+      y: MAIN_Y,
       done: h.requirementSubmitted,
     },
     {
@@ -95,7 +98,7 @@ export function flowDiagramNodes(h) {
       stage: 'requirements',
       kind: 'approval',
       x: c1(3),
-      y: ROW1_MAIN,
+      y: MAIN_Y,
     },
     {
       ...h.testPlan,
@@ -111,7 +114,7 @@ export function flowDiagramNodes(h) {
       kind: 'content',
       docType: '软件规格书',
       x: c2(0),
-      y: ROW1_MAIN,
+      y: MAIN_Y,
       tip: true,
     },
     {
@@ -122,7 +125,7 @@ export function flowDiagramNodes(h) {
       kind: 'approval',
       docType: '软件规格书',
       x: c2(1),
-      y: ROW1_MAIN,
+      y: MAIN_Y,
     },
     ...lane('I', ['I'], LANES[0], [
       ['arch', '软件架构设计', '软件架构设计', 2, 'content'],
@@ -160,13 +163,13 @@ export function flowDiagramNodes(h) {
       stage: 'development',
       kind: 'content',
       x: c3(0),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       ...h.versionHandoff,
       lines: ['版本提测', '审核'],
       x: c3(1),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'smoke',
@@ -176,7 +179,7 @@ export function flowDiagramNodes(h) {
       kind: 'content',
       report: 'smoke',
       x: c3(2),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'single',
@@ -186,7 +189,7 @@ export function flowDiagramNodes(h) {
       report: 'single',
       testKind: 'single',
       x: c3(3),
-      y: ROW2_L1,
+      y: TESTING_Y[0],
     },
     {
       key: 'long',
@@ -196,7 +199,7 @@ export function flowDiagramNodes(h) {
       report: 'long',
       testKind: 'long',
       x: c3(4),
-      y: ROW2_L2,
+      y: TESTING_Y[1],
     },
     {
       key: 'testReview',
@@ -207,7 +210,7 @@ export function flowDiagramNodes(h) {
       target: 'smoke-report',
       stateOf: () => h.testReviewState('testing'),
       x: c3(5),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'system',
@@ -218,7 +221,7 @@ export function flowDiagramNodes(h) {
       target: 'system-report',
       report: 'system',
       x: c3(6),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'systemReview',
@@ -230,7 +233,7 @@ export function flowDiagramNodes(h) {
       target: 'system-report',
       stateOf: () => h.testReviewState('systemTesting'),
       x: c3(7),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'releaseReady',
@@ -238,7 +241,7 @@ export function flowDiagramNodes(h) {
       stage: 'release',
       kind: 'content',
       x: c4(0),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
       done: () => h.releaseGate.testPass,
     },
     {
@@ -247,7 +250,7 @@ export function flowDiagramNodes(h) {
       stage: 'release',
       kind: 'content',
       x: c4(1),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
       done: () => !!h.releaseGate.record?.ecn?.submittedAt,
     },
     {
@@ -256,7 +259,7 @@ export function flowDiagramNodes(h) {
       stage: 'release',
       kind: 'content',
       x: c4(2),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
       done: () => !!h.releaseGate.record?.archive,
     },
     {
@@ -265,7 +268,7 @@ export function flowDiagramNodes(h) {
       stage: 'release',
       kind: 'content',
       x: c4(3),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'closing',
@@ -274,7 +277,7 @@ export function flowDiagramNodes(h) {
       stage: 'closing',
       kind: 'content',
       x: c4(4),
-      y: ROW2_MAIN,
+      y: MAIN_Y,
     },
     {
       key: 'end',
@@ -283,7 +286,7 @@ export function flowDiagramNodes(h) {
       kind: 'end',
       small: true,
       x: c4(4),
-      y: ROW2_L1,
+      y: TESTING_Y[0],
     },
     {
       key: 'emergency',
@@ -293,7 +296,7 @@ export function flowDiagramNodes(h) {
       stage: 'release',
       kind: 'special',
       x: c4(0),
-      y: ROW2_L2,
+      y: TESTING_Y[1],
     },
   ];
 }
@@ -305,18 +308,13 @@ function forwardEdges(isTestEnabled) {
   const toCoding = (from, y) => ({
     from,
     to: 'coding',
-    via: [
-      [CONV_X, y],
-      [CONV_X, TRANS_Y],
-      [S03.x + 10, TRANS_Y],
-      [S03.x + 10, ROW2_MAIN],
-    ],
+    via: [[CONV_X, y], [CONV_X, MAIN_Y]],
   });
   const branch = (to, y) => ({
     from: 'specReview',
     to,
     via: [
-      [SPINE_X, ROW1_MAIN],
+      [SPINE_X, MAIN_Y],
       [SPINE_X, y],
     ],
   });
@@ -329,7 +327,7 @@ function forwardEdges(isTestEnabled) {
       from: 'reqReview',
       to: 'testPlan',
       via: [
-        [S02.x - 8, ROW1_MAIN],
+        [S02.x - 8, MAIN_Y],
         [S02.x - 8, TEST_PLAN_Y],
       ],
     },
@@ -359,8 +357,8 @@ function forwardEdges(isTestEnabled) {
             from: 'smoke',
             to: 'single',
             via: [
-              [c3(2.5), ROW2_MAIN],
-              [c3(2.5), ROW2_L1],
+              [c3(2.5), MAIN_Y],
+              [c3(2.5), TESTING_Y[0]],
             ],
           },
         ]
@@ -372,16 +370,16 @@ function forwardEdges(isTestEnabled) {
                 from: 'single',
                 to: 'long',
                 via: [
-                  [c3(3.5), ROW2_L1],
-                  [c3(3.5), ROW2_L2],
+                  [c3(3.5), TESTING_Y[0]],
+                  [c3(3.5), TESTING_Y[1]],
                 ],
               }
             : {
                 from: 'smoke',
                 to: 'long',
                 via: [
-                  [c3(2.5), ROW2_MAIN],
-                  [c3(2.5), ROW2_L2],
+                  [c3(2.5), MAIN_Y],
+                  [c3(2.5), TESTING_Y[1]],
                 ],
               },
         ]
@@ -391,13 +389,13 @@ function forwardEdges(isTestEnabled) {
       to: 'testReview',
       via: isTestEnabled('long')
         ? [
-            [c3(4.5), ROW2_L2],
-            [c3(4.5), ROW2_MAIN],
+            [c3(4.5), TESTING_Y[1]],
+            [c3(4.5), MAIN_Y],
           ]
         : isTestEnabled('single')
           ? [
-              [c3(4.5), ROW2_L1],
-              [c3(4.5), ROW2_MAIN],
+              [c3(4.5), TESTING_Y[0]],
+              [c3(4.5), MAIN_Y],
             ]
           : [],
     },
@@ -415,8 +413,8 @@ function forwardEdges(isTestEnabled) {
       to: 'ecn',
       special: true,
       label: '补办',
-      labelAt: [c4(1) + 20, ROW2_L1 + 16],
-      via: [[c4(1), ROW2_L2]],
+      labelAt: [c4(1) + 20, TESTING_Y[0] + 16],
+      via: [[c4(1), TESTING_Y[1]]],
     },
   ];
 }
@@ -699,9 +697,9 @@ export function renderFlowDiagram(h) {
         '<text class="fd-lane' +
         (active ? ' is-active' : '') +
         '" x="' +
-        (S02.x + 18) +
+        (SPINE_X + 12) +
         '" y="' +
-        (LANES[i] + 4) +
+        (LANES[i] - 20) +
         '">' +
         t +
         (active ? '（本项目）' : '') +
@@ -711,11 +709,7 @@ export function renderFlowDiagram(h) {
     .join('');
 
   return (
-    '<svg class="fd-svg" viewBox="0 0 ' +
-    W +
-    ' ' +
-    H +
-    '" role="group" aria-label="一体化研发全生命周期流程图">' +
+    `<svg class="fd-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="一体化研发全生命周期流程图">` +
     '<defs>' +
     ['grey', 'done', 'back', 'special']
       .map(

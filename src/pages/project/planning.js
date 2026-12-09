@@ -373,9 +373,9 @@ function renderPlanning() {
   }).join('');
   return (
     '<div class="lc-flow"><div class="lc-flow-head"><h2>流程流转图</h2><ul class="lc-legend"><li class="is-done">已完成</li><li class="is-current">进行中</li><li class="is-pending">未开始</li><li class="is-skipped">不涉及</li><li class="is-approval">审核节点</li><li class="is-back">退回路径</li><li class="is-special">特殊流程</li></ul></div>' +
-    '<div class="lc-diagram">' +
+    '<div class="lc-diagram-panel"><div class="lc-diagram" tabindex="0" role="region" aria-label="流程图横向滚动区域">' +
     renderFlowDiagram(diagramContext(ctx)) +
-    '</div><div class="lc-rows">' +
+    '</div><input class="lc-diagram-progress" type="range" min="0" max="100" value="0" aria-label="流程图横向查看进度"></div><div class="lc-rows">' +
     rows +
     '</div></div>'
   );
@@ -384,9 +384,33 @@ App.renderPlanning = renderPlanning;
 
 /** 流程视图节点导航 */
 export function bindFlowViewEvents() {
+  document.addEventListener('input', function (e) {
+    const progress = e.target.closest('.lc-diagram-progress');
+    if (!progress) return;
+    // 查看位置不属于业务表单草稿。
+    e.stopPropagation();
+    const diagram = progress.previousElementSibling;
+    diagram.scrollLeft = ((diagram.scrollWidth - diagram.clientWidth) * progress.valueAsNumber) / 100;
+  });
+  // 容器的滚动事件不冒泡。捕获阶段同步触控板、键盘和重新渲染后的滚动位置。
+  document.addEventListener('scroll', function (e) {
+    const diagram = e.target;
+    if (!diagram.classList?.contains('lc-diagram')) return;
+    const range = diagram.scrollWidth - diagram.clientWidth;
+    diagram.nextElementSibling.value = range ? (diagram.scrollLeft / range) * 100 : 0;
+  }, true);
   document.addEventListener('click', function (e) {
     const cut = e.target.closest('[data-flow-cut]');
-    if (cut) return toggleFlowCut(cut.dataset.flowCut, cut.getAttribute('aria-label'));
+    if (cut) {
+      const diagram = cut.closest('.lc-diagram');
+      const scrollLeft = diagram?.scrollLeft;
+      toggleFlowCut(cut.dataset.flowCut, cut.getAttribute('aria-label'));
+      if (scrollLeft) {
+        const updatedDiagram = document.querySelector('.lc-diagram');
+        if (updatedDiagram) updatedDiagram.scrollLeft = scrollLeft;
+      }
+      return;
+    }
     const el = e.target.closest('[data-flow-view-action="node"]');
     if (!el) return;
     e.preventDefault();
