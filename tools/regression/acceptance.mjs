@@ -14,6 +14,14 @@ fs.mkdirSync(dir, { recursive: true });
 const previous = new Map(fs.readdirSync(dir).map((f) => [f, fs.statSync(dir + '/' + f).mtimeMs]));
 const shot = async (name) => {
   await page.evaluate(() => document.querySelector('#toastRoot').replaceChildren());
+  await page.evaluate(async () => {
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations === 1)
+        .map((a) => a.finished),
+    );
+  });
   await page.screenshot({ path: dir + '/' + name + '.png' });
 };
 const content = () => page.$eval('#appView', (el) => el.innerText);
@@ -189,7 +197,18 @@ try {
     console.log('T18', key, before, '->', before - 1, '->', before);
   }
   await login('admin');
-  await absent('[data-nav=portfolio]');
+  await check('[data-nav=portfolio]');
+  await check('[data-nav-group=project]');
+  await check('[data-wf=config-tab][data-key="6"]');
+  await nav('portfolio');
+  assert.match(await content(), /独立示例/);
+  assert.ok(!(await content()).includes((await pData()).name));
+  await absent('[data-action=open-project]');
+  await wf('sample', '0');
+  await check('#sample-switch');
+  await absent('[data-wf=edit-basic]');
+  await absent('[data-wf=generate]');
+  await shot('admin-example');
   await wf('config-tab', '2');
   await fill({ '[data-field-id=portfolio-0] input': '项目档案' });
   await click('[data-field-id=portfolio-1] input[type=checkbox]');
@@ -365,7 +384,8 @@ try {
     document.querySelector('[data-wf=config-tab][data-key="1"]').click(),
   );
   await adminTab.evaluate(() => {
-    document.querySelector('[data-account=pm] input[type=checkbox]').click();
+    document.querySelector('[data-account=pm] [data-wf=staff-edit]').click();
+    document.querySelector('#access-disabled').click();
     document.querySelector('[data-wf=settings-people]').click();
   });
   await page.waitForFunction(() => !document.querySelector('#drawer.show'), { timeout: 4000 });
@@ -391,6 +411,69 @@ try {
   await absent('[data-wf=generate]');
   console.log('T13 T15 director reads cloud, no algorithm or manager actions; guide skip/reopen');
   await fresh();
+  const toggleRetro = async () => {
+    await login('pjm');
+    await nav('project-basic');
+    await wf('edit-basic');
+    await click('[data-member=dev] [data-retro]');
+    await click('[data-v47=save-basic]');
+    await login('dev');
+    await nav('project-lifecycle');
+    await stage('closing');
+    await click('[data-release-section=review]');
+  };
+  await toggleRetro();
+  await click('[data-release-page-action=create]');
+  await fill({ '[data-v491-doc=retro] [data-doc-editor]': '联调阶段复盘' });
+  await click('[data-release-drawer-action=review-save]');
+  assert.equal((await store()).projects.thermal.retro.summary, '联调阶段复盘');
+  await toggleRetro();
+  await check('[data-release-page-action=create]:disabled');
+  console.log('T12 delegated developer saves retrospective, then loses edit after removal');
+  await workFromDashboard();
+  async function workFromDashboard() {
+    await nav('dashboard');
+    await work('tasks');
+    await page.select('[data-personal=filter]', '已完成');
+    await settle();
+    assert.ok(await page.$('.wf-task'));
+    await absent('.wf-task [data-key=coding]');
+    await page.select('[data-personal=filter]', '待开始');
+    await settle();
+    await check('.wf-task [data-key=coding]');
+    await page.select('[data-personal=filter]', '');
+    await page.select('[data-personal=sort]', '截止时间');
+    await settle();
+    const deadlines = await page.$$eval('.wf-task details summary', (xs) =>
+      xs.map((e) => e.textContent),
+    );
+    assert.deepEqual(deadlines, [...deadlines].sort());
+    console.log('T04 completed, pending, due-date ordering', deadlines);
+  }
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('rd-platform:workflow'));
+    const model = JSON.parse(localStorage.getItem(key));
+    const p = model.projects.thermal;
+    delete p.plan;
+    delete p.initialPlan;
+    p.order = 'EXISTING-118';
+    p.flowCuts = { testing: { reason: '旧项目裁剪' } };
+    localStorage.setItem(key, JSON.stringify(model));
+  });
+  await page.reload();
+  await settle();
+  await login('pjm');
+  await nav('project-basic');
+  await check('[data-v47-field=order][value="EXISTING-118"]');
+  await nav('project-overview');
+  await tab('plans');
+  assert.ok(!(await page.$('.wf-name')));
+  assert.match(await content(), /测试审核/);
+  await shot('legacy');
+  console.log(
+    'T02 T15 previously saved project retained without auto-seeding and legacy cut reported',
+  );
+  await fresh();
   const np = scenarios[6].steps;
   await run(np.slice(0, 4));
   await fill({ '#modalRoot [data-project-type]': 'I' });
@@ -411,7 +494,11 @@ try {
     '[data-reviewer=概要设计]': 'director',
     '[data-reviewer=详细设计]': 'director',
   });
+  await page.$eval('#team-body', (e) => e.closest('section').scrollIntoView());
   await shot('team');
+  await page.$eval('#reviewers', (e) => e.scrollIntoView());
+  await shot('reviewers');
+  await page.$eval('.workspace', (e) => (e.scrollTop = 0));
   await click('[data-v47=save-basic]');
   assert.equal((await pData()).reviewers.planning, 'rdlead');
   await run(np.slice(5, 10));

@@ -1,6 +1,16 @@
-import { visible, roles, isAdmin, assigned, manager, canAuthor, uid, workOwner } from './scope.js';
-import { approvalRequests, devReviewStore } from '../store/lifecycle.js';
-import { synchronize } from './schedule.js';
+import {
+  initSamples,
+  visible,
+  roles,
+  isAdmin,
+  assigned,
+  manager,
+  canAuthor,
+  uid,
+  workOwner,
+} from './scope.js';
+import { getFlow, approvalRequests, devReviewStore } from '../store/lifecycle.js';
+import { synchronize, seedThermalPlan } from './schedule.js';
 import { project } from '../store/state.js';
 function permitted(el) {
   const a = el.dataset,
@@ -39,6 +49,12 @@ function permitted(el) {
       )
     )
       return false;
+    // 已发布后原编码主责仍需准备下一轮材料，提交时继续校验变更单、版本和 Commit。
+    if (
+      ['save-repo', 'save-self', 'submit-self', 'submit-smoke'].includes(a.v35) &&
+      p.plan?.rows.some((t) => t.key === 'release' && t.done && !t.invalid)
+    )
+      return roles().includes('developer') && workOwner(p, 'coding', 'developer') === uid();
     const review = a.v5 && a.v5 !== 'dev-submit';
     return review
       ? roles().includes('reviewer') && workOwner(p, 'review', 'reviewer') === uid()
@@ -146,9 +162,11 @@ export function initWorkflowSync() {
       id = state.projectId;
     const a = previous.projects[id],
       b = next.projects[id];
-    if (!a || !b) return;
     const mark = (sel) => document.querySelectorAll(sel).forEach((e) => staleControls.add(e));
     const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+    if (isAdmin() && changed(previous.records?.configuration, next.records?.configuration))
+      mark('[data-wf^="settings-"]');
+    if (!a || !b) return;
     if (
       changed(a.team, b.team) ||
       changed(a.reviewers, b.reviewers) ||
@@ -173,7 +191,8 @@ export function initWorkflowSync() {
       const next = JSON.parse(value);
       markStale(next);
       restoreWorkflow(next);
-      const openProjectWasDeleted = state.view.startsWith('project-') && !projects[state.projectId];
+      const openProjectWasDeleted =
+        !isAdmin() && state.view.startsWith('project-') && !projects[state.projectId];
       const modalProject = document.querySelector('#modalRoot.show [data-owner-project]')?.dataset
         .ownerProject;
       const drawerProject = document.querySelector('#drawer.show')?.dataset.ownerProject;
@@ -189,7 +208,7 @@ export function initWorkflowSync() {
         dirtyInput = null;
         pendingRender = true;
       }
-      reconcileProjectSelection();
+      if (!isAdmin()) reconcileProjectSelection();
       if (state.user && !isAdmin() && !visible(project())) {
         closeDrawer();
         document.querySelector('#drawerBody').replaceChildren();
@@ -310,6 +329,11 @@ export function initWorkflowSync() {
 
   try {
     readLatest();
+    if (!lastValue && state.projectId === 'thermal' && projects.thermal) {
+      initSamples();
+      getFlow();
+      seedThermalPlan();
+    }
   } catch {
     showToast('共享记录暂不可读取，请检查此站点的浏览器存储。', 'warn');
   }

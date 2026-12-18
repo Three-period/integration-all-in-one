@@ -1,3 +1,4 @@
+import {visibleEntries,nameOf} from '../../features/scope.js'
 import {personalRows} from '../../features/schedule.js'
 import {personalWidgets,personalTable} from './personal.js'
 /** 个人工作台：仪表盘、任务、流程、日历、联系人与文档。 */
@@ -43,34 +44,30 @@ export function renderWorkbench() {
   const layout = state.editingLayout ? state.draftVisible : currentLayout();
   const allowed = rolePolicy[state.role];
   const ids = layout.filter((id) => allowed.includes(id));
+  const development = state.role==='project' ? visibleEntries().flatMap(([,p])=>(p.plan?.rows||[]).filter(t=>!t.invalid).map(t=>({...t,project:p.name+' · '+nameOf(t.owner)}))) : personalRows(true)
   const widgets = {
-    notices:'',
-    summary: `<div class="compact-metrics"><div class="compact-metric"><span>参与项目</span><b>6</b></div><div class="compact-metric"><span>本周完成任务</span><b>18</b></div><div class="compact-metric"><span>待处理缺陷</span><b class="down">12</b></div><div class="compact-metric"><span>项目平均进度</span><b>72%</b></div></div>`,
-    todo: '',
     activity: `<div class="activity"><div class="activity-item" data-sample-projects="thermal"><i class="mini-avatar">赵</i><p><b>赵敏</b> 在需求评审中@你：请补充能耗数据边界说明<small>10分钟前 · 智能温控平台 V2.6</small></p></div><div class="activity-item" data-sample-projects="cloud"><i class="mini-avatar">孙</i><p><b>孙宁</b> 更新了缺陷 DFT-0198 的修复状态<small>1小时前 · 设备云平台 3.0</small></p></div><div class="activity-item" data-sample-projects="thermal"><i class="mini-avatar">系</i><p>《软件规格书》已生成新版本 V1.3<small>昨日 18:20 · 智能温控平台 V2.6</small></p></div></div>`,
-    projects: `<div class="mini-list"><div class="mini-list-row" data-sample-projects="thermal"><i class="mini-avatar">智</i><div class="grow"><strong>智能温控平台 V2.6</strong><small>项目经理：王凯 · 进度 72%</small></div>${tag('进行中', 'blue')}</div><div class="mini-list-row" data-sample-projects="cloud"><i class="mini-avatar">设</i><div class="grow"><strong>设备云平台 3.0</strong><small>参与成员 · 进度 61%</small></div>${tag('进行中', 'blue')}</div><div class="mini-list-row" data-sample-projects="gateway"><i class="mini-avatar">边</i><div class="grow"><strong>边缘计算网关适配</strong><small>项目经理：陈思 · 进度 54%</small></div>${tag('已延期', 'red')}</div></div>`,
     requirements: `<div class="chart-area"><div class="bar-row"><span>原始需求</span><div class="track"><div class="fill" style="width:100%;background:#9bbcff"></div></div><b>8</b></div><div class="bar-row"><span>评审中</span><div class="track"><div class="fill" style="width:62%;background:#ffd49a"></div></div><b>5</b></div><div class="bar-row"><span>已通过</span><div class="track"><div class="fill" style="width:42%;background:#6fd6a1"></div></div><b>3</b></div></div>`,
-    development: `<div class="mini-list"><div class="mini-list-row" data-sample-projects="thermal"><i class="mini-avatar">T</i><div class="grow"><strong>实现断线自动重连</strong><small>智能温控 · 预计 8h · 截止今天</small></div>${tag('进行中', 'blue')}</div><div class="mini-list-row" data-sample-projects="cloud"><i class="mini-avatar">A</i><div class="grow"><strong>补齐设备接入接口</strong><small>设备云 · 预计 6h · 截止明天</small></div>${tag('待测试', 'purple')}</div></div>`,
+    development: development.filter(t=>t.stage==='development'&&!t.done)
+      .map(t=>`<div class="mini-list"><div class="mini-list-row"><div class="grow"><strong>${esc(t.title)}</strong><small>${esc(t.project)} · ${esc(t.end?.replace('T',' ')||'待排期')}</small></div>${tag(t.active?'已指派':'未激活',t.active?'blue':'gray')}</div></div>`).join('')||'<div class="wf-empty">暂无开发任务</div>',
     testing: `<div class="compact-metrics"><div class="compact-metric"><span>用例总数</span><b>128</b></div><div class="compact-metric"><span>执行率</span><b>82%</b></div><div class="compact-metric"><span>通过率</span><b class="up">91%</b></div><div class="compact-metric"><span>未关闭缺陷</span><b class="down">12</b></div></div>`,
     approvals: renderApprovalWidget(),
     risks: `<div class="mini-list"><div class="mini-list-row" data-sample-projects="thermal"><i class="mini-avatar" style="background:#fff0ef;color:#d92d20">!</i><div class="grow"><strong>整机联调环境交付延期</strong><small>智能温控 · 责任人：王凯 · 预计影响发布</small></div>${tag('极高', 'red')}</div><div class="mini-list-row" data-sample-projects="thermal"><i class="mini-avatar" style="background:#fff4e5;color:#b54708">!</i><div class="grow"><strong>测试资源与其他重点项目冲突</strong><small>智能温控 · 责任人：赵敏</small></div>${tag('高', 'orange')}</div></div>`,
     team: `<div class="people-bars"><div class="people-bar"><span>开发团队</span><div class="bar"><i style="width:84%;background:#6f9fff"></i></div><b>84%</b></div><div class="people-bar"><span>测试团队</span><div class="bar"><i style="width:112%;background:#f79009"></i></div><b class="down">112%</b></div><div class="people-bar"><span>产品团队</span><div class="bar"><i style="width:68%;background:#6fd6a1"></i></div><b>68%</b></div></div>`,
   };
-  Object.assign(widgets,personalWidgets())
-  if(!ids.includes('notices'))ids.unshift('notices')
-  if(!ids.includes('todo'))ids.unshift('todo')
+  for (const [id,body] of Object.entries(personalWidgets())) widgets[id]=`<div class="wf-widget-content">${body}</div>`
   const sizes = {
-    notices: 'span-8',
+    notices: 'span-4',
     summary: 'span-4',
-    todo: 'span-8',
+    todo: 'span-4',
     activity: 'span-4',
     projects: 'span-4',
     requirements: 'span-4',
     development: 'span-4',
     testing: 'span-4',
     approvals: 'span-4',
-    risks: 'span-6',
-    team: 'span-6',
+    risks: ids.includes('team') ? 'span-4':'span-6',
+    team: 'span-4',
   };
   return `<section class="page">${commonHead(
     '个人工作台',

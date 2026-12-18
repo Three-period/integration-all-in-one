@@ -28,6 +28,13 @@ function applySession(user) {
   state.projectId = lastProject[user.username] || defaultProject;
   state.user = user;
   Object.assign(state, {
+    configTab: 0,
+    adminDept: '',
+    demoIndex: 0,
+    adminQuery: '',
+    fieldList: 'portfolio',
+    navGroups: user.role === 'admin' ? { settings: true } : {},
+    calendarShift: 0,
     scopeId: null,
     reqDraftRecord: null,
     designDraft: null,

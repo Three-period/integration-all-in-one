@@ -36,6 +36,7 @@ function nodeInfo(n) {
     pending: '待开始',
     current: n.kind === 'approval' ? '审核中' : '执行中',
     cut: '已裁剪',
+    special: '特殊流程',
     skipped: '不涉及',
   }[n.state];
   if (['cut', 'skipped'].includes(n.state))
@@ -51,7 +52,11 @@ function nodeInfo(n) {
     status,
     nameOf(owner),
     time && time !== '既有记录'
-      ? time.slice(5, 10) + ' ' + (timing(row).includes('逾期') ? '逾期' : '')
+      ? timing(row).startsWith('逾期')
+        ? '逾期'
+        : timing(row) === '即将逾期'
+          ? '临期'
+          : time.slice(5, 10)
       : '—',
     row ? [row.start, row.end, row.done, row.wait].filter(Boolean).join(' / ') : '',
   ];
@@ -72,11 +77,11 @@ const R_SMALL = 14; // 紧凑节点占位半径
 /* ---------- 布局 ---------- */
 
 const SECTION_GAP = 16;
-const SECTION_HEIGHT = 735;
+const SECTION_HEIGHT = 835;
 const DESIGN_LABEL_SPACE = 128;
 const MAIN_Y = 96;
 const TESTING_Y = [238, 386];
-const LANES = [235, 370, 505, 640]; // I / II / III / IV 类
+const LANES = [240, 400, 560, 720]; // I / II / III / IV 类
 const TEST_PLAN_Y = 326;
 
 const sections = [
@@ -609,7 +614,7 @@ function renderNode(n, specTip, control) {
       .slice(0, 3)
       .map(
         (v, i) =>
-          `<text x="${n.x}" y="${n.y + spacingRadius + 16 + lines.length * 18 + i * 13}" text-anchor="middle" fill="${n.state === 'current' ? '#1767c7' : '#586d85'}" font-size="11">${esc(v)}</text>`,
+          `<text x="${n.x}" y="${n.y + spacingRadius + 16 + lines.length * 18 + i * 15}" text-anchor="middle" fill="${n.state === 'current' ? '#1767c7' : '#586d85'}" font-size="12">${esc(v?.length > 6 ? v.slice(0, 5) + '…' : v)}</text>`,
       )
       .join('') +
     tip +

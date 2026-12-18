@@ -84,6 +84,8 @@ export function roles(p = project(), id = uid()) {
 export function visible(p, id = uid()) {
   if (!p || !id || id === 'admin' || profile(id).disabled) return false;
   const a = profile(id);
+  if (a.scope === 'member') return !!roles(p, id).length;
+  if (a.scope === 'assigned') return !!roles(p, id).length || !!a.grants?.includes(p.code);
   return (
     !!roles(p, id).length ||
     !!a.grants?.includes(p.code) ||
@@ -156,6 +158,19 @@ export function assigned(key, r, p = project()) {
 }
 export function canAuthor(type) {
   if (!type || type === '全部') return false;
+  const p = project();
+  const rows = p?.plan?.rows || [];
+  const prior = rows.find((t) => t.key === 'design:' + type && !t.invalid);
+  // 定稿快照保持只读。原主责可在发布前发起同类文档修订。
+  if (prior?.done)
+    return (
+      p.status !== '已结项' &&
+      !rows.some((t) => t.key === 'release' && t.done) &&
+      prior.owner === uid() &&
+      roles(p).includes(prior.role) &&
+      (prior.role === 'developer' || (type === '软件规格书' && prior.role === 'product'))
+    );
+
   return (
     assigned('design:' + type, 'developer') ||
     (type === '软件规格书' && assigned('design:' + type, 'product'))
@@ -164,7 +179,28 @@ export function canAuthor(type) {
 export function selectScope() {
   initSamples();
   if (isAdmin()) {
-    state.view = 'settings';
+    if (
+      ![
+        'dashboard',
+        'tasks',
+        'flows',
+        'calendar',
+        'contacts',
+        'docs',
+        'portfolio',
+        'asset-gallery',
+        'settings',
+        'project-basic',
+        'project-overview',
+        'project-lifecycle',
+        'project-adjustment',
+        'ops-projects',
+        'ops-people',
+        'ops-resources',
+        'ops-review',
+      ].includes(state.view)
+    )
+      state.view = 'dashboard';
     state.role = 'admin';
     state.projectId = null;
     return;

@@ -59,7 +59,7 @@ export function gantt() {
   if (!rows.length) return '<section class="card card-pad">待排期</section>';
   const a = Math.min(...rows.map((t) => +new Date(t.start))),
     b = Math.max(...rows.map((t) => +new Date(t.end)));
-  return `<section class="card card-pad"><div class="card-head"><b>项目甘特图</b>${date(a)} — ${date(b)}</div>${rows.map((t) => `<div class="wf-gantt"><span>${esc(t.title)} · ${nameOf(t.owner)}</span><div class="track" title="${date(t.start)} — ${date(t.end)}"><div style="height:12px;border-radius:5px;background:${t.done ? '#159b7b' : t.active ? '#3478ed' : '#b9cce7'};margin-left:${(100 * (new Date(t.start) - a)) / (b - a || 1)}%;width:${Math.max(1, (100 * (new Date(t.end) - new Date(t.start))) / (b - a || 1))}%"></div></div><span>${status(t)}</span></div>`).join('')}</section>`;
+  return `<section class="card card-pad wf-timeline"><div class="card-head"><b>项目甘特图</b>${date(a)} — ${date(b)}</div>${rows.map((t) => `<div class="wf-gantt"><span>${esc(t.title)} · ${nameOf(t.owner)}</span><div class="track" title="${date(t.start)} — ${date(t.end)}"><div style="height:12px;border-radius:5px;background:${t.done ? '#159b7b' : t.active ? '#3478ed' : '#b9cce7'};margin-left:${(100 * (new Date(t.start) - a)) / (b - a || 1)}%;width:${Math.max(1, (100 * (new Date(t.end) - new Date(t.start))) / (b - a || 1))}%"></div></div><span>${status(t)}</span></div>`).join('')}</section>`;
 }
 export function plans() {
   const p = project(),
@@ -82,10 +82,33 @@ export function plans() {
         `<select class="input" data-filter="${k}"><option value="">全部${n}</option>${options([...new Set(rows.map((t) => value(t, k)))], f[k], (v) => (k === 'owner' ? nameOf(v) : k === 'role' ? ROLE_LABELS[v] : label(v)))}</select>`,
     )
     .join('');
-  return `<section class="req-list-panel wf-plans"><div class="wf-wrap"><strong>${esc(p.name)}</strong> ${plan ? '第 ' + plan.version + ' 版 · ' + plan.at + ' · 已完成 ' + live.filter((t) => t.done).length + ' / ' + live.length : '待排期'} ${draft ? '<span class="tag orange">修订草稿</span>' : ''}</div>
- ${manage ? `<div class="wf-wrap">${btn('generate', '生成计划')}${btn('new-task', '＋ 新建项目任务')}${btn('bulk', '批量指派')}${btn('draft', '保存草稿')}${p.planDraft && plan ? btn('live', draft ? '查看生效版' : '返回草稿') : ''}${btn('preview', '检查与发布', '', 'btn primary')}</div>` : ''}
- <div class="wf-wrap"><input class="input" data-filter="q" value="${esc(f.q)}" placeholder="搜索任务名称">${filter}${btn('reset-filter', '重置')}</div>
- <div class="req-list-table-wrap"><table class="req-table" data-list="plan"><thead><tr>${fields.map((n) => `<th>${n}</th>`).join('')}<th></th></tr></thead><tbody>${filtered.map((t) => `<tr>${[label(t.stage), t.title, ROLE_LABELS[t.role], nameOf(t.owner), date(t.start), date(t.end), date(t.started), date(t.done), status(t), timing(t), t.result || t.wait || '—'].map((v) => `<td>${esc(v)}</td>`).join('')}<td>${btn('task-info', '详情', t.key, 'op')}${manage && !t.done && !t.invalid ? btn('edit-task', '调整 / 转派', t.key, 'op') + (!draft && t.active ? btn('urge', '催办', t.key, 'op') : '') : ''}</td></tr>`).join('') || `<tr><td colspan="12">${rows.length ? '没有匹配的任务' : '待排期'}</td></tr>`}</tbody></table></div></section>`;
+  const summary = plan
+    ? `第 ${plan.version} 版 · ${esc(plan.at)} 发布 · 已完成 ${live.filter((t) => t.done).length} / ${live.length}`
+    : '尚未发布排期';
+  const actions = manage
+    ? `<div class="wf-wrap">${btn('generate', '生成计划')}${btn('new-task', '＋ 新建项目任务')}${btn('bulk', '批量指派')}${btn('draft', '保存草稿')}${p.planDraft && plan ? btn('live', draft ? '查看生效版' : '返回草稿') : ''}${btn('preview', '检查与发布', '', 'btn primary')}</div>`
+    : '';
+  const stamp = (v) => {
+    if (!v || v === '既有记录') return v || '—';
+    const d = new Date(v);
+    if (!Number.isFinite(+d)) return esc(v);
+    return `<time title="${date(v)}">${d.toLocaleDateString('sv-SE')}<small>${d.toTimeString().slice(0, 5)}</small></time>`;
+  };
+  const renderRow = (t) => {
+    const info = t.result || (t.wait ? '等待 ' + t.wait : '—');
+    const day = timing(t);
+    const tone = t.invalid ? 'gray' : t.done ? 'green' : t.active ? 'blue' : 'gray';
+    const ops =
+      manage && !t.done && !t.invalid
+        ? btn('edit-task', '调整 / 转派', t.key, 'op') +
+          (!draft && !p.planDraft && t.active ? btn('urge', '催办', t.key, 'op') : '')
+        : '';
+    return `<tr>${[esc(label(t.stage)), `<strong class="wf-name">${esc(t.title)}</strong>`, esc(ROLE_LABELS[t.role]), esc(nameOf(t.owner)), ...[t.start, t.end, t.started, t.done].map(stamp), `<span class="tag ${tone}">${status(t)}</span>`, `<span class="${day.startsWith('逾期') ? 'down' : ''}">${esc(day)}</span>`, `<span class="wf-result" title="${esc(info)}">${esc(info)}</span>`].map((v) => `<td>${v}</td>`).join('')}<td><div class="wf-actions">${btn('task-info', '详情', t.key, 'op')}${ops}</div></td></tr>`;
+  };
+  return `<section class="req-list-panel wf-plans">
+  <div class="wf-plan-head"><div><strong>${draft ? '计划草稿' : '项目计划'}</strong><small>${summary}</small></div>${actions}</div>
+  <div class="wf-wrap wf-filters"><input class="input" data-filter="q" value="${esc(f.q)}" placeholder="搜索任务名称">${filter}${btn('reset-filter', '重置')}</div>
+  <div class="req-list-table-wrap"><table class="req-table" data-list="plan"><thead><tr>${fields.map((n) => `<th>${n}</th>`).join('')}<th></th></tr></thead><tbody>${filtered.map(renderRow).join('') || `<tr><td colspan="12"><div class="wf-empty">${rows.length ? '没有匹配的任务' : manage ? '点击“生成计划”，按项目流程安排主责与时间' : '项目经理发布后将显示各阶段任务'}</div></td></tr>`}</tbody></table></div></section>`;
 }
 function draft(p) {
   state.showLive = false;

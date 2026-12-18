@@ -37,18 +37,18 @@ export function personalWidgets() {
   const notices = msgs
     .map((m) => {
       const task = tasks.find((t) => t.id === m.pid && t.key === m.key);
-      return `<div class="mini-list-row"><div class="grow"><strong>${esc(m.kind)} · ${esc(m.title)}</strong><small>${esc(m.project)} · ${esc(m.version || '—')} · ${esc(task?.end || m.end || m.at)}</small></div>${task ? go(task) : ''}${read.includes(m.pid + m.id) ? '已读' : btn('read', '标为已读', m.pid + m.id, 'op')}</div>`;
+      return `<div class="mini-list-row"><div class="grow"><strong>${esc(m.kind)} · ${esc(m.title)}</strong><small>${esc(m.project)} · ${esc(m.version || '—')} · ${esc(String(task?.end || m.end || m.at).replace('T', ' '))}</small></div>${task ? go(task) : ''}${read.includes(m.pid + m.id) ? '已读' : btn('read', '标为已读', m.pid + m.id, 'op')}</div>`;
     })
     .join('');
   return {
-    notices: `<div class="wf-scroll">${notices || '暂无项目通知'}</div>`,
+    notices: `<div class="wf-scroll">${notices || '<div class="wf-empty">暂无项目通知</div>'}</div>`,
     projects:
       entries
         .map(
           ([id, p]) =>
             `<div class="mini-list-row"><div class="grow"><strong>${esc(p.name)}</strong><small>${esc(p.owner)} · ${esc(p.status)} · ${p.progress}%</small></div><button class="op" data-action="open-project" data-project="${id}">进入项目</button></div>`,
         )
-        .join('') || '暂无项目',
+        .join('') || '<div class="wf-empty">暂无项目</div>',
     summary: `<div class="compact-metrics">${[
       ['可见项目', entries.length],
       ['待办任务', tasks.length],
@@ -113,6 +113,6 @@ export function personalTable(mode = 'tasks') {
       f[key],
       (v) => v || list[0],
     )}</select>`;
-  return `<section class="page">${calendar ? '' : commonHead()}<div class="card card-pad"><div class="wf-wrap"><strong>${calendar ? '个人计划日历' : '我的任务'} · ${filtered.length}</strong>${calendar ? '' : select('filter', ['全览', '今日', '本周', '待开始', '进行中', '即将逾期', '逾期', '已完成']) + select('role', ['全部角色', ...new Set(rows.map((t) => t.roleText))]) + select('type', ['全部类型', '审批', '临时任务', '流程任务']) + select('sort', ['未完成优先', '截止时间'])}<span class="mini-note">工作日为周一至周五</span></div>
- ${filtered.map((t) => `<div class="wf-log"><div class="wf-wrap"><span class="tag blue">${t.roleText}</span><strong>${esc(t.title)}</strong> ${esc(t.project)} · ${esc(t.version)} ${status(t)} ${t.end ? timing(t) : ''} ${t.active ? go(t) : ''}</div><details><summary>${esc(t.start || '—')} 至 ${esc(t.end || '—')} ${esc(t.wait ? '等待 ' + t.wait : '')}</summary>${esc(t.result || t.output || '暂无结果')} ${t.done && !t.approval ? go(t, '查看结果') : ''}</details></div>`).join('') || '暂无安排'}</div></section>`;
+  return `<section class="page">${calendar ? '' : commonHead()}<div class="card card-pad wf-personal"><div class="wf-wrap"><strong>${calendar ? '个人计划日历' : '我的任务'} · ${filtered.length}</strong>${calendar ? '' : select('filter', ['全览', '今日', '本周', '待开始', '进行中', '即将逾期', '逾期', '已完成']) + select('role', ['全部角色', ...new Set(rows.map((t) => t.roleText))]) + select('type', ['全部类型', '审批', '临时任务', '流程任务']) + select('sort', ['未完成优先', '截止时间'])}<span class="mini-note">工作日为周一至周五</span></div>
+ ${filtered.map((t) => `<div class="wf-log wf-task"><div><strong>${esc(t.title)}</strong><p>${esc(t.project)}${t.version && !t.project.includes(t.version) ? ' · ' + esc(t.version) : ''}</p></div><span class="tag blue">${esc(t.roleText)}</span><div>${status(t)}<small>${t.end && !t.done ? timing(t) : ''}</small></div><details><summary>${t.end ? '截止 ' + esc(t.end.replace('T', ' ')) : '任务详情'}</summary>${t.start ? '计划开始 ' + esc(t.start.replace('T', ' ')) + '<br>' : ''}${esc(t.wait ? '等待 ' + t.wait : t.result || t.output || '暂无结果')}</details>${t.active ? go(t) : t.done && !t.approval ? go(t, '查看结果') : ''}</div>`).join('') || `<div class="wf-empty">${rows.length ? '没有符合筛选条件的任务' : calendar ? '暂无计划安排' : '暂无已指派任务'}</div>`}</div></section>`;
 }

@@ -81,6 +81,58 @@ export function definitions(id) {
   add('closing', 'project', 'closing', ['release']);
   return rows;
 }
+// 仅在全新的演示空间填入排期，已有项目和草稿保持原样。
+export function seedThermalPlan() {
+  const p = projects.thermal;
+  if (!p || p.plan || p.planDraft || !flowStore.thermal) return;
+  const periods = {
+    requirements: ['04-20', '04-30'],
+    plan: ['05-04', '05-29'],
+    'design:软件规格书': ['05-04', '05-08'],
+    'design:软件架构设计': ['05-11', '05-15'],
+    'design:概要设计': ['05-18', '05-22'],
+    'design:详细设计': ['05-25', '05-29'],
+    coding: ['06-01', '07-24'],
+    review: ['07-27', '08-07'],
+    testing: ['08-10', '08-28'],
+    system: ['08-31', '09-11'],
+    release: ['09-14', '09-16'],
+    closing: ['09-17', '09-18'],
+  };
+  const facts = factsFor('thermal');
+  const rows = definitions('thermal').map((d) => {
+    const [from, to] = periods[d.key];
+    const start = '2026-' + from + 'T09:00',
+      end = '2026-' + to + 'T18:00';
+    return {
+      ...d,
+      ...(d.key === 'design:软件规格书'
+        ? { owner: designated(p, 'product'), role: 'product' }
+        : {}),
+      start,
+      end,
+      version: p.version,
+      ...(facts[d.key] ? { started: start, done: end, result: facts[d.key] } : {}),
+    };
+  });
+  advance(rows, facts, new Date('2026-06-01T09:00'));
+  p.plan = { version: 1, at: '2026/04/18 10:00', rows };
+  p.initialPlan = structuredClone(p.plan);
+  for (const t of rows.filter((t) => t.active)) {
+    const id = [t.key, 1, 1].join('/') + '|' + t.owner + '|指派';
+    (p.messages ??= {})[id] = {
+      id,
+      to: t.owner,
+      title: t.title,
+      kind: '指派',
+      at: t.start,
+      key: t.key,
+      role: t.role,
+      end: t.end,
+      version: p.version,
+    };
+  }
+}
 export function factsFor(id) {
   const p = projects[id],
     flow = flowStore[id],

@@ -1,102 +1,68 @@
 import { App } from '../core/app.js';
-import { esc } from '../core/dom.js';
-import { closeModal, openModal } from '../components/overlays.js';
+import { closeModal, openModal, closeDrawer } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { state, project } from '../store/state.js';
 import { projects } from '../data/projects.js';
 import { ROLE_LABELS } from '../domain/permissions.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import {
-  uid,
   roles,
   manager,
   profile,
   visible,
   isAdmin,
   settings,
-  now,
   logEvent,
   assigned,
 } from './scope.js';
 import { teamAction } from '../pages/project/basic.js';
 import { btn, options, goTask, planAction } from '../pages/project/plans.js';
 import { preference } from '../pages/workbench/personal.js';
-import { lists, fields, applyColumns, columnAction } from './columns.js';
+import { fields, applyColumns, columnAction } from './columns.js';
 
-const menus = [
-  '组织架构',
-  '角色与权限',
-  '数据字典管理',
-  '流程模板',
-  '通知与消息',
-  '操作日志审计',
-  '集成与接口管理',
-];
-function dictionary(s) {
-  const key = state.fieldList || 'portfolio';
-  return `<div class="wf-wrap">项目标签<input id="tags" class="input" value="${esc(s.tags.join('、'))}">${btn('settings-tags', '保存标签')}</div>
- <div class="wf-wrap"><b>列表字段</b><select class="input" id="field-list">${options(Object.keys(lists), key, (k) => lists[k])}</select></div>
- <table class="table"><thead><tr><th>标识</th><th>显示名</th><th>说明</th><th>启用</th><th>默认显示</th></tr></thead><tbody>${fields(
-   key,
- )
-   .map(
-     (f) =>
-       `<tr data-field-id="${f.id}"><td>${f.id}</td><td><input class="input" value="${esc(f.label)}"></td><td><input class="input" value="${esc(f.description)}"></td><td><input type="checkbox" ${f.enabled ? 'checked' : ''}></td><td><input type="checkbox" ${f.initial ? 'checked' : ''}></td></tr>`,
-   )
-   .join('')}</tbody></table>${btn('settings-fields', '保存字段', '', 'btn primary')}`;
-}
-export function renderSettings() {
-  if (!isAdmin()) return '';
-  const s = settings(),
-    i = state.configTab || 0;
-  let body = '';
-  if (i < 2)
-    body = `<table class="table"><thead><tr><th>工号 / 姓名</th>${i ? '<th>基础角色</th><th>额外可读项目编号（逗号分隔）</th><th>停用业务权限</th>' : '<th>部门</th><th>岗位</th>'}</tr></thead><tbody>${ACCOUNTS.filter(
-      (a) => a.role !== 'admin',
-    )
-      .map((a) => {
-        const m = profile(a.username);
-        return `<tr data-account="${m.username}"><td>${m.username} · ${m.name}</td>${
-          i
-            ? `<td>${ROLE_LABELS[m.role]}</td><td><input class="input" value="${esc(m.grants?.join(','))}"></td><td><input type="checkbox" ${m.disabled ? 'checked' : ''}></td>`
-            : `<td><input class="input" value="${esc(m.department)}"></td><td><select class="input">${options(
-                Object.keys(ROLE_LABELS).filter((k) => !['observer', 'admin'].includes(k)),
-                m.post || m.role,
-                (k) => ROLE_LABELS[k],
-              )}</select></td>`
-        }</tr>`;
-      })
-      .join('')}</tbody></table>${btn('settings-people', '保存配置', '', 'btn primary')}`;
-  else if (i === 2) body = dictionary(s);
-  else if (i === 3) body = '流程模板 · 暂未开放';
-  else if (i === 4)
-    body = `<div class="wf-wrap"><label><input type="checkbox" id="reminders" ${s.reminders ? 'checked' : ''}>开启工作日提醒</label><label><input type="checkbox" id="pause" ${s.pause ? 'checked' : ''}>暂停站内投递</label>${btn('settings-notices', '保存并重试积压消息')}</div>`;
-  else if (i === 5)
-    body = s.audit.map((x) => `<p class="wf-log">${esc(x)}</p>`).join('') || '暂无配置变更';
-  else body = 'GitLab · 模拟连接　｜　归档 · 模拟连接　｜　发布 · 模拟连接';
-  return `<section class="page"><div class="card card-pad"><h2>系统配置</h2><div class="seg-tabs wf-wrap">${menus.map((m, j) => btn('config-tab', m, j, 'seg-tab ' + (i === j ? 'active' : ''))).join('')}</div>${body}</div></section>`;
-}
+import { adminMenus as menus } from '../data/admin.js';
+import { adminAction, renderSettings, filterAdmin, recordConfig } from '../pages/admin.js';
+export { renderSettings };
 function saveSettings(a) {
-  if (!isAdmin()) return;
+  if (
+    !isAdmin() ||
+    state.view !== 'settings' ||
+    !{
+      'settings-people': [0, 1],
+      'settings-tags': [2],
+      'settings-fields': [2],
+      'settings-notices': [4],
+    }[a]?.includes(state.configTab)
+  )
+    return;
   const s = settings(),
     before = JSON.stringify([s.people, s.fields, s.tags, s.reminders, s.pause]);
-  if (a === 'settings-people')
-    for (const tr of document.querySelectorAll('[data-account]')) {
-      const [x, y] = tr.querySelectorAll('input,select'),
-        id = tr.dataset.account;
-      Object.assign(
-        (s.people[id] ??= {}),
-        state.configTab
-          ? {
-              grants: x.value
-                .split(/[,，]/)
-                .map((v) => v.trim())
-                .filter(Boolean),
-              disabled: y.checked,
-            }
-          : { department: x.value.trim(), post: y.value },
-      );
-    }
+  if (a === 'settings-people' && [0, 1].includes(state.configTab)) {
+    const id = document.querySelector('#drawer.show [data-person-editor]')?.dataset.personEditor;
+    if (!id || id === 'admin' || !ACCOUNTS.some((m) => m.username === id)) return;
+    const val = (k) => document.getElementById(k)?.value?.trim();
+    if (state.configTab === 0 && (!val('staff-dept') || !val('staff-post')))
+      return showToast('请选择部门和岗位', 'warn');
+
+    Object.assign(
+      (s.people[id] ??= {}),
+      state.configTab === 0
+        ? { department: val('staff-dept'), post: val('staff-post') }
+        : {
+            grants: [
+              ...new Set(
+                val('access-grants')
+                  .split(/[,，\s]+/)
+                  .filter(Boolean),
+              ),
+            ],
+            disabled: document.querySelector('#access-disabled').checked,
+            scope: val('access-scope') || 'default',
+          },
+    );
+    closeDrawer();
+    state.adminDept = '';
+  }
   if (a === 'settings-tags')
     s.tags = [
       ...new Set(
@@ -112,6 +78,7 @@ function saveSettings(a) {
     for (const tr of document.querySelectorAll('[data-field-id]')) {
       const [x, y, z, w] = tr.querySelectorAll('input');
       if (!x.value.trim()) return showToast('显示名不可为空', 'warn');
+      if (!fields(state.fieldList).some((f) => f.id === tr.dataset.fieldId)) return;
       next[tr.dataset.fieldId] = {
         label: x.value.trim(),
         description: y.value,
@@ -119,6 +86,8 @@ function saveSettings(a) {
         initial: w.checked,
       };
     }
+    if (!Object.values(next).some((f) => f.enabled && f.initial))
+      return showToast('请至少启用一项默认显示字段', 'warn');
     Object.assign(s.fields, next);
   }
   if (a === 'settings-notices') {
@@ -129,29 +98,30 @@ function saveSettings(a) {
         for (const m of Object.values(p.messages || {})) m.failed = false;
   }
   if (before !== JSON.stringify([s.people, s.fields, s.tags, s.reminders, s.pause]))
-    s.audit.unshift(
-      now() +
-        ' · ' +
-        uid() +
-        ' · 更新' +
-        menus[state.configTab || 0] +
-        ' ' +
-        (a === 'settings-fields' ? lists[state.fieldList || 'portfolio'] : ''),
-    );
+    recordConfig(menus[state.configTab], a, before);
   App.render();
   showToast('配置已保存');
 }
 const help = () =>
-  `<div class="wf-wrap wf-help">${['个人工作台', '项目集', '项目管理', '运营看板', '系统配置'].map((m, i) => btn('help', m, i, 'op')).join('')}${btn('skip', '全部跳过', '', 'op')}</div>`;
+  `<div class="wf-wrap wf-help">${state.guideOpen ? ['个人工作台', '项目集', '项目管理', '运营看板', '系统管理'].map((m, i) => btn('help', m, i, 'op')).join('') : `<span>${isAdmin() ? '从系统管理维护组织、权限与业务字段' : '从我的任务查看指派给你的工作'}</span>${btn('guide', '查看指引', '', 'op')}`}${btn('skip', '全部跳过', '', 'op')}</div>`;
 export function enhanceView() {
   const root = document.querySelector('#appView');
-  document.querySelector('.global-search').hidden = isAdmin();
-  document.querySelector('#globalSearch').placeholder = '搜索项目名称或编号';
-  document.querySelector('[data-action=open-notifications]').hidden = isAdmin();
+  document.querySelector('.global-search').hidden = false;
+  document.querySelector('#globalSearch').placeholder = isAdmin()
+    ? '搜索人员或系统设置'
+    : '搜索项目名称或编号';
+  document.querySelector('[data-action=open-notifications]').hidden = false;
   applyColumns(root);
-  const sidebar = document.querySelector('#sidebar');
-  sidebar.insertAdjacentHTML('beforeend', btn('guide', '使用指引', '', 'nav-item'));
+
   if (state.guideOpen || !preference('guide')) root.insertAdjacentHTML('afterbegin', help());
+  if (state.view.startsWith('ops-') || state.view === 'asset-gallery')
+    root.insertAdjacentHTML(
+      'afterbegin',
+      '<span class="tag gray">' +
+        (state.view === 'asset-gallery' ? '三期 · 资产演示' : '二期 · 看板演示') +
+        '</span>',
+    );
+  if (isAdmin()) return;
   if (state.view.startsWith('project-')) {
     const rs = roles();
     if (rs.length > 1)
@@ -194,13 +164,6 @@ export function enhanceView() {
       if (state.portfolioFilters?.values) el.value = state.portfolioFilters.values[i];
     });
   }
-  if (state.view.startsWith('ops-') || state.view === 'asset-gallery')
-    root.insertAdjacentHTML(
-      'afterbegin',
-      '<span class="tag gray">' +
-        (state.view === 'asset-gallery' ? '三期 · 资产演示' : '二期 · 看板演示') +
-        '</span>',
-    );
   for (const row of root.querySelectorAll('[data-sample-projects]'))
     if (row.dataset.sampleProjects.split(' ').some((id) => !visible(projects[id]))) row.remove();
 }
@@ -229,12 +192,18 @@ function act(el) {
       ][k],
       btn('dismiss', '关闭'),
     );
-  if (a === 'config-tab' && isAdmin()) {
+  if (a === 'config-tab' && isAdmin() && menus[Number(k)]) {
     state.configTab = Number(k);
+    state.view = 'settings';
+    state.navGroups.settings = true;
+    state.adminDept = '';
+    state.adminQuery = '';
+    document.querySelector('.workspace').scrollTop = 0;
+    closeDrawer();
     return App.render();
   }
   if (a.startsWith('settings-')) return saveSettings(a);
-  if (isAdmin()) return;
+  if (isAdmin() && !['memo', 'memo-done', 'month'].includes(a)) return adminAction(a, k, el);
   if (['columns', 'defaults', 'column-save'].includes(a)) return columnAction(a, k);
   if (a === 'clear-projects') {
     state.portfolioFilters = {};
@@ -283,9 +252,23 @@ function act(el) {
 }
 export function initPlatform() {
   document.addEventListener('input', (e) => {
+    if (isAdmin() && e.target.matches('[data-admin-search]')) filterAdmin(e.target.value);
     if (e.target.closest('.wf-basic')) state.basicDirty = true;
   });
   document.addEventListener('change', ({ target: t }) => {
+    if (isAdmin() && t.id === 'sample-switch') {
+      state.demoIndex = Number(t.value);
+      return App.render();
+    }
+    if (isAdmin() && t.hasAttribute('data-admin-check')) {
+      const done = new Set(preference('config-checks', [])),
+        i = Number(t.dataset.adminCheck);
+      if (t.checked) done.add(i);
+      else done.delete(i);
+      preference('config-checks', [], [...done]);
+      return App.render();
+    }
+    if (isAdmin() && t.id === 'staff-filter') return adminAction('department', t.value, t);
     if (t.matches('[data-role-key],.wf-basic [data-project-type]')) return teamAction('', t);
     if (t.id === 'task-role') {
       const owner = document.querySelector('#task-owner');
@@ -334,6 +317,9 @@ export function initPlatform() {
         return;
       }
       if (!t.dataset.wf) return;
+      if (t.closest('#sidebar') && document.body.classList.contains('nav-open')) {
+        document.querySelector('[data-shell-action="toggle-nav"]')?.click();
+      }
       e.stopImmediatePropagation();
       try {
         act(t);

@@ -1,3 +1,4 @@
+import {adminSearch,adminMessages} from '../pages/admin.js'
 import {isAdmin,visibleEntries} from '../features/scope.js'
 import {personalWidgets} from '../pages/workbench/personal.js'
 import {esc as encode} from '../core/dom.js'
@@ -22,7 +23,7 @@ export function bindPageEvents() {
     (el) =>
       (el.onkeydown = (e) => {
         if (e.key === 'Enter') {
-          if(isAdmin())return
+          if(isAdmin())return adminSearch(el.value.trim())
           const q=el.value.trim()
           openDrawer('搜索项目',visibleEntries().filter(([,p])=>(p.name+' '+p.code).includes(q)).map(([id,p])=>`<p><button class="op" data-action="open-project" data-project="${id}">${encode(p.name)} · ${encode(p.code)}</button></p>`).join('')||'无匹配项目')
         }
@@ -222,7 +223,7 @@ export function bindGlobal() {
         setView('ops-' + el.dataset.tab);
         break;
       case 'open-notifications':
-        if(!isAdmin())openDrawer('通知中心',personalWidgets().notices)
+        if(isAdmin())adminMessages();else openDrawer('通知中心',personalWidgets().notices)
         break
       case 'new-project':
         openModal(

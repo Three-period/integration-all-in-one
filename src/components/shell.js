@@ -1,7 +1,8 @@
+import { adminMenus } from '../data/admin.js';
 /** 应用外壳：侧边栏导航、面包屑、页头与工作台子导航。 */
 import { can } from '../domain/permissions.js';
 import { App } from '../core/app.js';
-import { $ } from '../core/dom.js';
+import { $, esc } from '../core/dom.js';
 import { project, state } from '../store/state.js';
 
 export function navItem(label, icon, view, active, badge = '') {
@@ -9,18 +10,20 @@ export function navItem(label, icon, view, active, badge = '') {
 }
 
 function crumb() {
+  const name = state.user?.role === 'admin' ? '示例空间' : esc(project()?.name || '');
   const map = {
-    settings:'系统管理 / 系统配置', dashboard: '个人工作台 / 仪表盘',
+    settings: '系统管理 / ' + adminMenus[state.configTab || 0],
+    dashboard: '个人工作台 / 仪表盘',
     tasks: '个人工作台 / 我的任务',
     flows: '个人工作台 / 我的流程',
     calendar: '个人工作台 / 我的日历',
     contacts: '个人工作台 / 我的联系人',
     docs: '个人工作台 / 我的文档',
     portfolio: '项目集 / 全部项目',
-    'project-basic': `项目管理 / ${project()?.name || ''} / 基本信息`,
-    'project-overview': `项目管理 / ${project()?.name || ''} / 项目概况`,
-    'project-lifecycle': `项目管理 / ${project()?.name || ''} / 全生命周期`,
-    'project-adjustment': `项目管理 / ${project()?.name || ''} / 项目调整`,
+    'project-basic': `项目管理 / ${name} / 基本信息`,
+    'project-overview': `项目管理 / ${name} / 项目概况`,
+    'project-lifecycle': `项目管理 / ${name} / 全生命周期`,
+    'project-adjustment': `项目管理 / ${name} / 项目调整`,
     'ops-projects': '运营看板 / 项目运营',
     'ops-people': '运营看板 / 人员运营',
     'ops-resources': '运营看板 / 资源分配',
@@ -98,7 +101,7 @@ function navGroup(label, icon, group, active, children) {
 }
 
 function renderSidebar() {
- if(state.user.role==='admin'){$('#sidebar').innerHTML='<div class="nav-title">平台管理</div>'+navItem('系统配置','⚙','settings',true);return}
+  const admin = state.user.role === 'admin';
   var v = state.view;
   var projectActive = [
     'project-basic',
@@ -142,10 +145,26 @@ function renderSidebar() {
     navItem('业务资产管理', '▣', 'asset-gallery', v === 'asset-gallery') +
     '</div>' +
     // 按运营看板权限显示入口。
-    (can(state.role, 'operations.view')
+    (admin || can(state.role, 'operations.view')
       ? '<div class="nav-title">运营管理</div>' +
         navGroup('运营看板', '▥', 'ops', opsActive, opsChildren)
-      : '');
+      : '') +
+    (admin
+      ? '<div class="nav-title">平台管理</div>' +
+        navGroup(
+          '系统管理',
+          '⚙',
+          'settings',
+          v === 'settings',
+          adminMenus
+            .map(
+              (m, i) =>
+                `<button data-wf="config-tab" data-key="${i}" class="${v === 'settings' && i === state.configTab ? 'active' : ''}">${m}</button>`,
+            )
+            .join(''),
+        )
+      : '') +
+    '<button class="nav-item" data-wf="guide"><span class="nav-icon">?</span><span>使用指引</span></button>';
 }
 App.renderSidebar = renderSidebar;
 
@@ -158,7 +177,7 @@ export function bindNavGroupEvents() {
     e.stopPropagation();
     state.navGroups = state.navGroups || {};
     var key = group.dataset.navGroup;
-    state.navGroups[key] = state.navGroups[key] !== true;
+    state.navGroups[key] = group.getAttribute('aria-expanded') !== 'true';
     App.renderSidebar();
   });
 }
@@ -182,7 +201,8 @@ export function bindResponsiveNav() {
         return;
       }
       // 捕获阶段判断：导航点击会重新渲染侧栏，冒泡到这里时目标已不在侧栏中。
-      if (e.target.closest('#sidebar [data-nav], #sidebar [data-action]')) setOpen(false);
+      if (e.target.closest('#sidebar [data-nav], #sidebar [data-action], #sidebar [data-wf]'))
+        setOpen(false);
     },
     true,
   );

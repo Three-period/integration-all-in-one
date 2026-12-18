@@ -93,6 +93,7 @@ function ops2Resources() {
 }
 
 function applyOps2Surface() {
+ if(state.user?.role==='admin')return;
   if (
     state.view !== 'ops-projects' &&
     state.view !== 'ops-people' &&
@@ -139,7 +140,7 @@ function renderOps2() {
 App.renderOps2 = renderOps2;
 
 function ensureOps3Fallback() {
-  if (state.view !== 'ops-projects') return;
+  if (state.user?.role==='admin'||state.view !== 'ops-projects') return;
   var app = $('#appView');
   if (!app || app.querySelector('.ops3-analysis')) return;
   var host = app.querySelector('.ops2-page') || app.querySelector('.page');

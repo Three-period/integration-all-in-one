@@ -21,6 +21,7 @@ export function fields(key) {
       initial: true,
       description: '',
       ...settings().fields[id],
+      originalLabel:label,
       id,
       index,
     };

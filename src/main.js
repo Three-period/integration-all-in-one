@@ -1,5 +1,5 @@
 import {initPreReview} from './features/pre-review.js'
-import './styles/workflow.css'
+
 import {initPlatform} from './features/platform.js'
 /**
  * Application entry.
@@ -23,6 +23,8 @@ import './styles/lifecycle.css';
 import './styles/login.css';
 import './styles/document-tools.css';
 import './styles/responsive.css';
+import './styles/workflow.css';
+import './styles/management.css';
 
 import { initTestingAccess } from './features/testing-access.js';
 import { initWorkflowSync } from './features/workflow-sync.js';

@@ -15,7 +15,7 @@ export function setView(view) {
 }
 
 export function projectView(view) {
-  if (!state.projectId) {
+  if (!state.projectId && state.user?.role!=='admin') {
     showToast('请先在项目集中选择一个具体项目', 'warn');
     setView('portfolio');
     return;
