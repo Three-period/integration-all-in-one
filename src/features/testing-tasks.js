@@ -1,3 +1,4 @@
+import { visible, workOwner, reviewer } from './scope.js';
 /** Workflow tasks share the project's saved lifecycle state across demo accounts. */
 import { App } from '../core/app.js';
 import { isCut } from '../domain/flow-cuts.js';
@@ -113,12 +114,20 @@ export function acknowledgeWorkflowNotice(task) {
 
 export function myTestingTasks() {
   return Object.entries(flowStore).flatMap(([pid, flow]) =>
-    projects[pid]
+    visible(projects[pid])
       ? Object.values(flow.testingTasks || {})
           .filter(
             (task) =>
               task.status === '待办理' &&
               recipients[task.kind]?.includes(state.role) &&
+              (!['plan', 'system'].includes(task.kind) ||
+                workOwner(
+                  projects[pid],
+                  task.kind,
+                  task.kind === 'plan' ? 'tester' : 'systemTester',
+                ) === state.user.username) &&
+              (task.kind !== 'planFollowup' ||
+                reviewer(projects[pid], 'testing') === state.user.username) &&
               (!task.recipient || task.recipient === state.user?.username),
           )
           .filter(

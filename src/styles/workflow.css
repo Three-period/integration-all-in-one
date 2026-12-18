@@ -1,0 +1,149 @@
+.wf-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.wf-wrap .input,
+.wf-form .input,
+#project-role.input {
+  width: auto;
+  max-width: 100%;
+  min-width: 95px;
+}
+.wf-wide {
+  grid-column: 1/-1;
+}
+.wf-basic {
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 14px;
+}
+.wf-basic:disabled input,
+.wf-basic:disabled textarea,
+.wf-basic:disabled select {
+  opacity: 1;
+  color: #34455c;
+  background: #f6f9fd;
+}
+.wf-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.wf-form > label {
+  display: grid;
+  gap: 7px;
+}
+.wf-log {
+  padding: 13px 0;
+  border-bottom: 1px solid #e6ebf3;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.wf-log small,
+.wf-log summary,
+.wf-log p {
+  color: #617189;
+  font-size: 13px;
+}
+.wf-log p {
+  margin: 4px 0;
+}
+.wf-log summary,
+.wf-basic summary {
+  cursor: pointer;
+}
+.wf-plans {
+  padding: 6px 16px 20px;
+}
+.wf-plans .req-table {
+  width: max-content;
+  min-width: 100%;
+}
+.wf-plans td,
+.wf-plans th {
+  white-space: nowrap;
+  padding: 12px !important;
+  max-width: 320px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.wf-scroll {
+  max-height: 270px;
+  overflow: auto;
+}
+.wf-help {
+  padding: 9px 16px;
+  background: #edf5ff;
+  border-radius: 9px;
+  gap: 20px;
+}
+.wf-help button:last-child {
+  margin-left: auto;
+}
+.wf-gantt {
+  display: grid;
+  grid-template-columns: 220px 1fr 70px;
+  gap: 20px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid #ebeff6;
+}
+.wf-gantt .track {
+  height: 12px;
+  background: #f0f4fa;
+}
+.wf-basic .table td {
+  white-space: normal;
+}
+.wf-basic .table .wf-wrap {
+  max-width: 410px;
+}
+.wf-basic .table .input {
+  min-width: 90px;
+  width: auto;
+}
+.wf-basic .table label {
+  white-space: nowrap;
+}
+.wf-basic .card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.wf-basic .card-head span {
+  color: #607089;
+  font-size: 13px;
+}
+.wf-basic input[type='checkbox'] {
+  accent-color: #236cdf;
+}
+#sidebar [data-wf='guide'] {
+  margin-top: 18px;
+}
+.wf-full {
+  position: fixed !important;
+  inset: 10px !important;
+  z-index: 5000;
+  background: white;
+  padding: 16px;
+  overflow: auto !important;
+  max-height: unset !important;
+}
+.wf-full [data-doc-editor] {
+  height: 70vh !important;
+  max-height: none !important;
+}
+.wf-doc {
+  padding: 12px 0;
+}
+.wf-doc textarea {
+  width: 100%;
+  min-height: 70px;
+}

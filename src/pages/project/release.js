@@ -1,3 +1,4 @@
+import { manager, roles, workOwner } from '../../features/scope.js';
 /** 发布阶段：正常 ECN、临时下发、归档发布与历史查询。 */
 import { syncReleaseTask } from '../../features/testing-tasks.js';
 import { App } from '../../core/app.js';
@@ -44,7 +45,7 @@ function action(label, name, data = '', style = '') {
 }
 
 function canManage(gate) {
-  return gate.testPass && !gate.published && can(state.role, 'release.manage');
+  return gate.testPass && !gate.published && (manager() || roles().includes('rdManager'));
 }
 
 function field(label, name, value, readonly = false) {
@@ -283,13 +284,27 @@ function renderEcn(gate) {
     panel(
       'ECN 工程变更通知',
       ecn?.submittedAt ? 'ECN 已提交' : '',
-      meta +
+      (canArchive
+        ? '<div class="wf-wrap"><label>模拟执行结果 <select class="input" id="receipt"><option>成功</option>' +
+          (record?.archive ? '' : '<option>归档失败</option>') +
+          '<option>发布失败</option></select></label>' +
+          esc(record?.failure ? record.failure + '失败，请重试' : '') +
+          '</div>'
+        : '') +
+        meta +
         '<div class="req-form-grid">' +
         fields(ecnFields, ecn, !editable) +
         '</div>' +
         (editable ? renderReuseOptions(record?.reusedDeliveryKeys || []) : ''),
       (editable ? action('保存草稿', 'save-form', commitData(gate.commit)) : '') +
-        (canArchive ? action('提交归档', 'submit-form', commitData(gate.commit), 'primary') : ''),
+        (canArchive
+          ? action(
+              record?.failure ? '重试' + record.failure : '提交 ECN 并归档发布',
+              'submit-form',
+              commitData(gate.commit),
+              'primary',
+            )
+          : ''),
     ) +
     '</div>'
   );
@@ -436,7 +451,7 @@ function archiveMaterials(gate, selected) {
 }
 
 function publish(record, gate, ecn, snapshot, at, by) {
-  const archive = structuredClone({ ...snapshot, ecn, at, by });
+  const archive = record.archive || structuredClone({ ...snapshot, ecn, at, by });
   Object.assign(record, {
     changeId: snapshot.source.changeId,
     repo: snapshot.source.repo,
@@ -448,10 +463,9 @@ function publish(record, gate, ecn, snapshot, at, by) {
   getFlow().steps.release = true;
   const p = project();
   p.version = gate.version;
-  const skipClosing = isCut(snapshot.cuts, 'closing');
-  p.status = skipClosing ? '已结项' : '已发布';
-  p.flowStatus = skipClosing ? '已结项' : '结项阶段';
-  p.progress = Math.max(Number(p.progress) || 0, skipClosing ? 100 : 95);
+  p.status = '已发布';
+  p.flowStatus = '结项阶段';
+  p.progress = Math.max(Number(p.progress) || 0, 95);
   state.closingSection = 'versions';
   logFlowNote('文档已归档，正式发布并冻结 ' + gate.commit);
   showToast('归档完成，版本已正式发布');
@@ -661,7 +675,20 @@ export function bindReleaseEvents() {
         const { missing, snapshot } = archiveMaterials(gate, selected);
         if (missing.length) return showToast('归档材料缺少：' + missing.join('、'), 'warn');
         ecn.submittedAt ||= now;
-        publish(record, gate, ecn, snapshot, now, by);
+        const outcome = document.querySelector('#receipt')?.value;
+        record.primary = workOwner(project(), 'release', 'project');
+        record.ecn = ecn;
+        record.reusedDeliveryKeys = selected;
+        if (outcome !== '归档失败')
+          record.archive ??= structuredClone({ ...snapshot, ecn, at: now, by });
+        if (outcome?.endsWith('失败')) {
+          record.failure = outcome.slice(0, 2);
+          logFlowNote(outcome + ' · ' + commit);
+          showToast(outcome + '，可重试', 'warn');
+        } else {
+          delete record.failure;
+          publish(record, gate, ecn, record.archive, now, by);
+        }
       } else {
         record.ecn = ecn;
         record.reusedDeliveryKeys = selected;

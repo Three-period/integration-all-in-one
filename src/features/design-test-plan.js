@@ -1,3 +1,4 @@
+import { assigned } from './scope.js';
 /** 设计阶段的测试总体方案。各章节分开保存，冒烟工作台可直接引用固定章节。 */
 import { documentFormattingButtons } from '../components/document-tools.js';
 import { isStageDone } from './lifecycle-flow.js';
@@ -22,6 +23,7 @@ export function testPlanState() {
 function canEditTestPlan() {
   return (
     !isCut(project().flowCuts, 'testPlan') &&
+    assigned('plan', 'tester') &&
     can(state.role, 'design.editTestPlan') &&
     isStageDone('requirements')
   );
@@ -90,6 +92,8 @@ export function saveTestPlan(root) {
     ]),
   );
   const docs = getFlow().docs;
+  plan.revision = (docs.testPlan?.revision || 0) + 1;
+  plan.version = project().version;
   if (sections.some(([key]) => plan[key])) docs.testPlan = plan;
   else delete docs.testPlan;
   recordDeliveryTestPlan(docs.testPlan || null);
@@ -100,7 +104,7 @@ export function saveTestPlan(root) {
       if (isStageDone('design')) project().flowStatus = '开发阶段';
     }
     delete flow.returnedTestPlanDraft;
-    finishTestPlan();
+    if (plan.smoke) finishTestPlan();
   }
   return true;
 }
@@ -109,9 +113,15 @@ export function renderSmokePlan() {
   if (isCut(project().flowCuts, 'testPlan')) return '<p class="mini-note">测试总体方案已裁剪</p>';
   const html = getFlow().docs.testPlan?.smoke;
   return (
-    '<p class="mini-note">来源：设计阶段 / 测试文档 / 测试总体方案</p>' +
+    `<p class="mini-note">来源：设计阶段 / 测试文档 / 测试总体方案 ${esc(getFlow().docs.testPlan?.version || '')} ${getFlow().docs.testPlan?.revision ? '第 ' + getFlow().docs.testPlan.revision + ' 版' : ''}</p>` +
     (html
       ? '<div class="v33-doc"><div class="v33-doc-content">' + html + '</div></div>'
       : '<div class="v35-empty">待补充</div>')
   );
+}
+
+export function testingReference() {
+  const plan = getFlow().docs.testPlan;
+  if (!plan || state.testingSection === 'system' || state.testingSection === 'defects') return '';
+  return `<details class="wf-log"><summary>测试总体方案 · ${esc(plan.version || project().version)} · 第 ${plan.revision || 1} 版</summary>${plan.overview || ''}${renderSmokePlan()}</details>`;
 }

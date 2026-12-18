@@ -1,3 +1,6 @@
+import {isAdmin,visibleEntries} from '../features/scope.js'
+import {personalWidgets} from '../pages/workbench/personal.js'
+import {esc as encode} from '../core/dom.js'
 /** 全局事件：data-nav / data-action 点击分发与页面级事件绑定。 */
 import { acknowledgeWorkflowNotice, myTestingTasks } from '../features/testing-tasks.js';
 import { App } from '../core/app.js';
@@ -7,7 +10,7 @@ import { $, $$, person, tag } from '../core/dom.js';
 import { projectView, setView } from '../core/navigation.js';
 import { confirmProjectDeletion, requestProjectDeletion } from '../pages/portfolio.js';
 import { selectTestingSample } from '../data/testing-sample.js';
-import { projects, removeDeletedProjectSamples } from '../data/projects.js';
+import { projects } from '../data/projects.js';
 import { defaultLayouts } from '../data/roles.js';
 import { openCalendarDay } from '../pages/workbench/workbench.js';
 import { closeCustomizer, openCustomizer } from '../pages/workbench/customizer.js';
@@ -19,7 +22,9 @@ export function bindPageEvents() {
     (el) =>
       (el.onkeydown = (e) => {
         if (e.key === 'Enter') {
-          showToast(`已搜索：${el.value || '全部内容'}`);
+          if(isAdmin())return
+          const q=el.value.trim()
+          openDrawer('搜索项目',visibleEntries().filter(([,p])=>(p.name+' '+p.code).includes(q)).map(([id,p])=>`<p><button class="op" data-action="open-project" data-project="${id}">${encode(p.name)} · ${encode(p.code)}</button></p>`).join('')||'无匹配项目')
         }
       }),
   );
@@ -164,7 +169,8 @@ export function bindGlobal() {
         state.projectSection = 'lifecycle';
         setView('project-lifecycle');
         break;
-      case 'open-project':
+      case 'open-project': $('#drawer').classList.remove('show');$('#drawerMask').classList.remove('show');
+        state.editBasic=false;state.basicTab='basic';
         if (!projects[el.dataset.project]) return;
         state.projectId = el.dataset.project;
         state.projectSection = 'basic';
@@ -216,12 +222,8 @@ export function bindGlobal() {
         setView('ops-' + el.dataset.tab);
         break;
       case 'open-notifications':
-        openDrawer(
-          '通知中心',
-          `<div class="notice warn"><i>!</i><span>你有 2 条待审批流程、1 条严重缺陷验证提醒。</span></div><div class="mini-list-row" data-sample-projects="algorithm"><i class="mini-avatar">流</i><div class="grow"><strong>液冷控制算法预研 · 项目立项申请</strong><small>待你审批 · 10 分钟前</small></div><button class="op" data-action="approve-flow">处理</button></div><div class="mini-list-row" data-sample-projects="thermal"><i class="mini-avatar">缺</i><div class="grow"><strong>DFT-0198 已完成修复，请验证</strong><small>智能温控平台 · 1 小时前</small></div><button class="op" data-action="verify-defect">处理</button></div>`,
-        );
-        removeDeletedProjectSamples($('#drawerBody'));
-        break;
+        if(!isAdmin())openDrawer('通知中心',personalWidgets().notices)
+        break
       case 'new-project':
         openModal(
           'project',
@@ -499,12 +501,7 @@ export function bindGlobal() {
           '<button class="btn" data-action="close-drawer">取消</button><button class="btn primary" data-action="save-share">保存共享设置</button>',
         );
         break;
-      case 'open-audit':
-        openDrawer(
-          '操作记录',
-          `<div class="timeline"><div class="timeline-item"><b>项目状态由“开发中”变更为“测试中”</b><small>王凯 · 2026-08-08 16:42</small></div><div class="timeline-item"><b>关联版本更新为 V2.6</b><small>何盈 · 2026-08-05 11:20</small></div><div class="timeline-item"><b>最终需求文档评审通过并锁定</b><small>系统 · 2026-07-08 17:05</small></div><div class="timeline-item"><b>项目创建</b><small>系统 · 2026-04-18 09:30</small></div></div>`,
-        );
-        break;
+      case 'open-audit': state.basicTab='log';setView('project-basic');break;
       case 'close-modal':
         $('#modalRoot').classList.remove('show');
         break;

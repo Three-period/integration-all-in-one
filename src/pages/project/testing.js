@@ -1,3 +1,4 @@
+import {testingReference} from '../../features/design-test-plan.js'
 /** 测试阶段：用例、测试报告与缺陷。 */
 import { canExecuteTest } from '../../features/test-stage-access.js';
 import { isTestKindEnabled } from '../../domain/testing.js';
@@ -811,7 +812,7 @@ function renderTesting() {
   return (
     '<div class="testing-reference-page"><div class="testing-stage-layout">' +
     App.testingSubnav() +
-    '<main class="testing-main">' +
+    '<main class="testing-main">' + testingReference() +
     content +
     '</main></div></div>'
   );

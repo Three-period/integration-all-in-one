@@ -1,3 +1,6 @@
+import {initPreReview} from './features/pre-review.js'
+import './styles/workflow.css'
+import {initPlatform} from './features/platform.js'
 /**
  * Application entry.
  *
@@ -112,7 +115,7 @@ const bootSequence = [
   initReadonlyReportDrawers, // V54.1 报告抽屉只读
   initDocumentTools,
   initReviewProcess, // V56 检视流程 V5
-  () => App.render(), // 所有模块注册完成后首次渲染
+  initPreReview,initPlatform,() => App.render(), // 所有模块注册完成后首次渲染
 ];
 
 setBoot(() => bootSequence.forEach((step) => step()));

@@ -1,10 +1,11 @@
+import { roles, member, manager } from '../../features/scope.js';
 /** 结项阶段：每个正式发布版本分别保存一份项目结项与复盘。 */
 import { getReleaseGate } from '../../features/version-anchor.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { esc, tag } from '../../core/dom.js';
-import { can } from '../../domain/permissions.js';
+
 import { releaseHistory } from '../../domain/release-gate.js';
 import { getFlow, getVersionAnchor } from '../../store/lifecycle.js';
 import { project, state } from '../../store/state.js';
@@ -18,14 +19,19 @@ function closure(commit) {
 }
 
 function creationBlocker(part, gate) {
-  if (!can(state.role, 'closing.manage')) return '仅项目经理或研发主管可办理';
-  if (!gate.published) return '正式发布后开放办理';
+  if (project().status === '已结项') return '项目已结项';
+  if (part === 'retro') {
+    if (!getFlow().steps.planning) return '立项后开放复盘';
+    if (!manager() && !(roles().length && member(project())?.retro)) return '未获复盘编辑权限';
+    return project().retro?.submittedAt ? '复盘已提交' : '';
+  }
+  if (!manager() || !gate.published) return '正式发布后由项目经理办理';
+
   if (gate.closing?.[part]?.submittedAt) return '当前版本已提交，请查看详情';
   return '';
 }
 
 function writable(part, gate = getReleaseGate()) {
-  if (gate.record?.archive?.cuts?.closing) return false;
   return !creationBlocker(part, gate);
 }
 
@@ -36,7 +42,7 @@ function publishedFor(commit) {
 App.closingReviewRecord = () => {
   const editor = state.closingEditor;
   if (!editor || editor.projectId !== state.projectId || editor.part !== 'retro') return {};
-  return closure(editor.commit)?.retro || editor.draft;
+  return (editor.early ? project().retro : closure(editor.commit)?.retro) || editor.draft;
 };
 
 function versionInfo(published) {
@@ -80,10 +86,16 @@ function status(record) {
 }
 
 function recordsFor(part) {
-  return [...releaseHistory(getVersionAnchor())].reverse().flatMap(({ commit, published }) => {
-    const row = closure(commit)?.[part];
-    return published && (row?.savedAt || row?.submittedAt) ? [{ ...row, published }] : [];
-  });
+  const live =
+    part === 'retro' && project().retro
+      ? [{ ...project().retro, published: { version: '项目复盘', commit: 'project' } }]
+      : [];
+  return live.concat(
+    [...releaseHistory(getVersionAnchor())].reverse().flatMap(({ commit, published }) => {
+      const row = closure(commit)?.[part];
+      return published && (row?.savedAt || row?.submittedAt) ? [{ ...row, published }] : [];
+    }),
+  );
 }
 
 function renderList(part, gate) {
@@ -174,7 +186,7 @@ function renderList(part, gate) {
       '<tr><td colspan="' +
         headers.length +
         '">' +
-        (gate.published ? '暂无匹配的记录' : '正式发布后开放办理') +
+        (!app || gate.published ? '暂无匹配的记录' : '正式发布后开放办理') +
         '</td></tr>') +
     '</tbody></table></div></section>'
   );
@@ -257,13 +269,15 @@ function applicationForm(item, commit, editable) {
 
 function openEditor(part, commit, create) {
   const gate = getReleaseGate();
-  const published = publishedFor(commit);
+  const early = part === 'retro' && (create || commit === 'project');
+  if (early) commit = gate.commit;
+  const published = early ? { version: project().name } : publishedFor(commit);
   if (!published) return;
-  const editable = gate.commit === commit && writable(part, gate);
-  const item = closure(commit)?.[part] || {};
+  const editable = (part !== 'retro' || early) && gate.commit === commit && writable(part, gate);
+  const item = (early ? project().retro : closure(commit)?.[part]) || {};
   if (create ? !editable : !item.savedAt && !item.submittedAt) return;
 
-  state.closingEditor = { part, commit, projectId: state.projectId, draft: {} };
+  state.closingEditor = { part, early, commit, projectId: state.projectId, draft: {} };
   const title = sections[part === 'retro' ? 'review' : 'closing'];
   openDrawer(
     (editable && create ? '新建' : '') + title + ' · ' + published.version,
@@ -280,6 +294,20 @@ function openEditor(part, commit, create) {
 }
 
 function savePart(part, commit, submit, content) {
+  if (part === 'retro') {
+    const at = nowStamp();
+    project().retro = {
+      ...content,
+      savedAt: at,
+      by: state.user.name,
+      ...(submit ? { submittedAt: at } : {}),
+    };
+    logFlowNote(submit ? '提交项目复盘' : '保存项目复盘草稿');
+    closeDrawer();
+    App.render();
+    showToast(submit ? '项目复盘已完成' : '项目复盘草稿已保存');
+    return;
+  }
   let record = closure(commit);
   if (!record) {
     record = { commit, application: {}, retro: {} };
@@ -292,12 +320,12 @@ function savePart(part, commit, submit, content) {
     record[part].submittedAt = at;
     logFlowNote(name + '已完成，关联发布 Commit ' + commit);
   }
-  if (record.application.submittedAt && record.retro.submittedAt) {
+  if (record.application.submittedAt) {
     getFlow().steps.closing = true;
     project().flowStatus = '已结项';
     project().status = '已结项';
     project().progress = 100;
-    logFlowNote('项目结项与复盘均已完成');
+    logFlowNote('项目结项已完成');
   }
   closeDrawer();
   App.render();

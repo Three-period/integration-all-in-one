@@ -8,13 +8,13 @@ export function currentLayout() {
 
 export function saveCurrentLayout() {
   state.layout[state.role] = state.draftVisible.slice();
-  localStorage.setItem('rd-layout-' + state.role, JSON.stringify(state.draftVisible));
+  localStorage.setItem('rd-layout-' + state.user.username+'-'+state.role, JSON.stringify(state.draftVisible));
 }
 
 export function loadLayouts() {
   Object.keys(roles).forEach((role) => {
     try {
-      const v = JSON.parse(localStorage.getItem('rd-layout-' + role));
+      const v = JSON.parse(localStorage.getItem('rd-layout-' + state.user.username+'-'+role));
       if (Array.isArray(v)) state.layout[role] = v;
     } catch {
       // Ignore malformed saved layouts and keep the role default.

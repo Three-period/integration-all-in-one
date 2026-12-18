@@ -1,3 +1,61 @@
+import { project } from '../../store/state.js';
+import { nameOf, reviewer, designated } from '../../features/scope.js';
+import { timing } from '../../domain/schedule.js';
+function nodeInfo(n) {
+  const p = project();
+  const key = n.docType
+    ? 'design:' + n.docType
+    : n.key === 'testPlan'
+      ? 'plan'
+      : n.key === 'versionHandoff'
+        ? 'review'
+        : n.stage === 'development'
+          ? 'coding'
+          : n.key === 'system' || n.key === 'systemReview'
+            ? 'system'
+            : n.stage;
+  const row = p.plan?.rows.find((x) => x.key === key);
+  const role =
+    {
+      coding: 'developer',
+      review: 'reviewer',
+      plan: 'tester',
+      requirements: 'product',
+      testing: 'tester',
+      system: 'systemTester',
+      release: 'project',
+      closing: 'project',
+      planning: 'project',
+    }[key] || 'developer';
+  const owner =
+    n.kind === 'approval' && key !== 'review'
+      ? reviewer(p, n.docType || (key === 'system' ? 'systemTesting' : n.stage))
+      : row?.owner || designated(p, role);
+  const status = {
+    done: '已完成',
+    pending: '待开始',
+    current: n.kind === 'approval' ? '审核中' : '执行中',
+    cut: '已裁剪',
+    skipped: '不涉及',
+  }[n.state];
+  if (['cut', 'skipped'].includes(n.state))
+    return [
+      status,
+      '',
+      n.state === 'cut'
+        ? p.flowCuts?.[n.cutKey || 'design:' + n.docType]?.reason || '按项目配置'
+        : '',
+    ];
+  const time = row?.done || row?.end;
+  return [
+    status,
+    nameOf(owner),
+    time && time !== '既有记录'
+      ? time.slice(5, 10) + ' ' + (timing(row).includes('逾期') ? '逾期' : '')
+      : '—',
+    row ? [row.start, row.end, row.done, row.wait].filter(Boolean).join(' / ') : '',
+  ];
+}
 /**
  * 流程视图 · 流程图（桌面 / 平板）。
  *
@@ -14,11 +72,11 @@ const R_SMALL = 14; // 紧凑节点占位半径
 /* ---------- 布局 ---------- */
 
 const SECTION_GAP = 16;
-const SECTION_HEIGHT = 566;
+const SECTION_HEIGHT = 735;
 const DESIGN_LABEL_SPACE = 128;
 const MAIN_Y = 96;
-const TESTING_Y = [196, 296];
-const LANES = [196, 296, 396, 496]; // I / II / III / IV 类
+const TESTING_Y = [238, 386];
+const LANES = [235, 370, 505, 640]; // I / II / III / IV 类
 const TEST_PLAN_Y = 326;
 
 const sections = [
@@ -167,7 +225,7 @@ export function flowDiagramNodes(h) {
     },
     {
       ...h.versionHandoff,
-      lines: ['版本提测', '审核'],
+      lines: ['版本提测'],
       x: c3(1),
       y: MAIN_Y,
     },
@@ -308,7 +366,10 @@ function forwardEdges(isTestEnabled) {
   const toCoding = (from, y) => ({
     from,
     to: 'coding',
-    via: [[CONV_X, y], [CONV_X, MAIN_Y]],
+    via: [
+      [CONV_X, y],
+      [CONV_X, MAIN_Y],
+    ],
   });
   const branch = (to, y) => ({
     from: 'specReview',
@@ -494,6 +555,7 @@ function renderNode(n, specTip, control) {
             : n.state === 'current' && !n.small
               ? '<circle class="fd-dot" r="5"/>'
               : '';
+  const info = nodeInfo(n);
   const lines = labelLines(n);
   const labels = lines
     .map(
@@ -521,10 +583,16 @@ function renderNode(n, specTip, control) {
     '" role="button" tabindex="0" aria-label="' +
     esc(n.label + ' · ' + STATE_LABELS[n.state] + '，点击进入对应阶段') +
     '"><title>' +
-    esc(n.label + ' · ' + STATE_LABELS[n.state]) +
+    esc(n.label + ' · ' + info.join(' · ')) +
     '</title>' +
     (n.state === 'current'
-      ? '<circle class="fd-halo" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 6 * NODE_SCALE) + '"/>'
+      ? '<circle class="fd-halo" cx="' +
+        n.x +
+        '" cy="' +
+        n.y +
+        '" r="' +
+        (r + 6 * NODE_SCALE) +
+        '"/>'
       : '') +
     '<circle class="fd-circle" cx="' +
     n.x +
@@ -533,8 +601,17 @@ function renderNode(n, specTip, control) {
     '" r="' +
     r +
     '"/>' +
-    (mark ? `<g transform="translate(${n.x} ${n.y}) scale(${NODE_SCALE})" pointer-events="none">${mark}</g>` : '') +
+    (mark
+      ? `<g transform="translate(${n.x} ${n.y}) scale(${NODE_SCALE})" pointer-events="none">${mark}</g>`
+      : '') +
     labels +
+    info
+      .slice(0, 3)
+      .map(
+        (v, i) =>
+          `<text x="${n.x}" y="${n.y + spacingRadius + 16 + lines.length * 18 + i * 13}" text-anchor="middle" fill="${n.state === 'current' ? '#1767c7' : '#586d85'}" font-size="11">${esc(v)}</text>`,
+      )
+      .join('') +
     tip +
     '</g>' +
     (control

@@ -2,7 +2,7 @@ import { state } from '../store/state.js';
 import { can } from '../domain/permissions.js';
 import { canExecuteTest } from './test-stage-access.js';
 
-const viewerControls = [
+const viewerControls = ['[data-wf=full]','[data-wf=download]',
   '[data-testing-page-action="section"]',
   '[data-testing-page-action="open-case"]',
   '[data-testing-page-action="open-defect"]',

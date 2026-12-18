@@ -14,6 +14,7 @@ import {
 } from './lifecycle.js';
 
 const stateFields = [
+  'configuration',
   'v54Reports',
   'v37Reports',
   'v37PublishReview',

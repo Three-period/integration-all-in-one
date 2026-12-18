@@ -7,7 +7,8 @@ import {
 } from '../components/document-tools.js';
 /** 需求 / 设计抽屉内联文档（V47）。 */
 import { getFlow, stageDocs } from '../store/lifecycle.js';
-import { can } from '../domain/permissions.js';
+import {assigned,canAuthor} from './scope.js'
+import {documentPanel} from './pre-review.js'
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
 import { logFlowNote } from './lifecycle-flow.js';
@@ -42,9 +43,8 @@ function renderInlineDoc(kind) {
   const key = inlineDocKind(kind);
   const d = getInlineDoc(state.projectId + ':' + key);
   const design = kind === 'design' && App.designCurrentRecord();
-  const readonly =
-    design &&
-    (!can(state.role, 'design.author') || state.designCategory === '全部' ||
+  const readonly = !design?(!assigned('requirements','product')||['待评审','已完成'].includes(state.reqRecords?.find(x=>x.id===state.reqSelected)?.status)):
+    (!canAuthor(design.docType) || state.designCategory === '全部' ||
       !isDesignTypeApplicable(design.docType) ||
       !isPriorDesignApproved(design.docType) ||
       (state.designDrawerMode !== 'create' && isDesignLocked(design)));
@@ -82,7 +82,7 @@ function renderInlineDoc(kind) {
     '</div>' +
     documentToolsPanel() +
     '</section>' +
-    (readonly ? '' : documentUploadControl())
+    (readonly ? '' : documentUploadControl())+documentPanel(key,d,readonly)
   );
 }
 
@@ -91,7 +91,7 @@ function saveInlineDoc() {
   if (!el?.isContentEditable) return;
   var key = el.dataset.v47InlineEditor,
     d = getInlineDoc(state.projectId + ':' + key);
-  if (key.startsWith('design:') && !can(state.role, 'design.author')) return;
+  if (key.startsWith('design:') && !canAuthor(App.designCurrentRecord()?.docType)) return;
   if (d) {
     d.html = el.innerHTML;
     getFlow().docs[key] = d.html;

@@ -2,6 +2,8 @@
 import { APPROVER_ROLES } from './approvals.js';
 
 export const ROLE_LABELS = {
+  admin: '系统管理员',
+  observer: '资料查看',
   product: '产品经理',
   project: '项目经理',
   developer: '开发工程师',
@@ -16,17 +18,17 @@ const PERMISSIONS = {
   /** 运营看板 */
   'operations.view': Object.keys(APPROVER_ROLES).filter((role) => role !== 'systemTestManager'),
   /** 开发阶段工作台（开发与检视两种视图） */
-  'dev.workspace': Object.keys(ROLE_LABELS),
+  'dev.workspace': Object.keys(ROLE_LABELS).filter((r) => r !== 'admin'),
   /** 测试阶段执行、提交及回归验证 */
   'testing.execute': ['tester'],
   'testing.executeSystem': ['systemTester'],
   'flow.trim': ['project'],
-  'design.author': ['project', 'product'],
+  'design.author': ['developer', 'product'],
   'design.editTestPlan': ['tester'],
   /** 测试阶段退回开发整改 */
   'testing.returnToDevelopment': ['tester', 'testManager', 'systemTester'],
-  'release.manage': ['project', 'rdManager', 'rdDirector'],
-  'closing.manage': ['project', 'rdManager'],
+  'release.manage': ['project', 'rdManager'],
+  'closing.manage': ['project'],
   /** 冒烟、自测、提交 Commit、申请检视、提测 */
   'dev.submit': ['developer'],
   /** 专业检视、问题裁定、检视准出 */
@@ -34,7 +36,7 @@ const PERMISSIONS = {
   /** 删除项目及其关联的模拟记录 */
   'project.delete': ['project'],
   /** 配置项目各阶段的审核角色 */
-  'project.configure': ['product', 'project'],
+  'project.configure': ['project'],
   /** 阶段审核（具体阶段的审核角色由项目配置决定，见 approvals.js） */
   'approval.decide': Object.keys(APPROVER_ROLES),
 };

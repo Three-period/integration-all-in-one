@@ -1,3 +1,4 @@
+import {assigned} from '../../features/scope.js'
 /** 需求阶段：需求列表、筛选、详情与抽屉。 */
 import { documentId, getFlow } from '../../store/lifecycle.js';
 import { openDeliverableApproval, submitStageApproval } from '../../features/stage-approval.js';
@@ -401,7 +402,7 @@ function collectInlineRequirement() {
   });
 }
 
-function reqDrawerFoot() {
+function reqDrawerFoot() {if(!assigned('requirements','product')||['待评审','已完成'].includes(reqRecord(state.reqSelected)?.status))return '<button class="btn" data-action="close-drawer">关闭</button>'
   return '<button class="btn" data-req-action="cancel">取消</button><button class="btn" data-req-action="save">保存草稿</button><button class="btn primary" data-req-action="submit">提交评审</button>';
 }
 
@@ -505,7 +506,7 @@ function renderRequirements() {
         (state.reqStatusFilter === '待评审' ? 'selected' : '') +
         '>待评审</option></select><label>处理人</label><select class="input"><option>全部处理人</option><option>何盈</option><option>王凯</option><option>孙宁</option></select><button class="btn" data-req-page-action="clear-filters">重置</button></div>'
       : '') +
-    '<div class="req-list-table-wrap"><table class="req-table"><thead><tr><th>需求ID</th><th>需求名称</th><th>状态</th><th>优先级</th><th>创建人</th><th>分类</th><th><button class="req-column-settings" data-req-page-action="columns">表头自定义设置</button></th></tr></thead><tbody>' +
+    '<div class="req-list-table-wrap"><table class="req-table" data-list="req"><thead><tr><th>需求ID</th><th>需求名称</th><th>状态</th><th>优先级</th><th>创建人</th><th>分类</th><th><button class="req-column-settings" data-req-page-action="columns">表头自定义设置</button></th></tr></thead><tbody>' +
     (tableRows ||
       '<tr><td colspan="7"><div class="req-empty-state">没有匹配的需求，请调整分类或筛选条件。</div></td></tr>') +
     '</tbody></table></div></section></div></div>'
@@ -517,7 +518,7 @@ function openRequirementDrawer(id, mode) {
   if (mode !== 'create' && openDeliverableApproval('requirements', id)) return;
   reqInit();
   if (mode === 'create' && id === '1000xxx') {
-    state.reqDraftRecord = { ...reqTemplate(), id: documentId('REQ') };
+    state.reqDraftRecord = { ...reqTemplate(),creator:state.user.name, id: documentId('REQ') };
     id = state.reqDraftRecord.id;
   }
   state.reqSelected = id || '1000xxx';

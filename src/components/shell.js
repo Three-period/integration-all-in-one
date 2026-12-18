@@ -10,7 +10,7 @@ export function navItem(label, icon, view, active, badge = '') {
 
 function crumb() {
   const map = {
-    dashboard: '个人工作台 / 仪表盘',
+    settings:'系统管理 / 系统配置', dashboard: '个人工作台 / 仪表盘',
     tasks: '个人工作台 / 我的任务',
     flows: '个人工作台 / 我的流程',
     calendar: '个人工作台 / 我的日历',
@@ -98,6 +98,7 @@ function navGroup(label, icon, group, active, children) {
 }
 
 function renderSidebar() {
+ if(state.user.role==='admin'){$('#sidebar').innerHTML='<div class="nav-title">平台管理</div>'+navItem('系统配置','⚙','settings',true);return}
   var v = state.view;
   var projectActive = [
     'project-basic',

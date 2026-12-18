@@ -216,6 +216,10 @@ function renderDevelopment() {
       )
       .join('') +
     '</nav>';
+  const review=state.developmentView==='reviewer'
+  const pending=d.issues.some(i=>['待整改','待复检'].includes(i.status))
+  const phase=d.handoff?'完成准出':review&&d.reviewV5?.process?'专业检视中':pending?(d.issues.some(i=>i.status==='待复检')?'AI 复检':'待整改'):d.formalRequest?'专业检视中':r?'待提交人工检视':ready.commit?'AI 检视中':ready.stageSelf?'待提交':'开发编码中'
+  root+='<div class="wf-wrap"><span class="tag blue">'+phase+'</span></div>'
   if (state.developmentView === 'reviewer') return root + App.renderReviewerWorkspace(d) + '</div>';
   return (
     root +

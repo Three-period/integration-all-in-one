@@ -1,3 +1,5 @@
+import { REQUIRED_NODES } from '../domain/flow-cuts.js';
+import { manager } from './scope.js';
 /** Project-scoped trimming applies to eligible steps before execution starts. */
 import { syncReleaseTask, syncSystemTestingTask } from './testing-tasks.js';
 import { App } from '../core/app.js';
@@ -27,7 +29,7 @@ export function isFlowCut(node) {
 }
 
 function canChange(key) {
-  if (!can(state.role, 'flow.trim')) return false;
+  if (!manager() || REQUIRED_NODES.includes(key) || !can(state.role, 'flow.trim')) return false;
   const p = project();
   const flow = getFlow();
   const dev = getDevReview();
@@ -120,8 +122,20 @@ export function toggleFlowCut(key, label) {
   if (state.view !== 'project-lifecycle' || state.lifecycleStage !== 'planning' || !canChange(key))
     return;
   const cuts = (project().flowCuts ??= {});
+  if (
+    (key === 'test:system' && !cuts[key] && !cuts.systemTesting) ||
+    (key === 'systemTesting' && cuts[key] && cuts['test:system'])
+  )
+    return showToast('请先裁剪整机测试审核，恢复时先恢复整机测试', 'warn');
+  if (
+    !cuts[key] &&
+    (key === 'requirements-delivery' || key.startsWith('design-delivery:') || key === 'testPlan')
+  )
+    return showToast('缺少有效的替代交付物，不能裁剪制作环节', 'warn');
+  const reason = cuts[key] ? '' : prompt('请填写裁剪原因')?.trim();
+  if (!cuts[key] && !reason) return;
   if (cuts[key]) delete cuts[key];
-  else cuts[key] = { at: new Date().toISOString(), by: state.user.name };
+  else cuts[key] = { at: new Date().toISOString(), by: state.user.name, reason };
   if (key === 'testing' || key === 'test:system') syncSystemTestingTask();
   if (['testing', 'systemTesting', 'test:system'].includes(key)) syncReleaseTask();
   logFlowNote(label);

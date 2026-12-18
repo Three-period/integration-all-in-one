@@ -1,3 +1,5 @@
+import {selectScope} from '../features/scope.js'
+import {renderSettings,enhanceView} from '../features/platform.js'
 /** 根渲染：按 state.view 渲染当前页面、侧边栏与面包屑。 */
 import { removeDeletedProjectSamples } from '../data/projects.js';
 import { renderAssetGallery } from '../pages/assets.js';
@@ -20,14 +22,14 @@ import {
 import { reconcileProjectSelection, state } from '../store/state.js';
 
 function render() {
-  reconcileProjectSelection();
+  reconcileProjectSelection(); selectScope();
   // 只读标记由全生命周期页按当前阶段重新设置。
   document.body.removeAttribute('data-stage-readonly');
   App.renderSidebar();
   $('#crumb').innerHTML = App.crumb().replace(' / ', ' / <strong>') + '</strong>';
   const view = state.view;
   const html = {
-    dashboard: renderWorkbench,
+    settings:renderSettings, dashboard: renderWorkbench,
     tasks: renderTasks,
     flows: renderFlows,
     calendar: renderCalendar,
@@ -46,7 +48,7 @@ function render() {
   }[view]();
   $('#appView').innerHTML = html;
   removeDeletedProjectSamples($('#appView'));
-  bindPageEvents();
+  enhanceView(); bindPageEvents();
   refreshApprovalDetail();
   if (state.customizerOpen) openCustomizer();
 }

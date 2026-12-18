@@ -1,5 +1,5 @@
 /** 设计阶段：设计文档列表、详情抽屉与变更。 */
-import { can } from '../../domain/permissions.js';
+import {canAuthor} from '../../features/scope.js'
 import { documentId, getVersionAnchor } from '../../store/lifecycle.js';
 import { openDeliverableApproval, submitStageApproval } from '../../features/stage-approval.js';
 import {
@@ -221,7 +221,7 @@ export function isPriorDesignApproved(type) {
 }
 
 export function isDesignLocked(record) {
-  return !can(state.role, 'design.author') || isDesignLockedRule(record, {
+  return !canAuthor(record?.docType)||record?.status==='待评审' || isDesignLockedRule(record, {
     category: state.designCategory,
     getOrder: requiredDesignDocs,
     getRecords: function () {
@@ -477,7 +477,7 @@ function designDrawerBody(record) {
 
 function baseDesignDrawerFoot() {
   var record = App.designCurrentRecord();
-  if (!can(state.role, 'design.author')) return '<button class="btn" data-design-drawer-action="close">关闭</button>';
+  if (!canAuthor(App.designCurrentRecord()?.docType)) return '<button class="btn" data-design-drawer-action="close">关闭</button>';
   if (state.designDrawerMode !== 'create' && isDesignLocked(record))
     return '<button class="btn" data-design-drawer-action="close">关闭</button><button class="btn warning" data-design-drawer-action="request-change">发起变更</button>';
   return '<button class="btn" data-design-drawer-action="cancel">取消</button><button class="btn" data-design-drawer-action="save">保存草稿</button><button class="btn primary" data-design-drawer-action="submit">提交评审</button>';
@@ -509,7 +509,7 @@ function designUpdateDrawer() {
 }
 
 function openDesignDrawer(id, mode) {
-  if (mode === 'create' && !can(state.role, 'design.author')) return;
+  if (mode === 'create' && !canAuthor(state.designCategory)) return;
   if (mode !== 'create' && openDeliverableApproval('design', id)) return;
   App.designInit();
   state.designSelected = id || (state.designRecords[0] && state.designRecords[0].id) || '';
@@ -528,7 +528,7 @@ function openDesignDrawer(id, mode) {
 }
 
 export function collectDesign() {
-  if (!can(state.role, 'design.author')) return;
+  if (!canAuthor(App.designCurrentRecord()?.docType)) return;
   var record = App.designCurrentRecord();
   var body = document.querySelector('#drawerBody');
   if (!body) return;
@@ -564,7 +564,7 @@ function baseSaveDesign(mode) {
 }
 /** 新建抽屉保存 / 提交时插入新文档；前置文档未通过审核的分类不能新建。 */
 function saveDesign(mode) {
-  if (!can(state.role, 'design.author')) return;
+  if (!canAuthor(App.designCurrentRecord()?.docType)) return;
   if (state.designDrawerMode !== 'create') return baseSaveDesign(mode);
   if (
     state.designCategory === '全部' ||
@@ -734,7 +734,7 @@ function baseRenderDesign() {
           .join('') +
         '</select><button class="btn" data-design-page-action="clear-filters">重置</button></div>'
       : '') +
-    '<div class="design-table-wrap"><table class="design-table"><thead><tr><th>文档名称</th><th>版本号</th><th>状态</th><th>模板来源</th><th>优先级</th><th>处理人</th><th>预计开始</th><th>预计结束</th><th>开发人员</th><th>创建人</th><th>创建时间</th><th><button class="req-column-settings" data-design-page-action="columns">表头自定义设置</button></th></tr></thead><tbody>' +
+    '<div class="design-table-wrap"><table class="design-table" data-list="design"><thead><tr><th>文档名称</th><th>版本号</th><th>状态</th><th>模板来源</th><th>优先级</th><th>处理人</th><th>预计开始</th><th>预计结束</th><th>开发人员</th><th>创建人</th><th>创建时间</th><th><button class="req-column-settings" data-design-page-action="columns">表头自定义设置</button></th></tr></thead><tbody>' +
     (tableRows ||
       '<tr><td colspan="12"><div class="req-empty-state">没有匹配的设计文档，请调整分类或筛选条件。</div></td></tr>') +
     '</tbody></table></div></section></div></div>'
@@ -752,7 +752,7 @@ function renderDesign() {
     );
   var html = baseRenderDesign(),
     current = state.designCategory;
-  if (!can(state.role, 'design.author') || current === '全部' || !isDesignTypeApplicable(current)) {
+  if (!canAuthor(current) || current === '全部' || !isDesignTypeApplicable(current)) {
     html = html.replace(
       '<button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button>',
       '',

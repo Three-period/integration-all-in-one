@@ -1,3 +1,4 @@
+import {visible} from '../features/scope.js'
 /** 运营看板：项目、人员、资源与 AI 检视运营。 */
 import { can } from '../domain/permissions.js';
 import { App } from '../core/app.js';
@@ -57,7 +58,7 @@ export function ops2Metric(label, value, foot, kind) {
 }
 
 function ops2ProjectButton(id, name, meta) {
-  if (!projects[id]) return '';
+  if (!visible(projects[id])) return '';
   return (
     '<button class="ops2-project-chip" data-ops2-action="open-project" data-ops2-project="' +
     id +

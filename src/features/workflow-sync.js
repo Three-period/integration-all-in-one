@@ -1,3 +1,54 @@
+import { visible, roles, isAdmin, assigned, manager, canAuthor, uid, workOwner } from './scope.js';
+import { approvalRequests, devReviewStore } from '../store/lifecycle.js';
+import { synchronize } from './schedule.js';
+import { project } from '../store/state.js';
+function permitted(el) {
+  const a = el.dataset,
+    p = project();
+  if (a.wf?.startsWith('settings-')) return isAdmin();
+  if (isAdmin()) return false;
+  if (a.v47 === 'create-project') return state.user.role === 'project';
+  if (
+    a.approvalAction === 'confirm' ||
+    a.wf === 'go-task' ||
+    a.wf === 'finish' ||
+    a.action === 'confirm-delete-project'
+  )
+    return true;
+  if (!visible(p)) return false;
+  if (a.v47 === 'save-basic' || a.flowCut || el.hasAttribute('data-flow-cut')) return manager();
+  if (a.wf && 'generate save-task save-bulk draft publish urge'.split(' ').includes(a.wf))
+    return manager();
+  if (a.reqAction || a.reqPageAction || a.reqInlineField || a.reqInlineInput)
+    return (
+      assigned('requirements', 'product') &&
+      !['待评审', '已完成'].includes(
+        state.reqRecords?.find((x) => x.id === state.reqSelected)?.status,
+      )
+    );
+  if (a.designDrawerAction || a.designInlineField)
+    return (
+      canAuthor(App.designCurrentRecord()?.docType) &&
+      !['待评审', '评审通过', '已结束'].includes(App.designCurrentRecord()?.status)
+    );
+  if (a.designPageAction) return assigned('plan', 'tester');
+  if (a.v35 || a.v5) {
+    if (
+      ['request-formal', 'approve', 'handoff', 'verdict', 'save-manual', 'offline-save'].includes(
+        a.v35,
+      )
+    )
+      return false;
+    const review = a.v5 && a.v5 !== 'dev-submit';
+    return review
+      ? roles().includes('reviewer') && workOwner(p, 'review', 'reviewer') === uid()
+      : assigned('coding', 'developer');
+  }
+  if (a.releaseDrawerAction || a.closingPageAction) return roles().includes(state.role);
+  if (a.approverStage) return false;
+  return !state.view.startsWith('project-') || roles().includes(state.role) || a.wf === 'download';
+}
+
 import { App } from '../core/app.js';
 import { currentUser } from '../core/auth.js';
 import { showToast } from '../components/toast.js';
@@ -13,6 +64,7 @@ const storageKey = 'rd-platform:workflow:v1:' + new URL('.', document.baseURI).p
 // Existing handlers own all decisions and stage transitions. Only commands that
 // commit business data need to enter the cross-tab transaction.
 const commands = {
+  wf: 'settings-people settings-fields settings-tags settings-notices note private generate save-task save-bulk draft preview publish urge go-task finish pre-note pre-resolve download',
   action: 'confirm-delete-project open-testing-sample open-testing-task',
   feedback: 'submit close-verified',
   'approval-action': 'submit confirm',
@@ -33,11 +85,12 @@ const commands = {
   'risk-drawer-action': 'save submit continue close-risk comment link',
   'bug-drawer-action': 'save continue verify close-bug comment link',
 };
-const clickSelector = Object.entries(commands)
-  .flatMap(([attribute, actions]) =>
-    actions.split(' ').map((action) => '[data-' + attribute + '="' + action + '"]'),
-  )
-  .join(',');
+const clickSelector =
+  Object.entries(commands)
+    .flatMap(([attribute, actions]) =>
+      actions.split(' ').map((action) => '[data-' + attribute + '="' + action + '"]'),
+    )
+    .join(',') + ', [data-flow-cut]';
 const changeSelector = [
   '[data-approver-stage]',
   '[data-req-inline-field]',
@@ -85,11 +138,41 @@ export function initWorkflowSync() {
   let pendingRender = false;
   const dirtyDocuments = new Set();
 
+  // A form left open in another tab may refer to a superseded revision.
+  const staleControls = new WeakSet();
+  function markStale(next) {
+    if (!lastValue || !currentUser()) return;
+    const previous = JSON.parse(lastValue),
+      id = state.projectId;
+    const a = previous.projects[id],
+      b = next.projects[id];
+    if (!a || !b) return;
+    const mark = (sel) => document.querySelectorAll(sel).forEach((e) => staleControls.add(e));
+    const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+    if (
+      changed(a.team, b.team) ||
+      changed(a.reviewers, b.reviewers) ||
+      changed(a.tags, b.tags) ||
+      (document.querySelector('.wf-basic:not([disabled])') &&
+        Object.keys(a).some((k) => typeof a[k] === 'string' && a[k] !== b[k]))
+    )
+      mark('[data-v47=save-basic]');
+    if (a.plan?.version !== b.plan?.version || changed(a.planDraft, b.planDraft))
+      mark('[data-wf=save-task],[data-wf=save-bulk],[data-wf=publish]');
+    const key = document.querySelector('#drawer.show [data-document]')?.dataset.document;
+    if (key && changed(previous.stageDocs?.[id + ':' + key], next.stageDocs?.[id + ':' + key]))
+      mark(
+        '[data-design-drawer-action=save],[data-design-drawer-action=submit],[data-req-action=save],[data-req-action=submit],[data-wf=pre-resolve],[data-wf=pre-note]',
+      );
+    if (changed(a.retro, b.retro)) mark('[data-release-drawer-action^=review-]');
+  }
   function readLatest() {
     const value = localStorage.getItem(storageKey);
     if (value === lastValue) return false;
     if (value) {
-      restoreWorkflow(JSON.parse(value));
+      const next = JSON.parse(value);
+      markStale(next);
+      restoreWorkflow(next);
       const openProjectWasDeleted = state.view.startsWith('project-') && !projects[state.projectId];
       const modalProject = document.querySelector('#modalRoot.show [data-owner-project]')?.dataset
         .ownerProject;
@@ -107,6 +190,16 @@ export function initWorkflowSync() {
         pendingRender = true;
       }
       reconcileProjectSelection();
+      if (state.user && !isAdmin() && !visible(project())) {
+        closeDrawer();
+        document.querySelector('#drawerBody').replaceChildren();
+        document.querySelector('#drawerFoot').replaceChildren();
+        document.querySelector('#modalRoot').replaceChildren();
+        dirtyDocuments.clear();
+        closeModal();
+        dirtyInput = null;
+        pendingRender = true;
+      }
     }
     lastValue = value;
     return !!value;
@@ -152,7 +245,28 @@ export function initWorkflowSync() {
         renderIfReady();
         return;
       }
+      if (staleControls.has(control)) {
+        showToast('其他窗口已修改记录，请重新打开后核对', 'warn');
+        return;
+      }
+      if (!permitted(control) || (projectAtClick && projectAtClick !== state.projectId)) {
+        showToast('当前账号无办理权限或任务已转交', 'warn');
+        return;
+      }
+      const actionId =
+        control.dataset.pid ||
+        approvalRequests.find((r) => r.id === control.dataset.id)?.projectId ||
+        state.projectId;
       const before = JSON.stringify(workflowData());
+
+      if (
+        control.dataset.v35 &&
+        roles().includes('developer') &&
+        state.view === 'project-lifecycle'
+      ) {
+        const dev = devReviewStore[state.projectId];
+        if (dev && !dev.commit) dev.developer = state.user.name;
+      }
       for (const box of control.hasAttribute('data-doc-action') ? [] : dirtyDocuments) {
         if (!box.isConnected) dirtyDocuments.delete(box);
         else if (form?.contains(box) && onlineDocs[box.dataset.v33Key]) {
@@ -166,6 +280,15 @@ export function initWorkflowSync() {
         target.dispatchEvent(new EventType(type, { bubbles: true, cancelable: true }));
       } finally {
         replay = false;
+      }
+      if (!isAdmin() && JSON.stringify(workflowData()) !== before) {
+        synchronize(actionId);
+        if (state.projectId !== actionId) synchronize(state.projectId);
+        if (
+          ['dashboard', 'tasks', 'project-overview', 'calendar'].includes(state.view) &&
+          !document.querySelector('#modalRoot.show,#drawer.show')
+        )
+          App.render();
       }
       const next = JSON.stringify(workflowData());
       if (next !== before) {
@@ -190,6 +313,19 @@ export function initWorkflowSync() {
   } catch {
     showToast('共享记录暂不可读取，请检查此站点的浏览器存储。', 'warn');
   }
+  App.refreshSchedule = () =>
+    withWriteLock(() => {
+      if (!currentUser() || isAdmin()) return;
+      readLatest();
+      const before = JSON.stringify(workflowData());
+      for (const [id, p] of Object.entries(projects)) if (visible(p) && p.plan) synchronize(id);
+      const next = JSON.stringify(workflowData());
+      if (next !== before) {
+        localStorage.setItem(storageKey, next);
+        lastValue = next;
+        App.render();
+      }
+    });
   window.addEventListener('click', transact, true);
   window.addEventListener('change', transact, true);
   window.addEventListener('storage', (e) => {

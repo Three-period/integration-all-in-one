@@ -89,7 +89,7 @@ function documentBody(doc) {
       ['关联依据', doc.link],
     ]) +
     '<div class="v491-doc"><div class="v491-editor">' +
-    readOnlyBody(doc.html, doc.summary) +
+    readOnlyBody(doc.html, doc.summary) + (doc.notes||[]).map(n=>'<p>预评审 · '+esc(n.by+' '+n.at+' '+n.text+' → '+n.handler+' '+n.handled+' '+n.result)+'</p>').join('')+
     '</div></div>'
   );
 }

@@ -1,10 +1,12 @@
+import {uid,standardTeam,defaultApprovers} from './scope.js'
+import {saveBasic,typeSelector} from '../pages/project/basic.js'
 /** 统一 Mock 生命周期（V47）：阶段流转、角色门禁、项目创建与运营数据。 */
 import { documentId, flowStore, getDevReview, getFlow } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
 import { openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { esc } from '../core/dom.js';
-import { ACCOUNTS } from '../data/accounts.js';
+import {logEvent} from './scope.js'
 import { projects } from '../data/projects.js';
 import { latestAiRun } from './dev-review.js';
 import { getReleaseGate } from './version-anchor.js';
@@ -14,22 +16,20 @@ import {
   isStageDone as isStageDoneRule,
   isStagePrereqMet as isStagePrereqMetRule,
 } from '../domain/stages.js';
-import { enabledDesignDocs, isCut } from '../domain/flow-cuts.js';
+import { enabledDesignDocs } from '../domain/flow-cuts.js';
 import { missingDesignReviews } from '../domain/design.js';
 import { project, state } from '../store/state.js';
 
 /* V55.4: the built-in thermal demo starts at development; an explicit Mock reset still starts from planning. */
 
-export function logFlowNote(msg) {
+export function logFlowNote(msg) {logEvent(project(),msg);
   getFlow().history.unshift({ at: new Date().toLocaleString('zh-CN'), text: msg });
 }
 
 /** 当前项目某阶段是否已完成（规则见 domain/stages.js），只读取该阶段需要的数据。 */
 export function isStageDone(stage) {
-  if (stage === 'requirements' && isCut(project()?.flowCuts, 'requirements-delivery'))
-    return isStageDone('planning');
   if (stage === 'design' && isStageDone('requirements')) {
-    if (getFlow().needsRevisedTestPlan && !isCut(project().flowCuts, 'testPlan')) return false;
+
     const enabled = requiredDesignDocs();
     if (
       enabled.length < projectDesignDocTypes().length &&
@@ -57,9 +57,9 @@ export function isStagePrereqMet(stage) {
 function renderProjectFormFields(p) {
   var options = [
     ['name', '项目名称', true, p.name || '', 'text'],
-    ['creator', '创建人', true, p.creator || '何盈', 'text'],
+    ['creator', '创建人', true, p.creator || p.owner || state.user.name, 'text'],
     ['createdAt', '创建日期', true, p.createdAt || new Date().toISOString().slice(0, 10), 'date'],
-    ['department', '所属部门', true, p.department || '软件一科', 'text'],
+    ['start','计划开始',true,p.start||new Date().toISOString().slice(0,10),'date'],['end','计划结束',true,p.end||new Date(Date.now()+86400000*90).toISOString().slice(0,10),'date'],['department', '所属部门', true, p.department || '软件一科', 'text'],
     ['flowStatus', '流程状态', true, p.flowStatus || '立项阶段', 'text'],
     ['product', '所属产品', true, p.product || '', 'text'],
     ['parentProject', '所属项目', true, p.parentProject || '', 'text'],
@@ -118,7 +118,7 @@ function renderProjectFormFields(p) {
       .join('') +
     testPathField('needsSingleTest', '是否需要单板测试', p.needsSingleTest) +
     testPathField('needsLongTest', '是否需要长运测试', p.needsLongTest) +
-    '</div>'
+    typeSelector(p)+'</div>'
   );
 }
 App.renderProjectFormFields = renderProjectFormFields;
@@ -140,9 +140,9 @@ function testPathField(key, label, value) {
   );
 }
 
-function readProjectForm() {
+export function readProjectForm() {
   var p = {};
-  document.querySelectorAll('[data-v47-field]').forEach(function (e) {
+  document.querySelectorAll((document.querySelector('#modalRoot.show [data-v47-field]')?'#modalRoot ':'#appView ')+'[data-v47-field]').forEach(function (e) {
     p[e.dataset.v47Field] = (e.value || '').trim();
   });
   return p;
@@ -164,7 +164,7 @@ function openProjectModal() {
   );
 }
 
-function createProject() {
+function createProject() { if(state.user.role!=='project')return;
   var p = readProjectForm();
   var fields = [
     'name',
@@ -192,7 +192,10 @@ function createProject() {
     );
     return;
   }
-  const id = documentId('demo');
+  if(!p.start||!p.end||p.start>p.end)return showToast('请检查计划起止日期','warn')
+ p.creator=state.user.name;p.manager=uid();p.team=standardTeam();p.reviewers=defaultApprovers();p.requiresPlan=true;p.period=p.start+' — '+p.end
+ p.version ||= 'V1.0.0'
+ const id = documentId('demo');
   const prefix = 'PRJ' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-';
   const usedCodes = new Set(Object.values(projects).map((row) => row.code));
   let sequence = Object.keys(projects).length + 1;
@@ -219,15 +222,10 @@ function createProject() {
     docs: {},
     history: [],
     created: true,
-    creationNotice: {
-      recipient: ACCOUNTS.find((account) => account.role === 'developer').username,
-      creator: state.user.name,
-      at: new Date().toISOString(),
-    },
     version: p.version || 'V1.0',
-    designType: DEMO_DESIGN_TYPE,
+    designType: document.querySelector('#modalRoot [data-project-type]')?.value||DEMO_DESIGN_TYPE,
   };
-  state.projectId = id;
+  state.projectId = id;logEvent(project(),'创建项目',p.name);
   state.projectSection = 'basic';
   state.lifecycleStage = 'planning';
   state.view = 'project-basic';
@@ -382,7 +380,7 @@ export function initLifecycleFlow() {
       if (node.dataset.action === 'new-project') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        openProjectModal();
+        if(state.user.role==='project')openProjectModal();
         return;
       }
       var a = node.dataset.v47;
@@ -403,13 +401,7 @@ export function initLifecycleFlow() {
         return;
       }
       if (a === 'save-basic') {
-        var p = readProjectForm();
-        Object.assign(project(), p);
-        project().goal = p.softwareDescription;
-        logFlowNote('更新项目基础信息');
-        App.render();
-        showToast('项目基础信息已保存');
-        return;
+        saveBasic(readProjectForm());return;
       }
       if (a === 'ai-expand') {
         var target = document.querySelector('[data-ai-detail="' + node.dataset.ai + '"]');

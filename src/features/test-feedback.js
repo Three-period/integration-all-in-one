@@ -347,7 +347,7 @@ export function markFeedbackReviewed(commit, at) {
       round.review = { commit, at, actor: state.user.name };
     }
     // Any other outstanding regressions are now run on the latest handed-off build.
-    if (row.status === '待回归验证') row.testFeedback.verifyCommit = commit;
+    if (row.status === '待回归验证'){ row.testFeedback.verifyCommit = commit;row.testFeedback.verifyVersion=project().version}
   }
 }
 export function archiveReviewProcess(d) {
@@ -376,7 +376,7 @@ function showReturnImpact(modal, kind) {
   const select = modal.querySelector('[data-return-target]');
   const target = testReturnTargets(kind).find((node) => node.key === select?.value);
   if (!target) return;
-  modal.querySelector('[data-return-impact]').textContent = '退回至' + target.label + '。' +
+  modal.querySelector('[data-return-impact]').textContent = '退回至' + target.label + '。登记缺陷，当前报告及待审结论失效。' +
     (freezesMaterials(target)
       ? '当前文档和代码将冻结到项目资料，并开启下一版本。'
       : target.report ? '沿用当前资料版本和 Commit，重新执行相关测试。'
@@ -560,7 +560,7 @@ export function initTestFeedback() {
       showToast('流程已变化，请重新选择退回阶段', 'warn');
       return;
     }
-    const round = { foundCommit: commit, at, actor, repairs: [], returnTarget: target.label };
+    const round = { foundVersion:gate.version,foundCommit: commit, at, actor, repairs: [], returnTarget: target.label };
     for (const [key, label] of Object.entries(fields)) {
       const input = document.querySelector('#modalRoot.show [data-return-field="' + key + '"]');
       if (!input?.value.trim()) {

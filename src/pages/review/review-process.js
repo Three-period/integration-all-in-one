@@ -1,3 +1,4 @@
+import {visible,uid,workOwner} from '../../features/scope.js'
 /** 检视流程 V5（V56）：开发与 AI 检视的作用域 Mock 工作流。 */
 import { can } from '../../domain/permissions.js';
 import {
@@ -186,6 +187,15 @@ function createReview(d) {
       approval: null,
     };
     m.process = p;
+  }
+  p.currentCommit=d.commit
+  const early=m.tasks.find(t=>t.early&&!p.firstFormalTaskId)
+  if(early){
+    early.early=false;early.type=check.type;early.commit=d.commit;early.aiRunId=r.id;early.version=reviewVersion(d,d.commit);early.status='待处理'
+    p.firstFormalTaskId=early.taskId;p.firstReviewCommit=d.commit
+    for(const i of check.issues){if(!early.issueIds.includes(i.id))early.issueIds.push(i.id);i.humanTaskId=i.reviewTaskId=early.taskId;i.processId=p.id}
+    d.formalRequest={commit:d.commit,at:stamp(),owner:d.developer,processId:p.id,reviewTaskId:early.taskId}
+    m.selectedTaskId=early.taskId;m.selected=[];logDevEvent('已提交正式检视 · '+early.taskId);return true
   }
   var taskId = newId('REV', [...(d.reviewArchives || []).flatMap((a) => a.tasks), ...m.tasks]),
     task = {
@@ -401,7 +411,7 @@ function issueCard(d, m, t) {
   );
 }
 
-function manualCard(d, m, t) {
+function manualCard(d, m, t) { if(t.early)return '<div class="notice">专业检视中 · 仅处理异议，正式送检后开放人工三项。</div>'
   var n = counts(d, m);
   return devPanel(
     '人工专业检视',
@@ -483,7 +493,7 @@ function exitPanel(d, m) {
     counts(d, m) +
     '/3 完成</span>' +
     (already
-      ? '<span class="is-ok" title="版本提测审核通过 · ' + h(m.process.approval.commit) + '">版本提测审核通过</span>'
+      ? '<span class="is-ok" title="版本提测完成 · ' + h(m.process.approval.commit) + '">版本提测完成</span>'
       : '') +
     '</div></div><div class="approval-bar-actions"><button class="btn primary" data-v5="approve" ' +
     (!done || already || !can(state.role, 'review.perform') ? 'disabled' : '') +
@@ -1229,7 +1239,7 @@ function approve(d, m) {
     showToast('准出受阻：请核对未闭环问题及人工三项记录', 'warn');
     return;
   }
-  if (m.process.approval || d.handoff) return;
+  if (m.process.approval || d.handoff || m.process.currentCommit!==d.commit||d.v47NeedsNewCommit)return;
   var at = stamp(),
     record = {
       processId: m.process.id,
@@ -1254,7 +1264,7 @@ function approve(d, m) {
     showToast('移交 Commit 校验失败', 'warn');
     return;
   }
-  logDevEvent('检视过程 ' + m.process.id + ' 已通过版本提测审核，移交 ' + d.commit + ' 至冒烟测试');
+  logDevEvent('检视过程 ' + m.process.id + ' 已通过版本提测，移交 ' + d.commit + ' 至冒烟测试');
   m.tasks.forEach(function (t) {
     t.status = '已完成';
   });
@@ -1269,7 +1279,7 @@ function approve(d, m) {
   state.projectSection = 'lifecycle';
   state.view = 'project-lifecycle';
   App.render();
-  showToast('正式检视通过，版本提测审核通过，已进入冒烟测试');
+  showToast('正式检视通过，版本提测完成，已进入冒烟测试');
 }
 
 function updateDevDrawer() {
@@ -1289,7 +1299,7 @@ function updateDevDrawer() {
   var block = document.createElement('section');
   block.className = 'v35-panel v5-dev-review-entry';
   block.innerHTML =
-    '<div class="v35-panel-head"><h3>开发提交人工检视 · V5</h3></div><div class="v35-panel-body">' +
+    '<div class="v35-panel-head"><h3>提交人工检视</h3></div><div class="v35-panel-body">' +
     '<div class="v35-notice ' +
     (check.ok ? '' : 'warn') +
     '">' +
@@ -1320,7 +1330,7 @@ function entries() {
   Object.keys(devReviewStore).forEach(function (pid) {
     var d = devReviewStore[pid],
       m = d && d.reviewV5;
-    if (!m) return;
+    if (!m||!visible(projects[pid])||workOwner(projects[pid],'review','reviewer')!==uid()) return;
     m.tasks.forEach(function (t) {
       out.push({
         pid: pid,
@@ -1605,6 +1615,7 @@ export function initReviewProcess() {
         openIssue(b.dataset.id);
         return;
       }
+      if(!m.process?.firstFormalTaskId&&['approve','manual-open','manual-save','feedback-save'].includes(action))return;
       if (!m.process || m.process.approval) {
         if (!['meeting-open', 'editor-format'].includes(action)) return;
       }
@@ -1727,7 +1738,20 @@ export function initReviewProcess() {
         showToast('问题状态已改变，请重新选择', 'warn');
         return;
       }
+      const reviewer=workOwner(project(),'review','reviewer')
+      if(!reviewer)return showToast('请先由项目经理补配检视主责','warn')
+      const m=model(d)
+      m.process??={id:newId('PROC',(d.reviewArchives||[]).map(a=>a.process).filter(Boolean)),currentCommit:d.commit,firstReviewCommit:'',firstFormalTaskId:'',manualChecks:{},approval:null}
+      let task=m.tasks.at(-1)
+      if(!task||task.status==='已完成'){
+      task={taskId:newId('REV',[...(d.reviewArchives||[]).flatMap(a=>a.tasks),...m.tasks]),processId:m.process.id,round:m.tasks.length+1,type:'异议裁定',early:!m.process.firstFormalTaskId,commit:d.commit,version:reviewVersion(d,d.commit),aiRunId:currentRun(d)?.id,issueIds:[],status:'待处理',createdAt:stamp(),owner:d.developer,recipient:reviewer}
+      m.tasks.push(task)
+      }
+      m.selectedTaskId=task.taskId
       matched.forEach(function (i) {
+        if(!task.issueIds.includes(i.id))task.issueIds.push(i.id)
+        i.originCommit||=i.commit;i.processId=m.process.id;i.humanTaskId=task.taskId;i.reviewTaskId=task.taskId
+        ;(i.disputeHistory??=[]).push({reason,commit:d.commit,run:i.run,recipient:reviewer,at:stamp()})
         i.dispute = reason;
         i.status = '异议待裁定';
         i.disputeAt = stamp();
@@ -1741,17 +1765,17 @@ export function initReviewProcess() {
         modal.innerHTML = '';
       }
       logDevEvent(
-        '开发异议暂存 ' +
+        '提交异议 ' +
           matched
             .map(function (i) {
               return i.id;
             })
             .join('、') +
-          '，未创建检视待办',
+          '，已交检视主责裁定',
       );
       d.section = 'issues';
       App.openAiReviewDrawer();
-      showToast('异议已暂存，请在允许时正式提交人工检视');
+      showToast('异议已交检视主责，其他问题可继续整改');
     },
     true,
   );

@@ -1,3 +1,4 @@
+import {assigned,reviewer,uid} from './scope.js'
 /** Permissions shared by testing reports, defects and the two approval gates. */
 import { can } from '../domain/permissions.js';
 import { isTestKindEnabled } from '../domain/testing.js';
@@ -21,14 +22,14 @@ export function testKindAvailable(kind, gate = getReleaseGate()) {
 
 export function canExecuteTest(kind) {
   return (
-    can(state.role, kind === 'system' ? 'testing.executeSystem' : 'testing.execute') &&
+    assigned(kind==='system'?'system':'testing',kind==='system'?'systemTester':'tester') && can(state.role, kind === 'system' ? 'testing.executeSystem' : 'testing.execute') &&
     testKindAvailable(kind)
   );
 }
 
 export function canReturnTest(kind) {
   return (
-    can(state.role, 'testing.returnToDevelopment') &&
+    (state.role==='testManager'?reviewer(project(),'testing')===uid():canExecuteTest(kind)) && can(state.role, 'testing.returnToDevelopment') &&
     (kind === 'system' ? state.role === 'systemTester' : state.role !== 'systemTester') &&
     testKindAvailable(kind)
   );

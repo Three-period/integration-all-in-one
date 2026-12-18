@@ -1,3 +1,4 @@
+
 import { normalizeMockDocument, registerDocumentTools } from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
 import { getDevPrep, getDevReview, getFlow, getVersionAnchor } from '../store/lifecycle.js';
@@ -932,7 +933,7 @@ export function initDevReview() {
       showToast('自测报告已提交，下一步请提交 Commit');
       return;
     }
-    if (act === 'submit-smoke') {
+    if (act === 'submit-smoke') { if(project().requiresPlan&&!getFlow().docs.testPlan?.smoke)return showToast('请测试主责先完成冒烟方案','warn')
       let p = getDevPrep(),
         res = document.querySelector('#v35SmokeResult').value,
         txt = document.querySelector('#v35SmokeText').value.trim();

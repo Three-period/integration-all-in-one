@@ -39,7 +39,7 @@ const TEST_PLAN_NODE = {
 
 const VERSION_HANDOFF_NODE = {
   key: 'versionHandoff',
-  label: '版本提测审核',
+  label: '版本提测',
   stage: 'development',
   target: 'version-handoff',
   kind: 'approval',
@@ -332,7 +332,7 @@ export function testReturnTargets(origin) {
   return nodes.filter((node) => {
     if (node.kind !== 'content' || node.key === 'noDesign') return false;
     if (node.key === 'coding') return true;
-    if (!multiStage || !['planning', 'requirements', 'design', 'testing'].includes(node.stage))
+    if (!multiStage || !['requirements','design'].includes(node.stage)||node.key==='testPlan'||node.stage==='design'&&!node.docType)
       return false;
     if (!['done', 'current'].includes(ctx.stateOf(node))) return false;
     return !node.report || (source && node.x < source.x);
