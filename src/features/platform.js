@@ -103,7 +103,7 @@ function saveSettings(a) {
   showToast('配置已保存');
 }
 const help = () =>
-  `<div class="wf-wrap wf-help">${state.guideOpen ? ['个人工作台', '项目集', '项目管理', '运营看板', ...(isAdmin() ? ['系统管理'] : [])].map((m, i) => btn('help', m, i, 'op')).join('') : `<span>${isAdmin() ? '从系统管理维护组织、权限与业务字段' : '从我的任务查看指派给你的工作'}</span>${btn('guide', '查看指引', '', 'op')}`}${btn('skip', '全部跳过', '', 'op')}</div>`;
+  `<div class="wf-wrap wf-help">${state.guideOpen ? ['个人工作台', '项目集', '项目管理', '运营看板', '系统管理'].map((m, i) => btn('help', m, i, 'op')).join('') : `<span>${isAdmin() ? '从系统管理维护组织、权限与业务字段' : '从我的任务查看指派给你的工作'}</span>${btn('guide', '查看指引', '', 'op')}`}${btn('skip', '全部跳过', '', 'op')}</div>`;
 export function enhanceView() {
   const root = document.querySelector('#appView');
   document.querySelector('.global-search').hidden = false;
@@ -200,7 +200,7 @@ function act(el) {
         '筛选项目并打开档案，可切换列表或卡片。',
         '基本信息维护团队，项目概况查看计划，全生命周期办理交付。',
         '主管可查看项目与质量指标。',
-        '系统管理员维护组织、字段及通知。',
+        '系统管理员维护组织、字段及通知。如需调整权限，请联系系统管理员。',
       ][k],
       btn('dismiss', '关闭'),
     );

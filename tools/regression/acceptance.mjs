@@ -430,6 +430,12 @@ try {
   await absent('[data-wf=skip]');
   await wf('guide');
   await check('[data-wf=skip]');
+  assert.equal(await page.$$eval('.wf-help [data-wf=help]',els=>els.length),5);
+  await wf('help','4');
+  await check('#modalRoot.show [data-wf=dismiss]');
+  await absent('[data-nav=settings]');
+  await wf('dismiss');
+  console.log('T15 five guide entries for director, configuration still inaccessible');
   await wf('skip');
   await absent('[data-project=algorithm]');
   await click('[data-project=cloud][data-action=open-project]');
