@@ -16,7 +16,7 @@ import {
   assigned,
 } from './scope.js';
 import { teamAction } from '../pages/project/basic.js';
-import { btn, options, goTask, planAction } from '../pages/project/plans.js';
+import { btn, options, goTask, planAction, updateBatch } from '../pages/project/plans.js';
 import { preference } from '../pages/workbench/personal.js';
 import { fields, applyColumns, columnAction } from './columns.js';
 
@@ -103,7 +103,7 @@ function saveSettings(a) {
   showToast('配置已保存');
 }
 const help = () =>
-  `<div class="wf-wrap wf-help">${state.guideOpen ? ['个人工作台', '项目集', '项目管理', '运营看板', '系统管理'].map((m, i) => btn('help', m, i, 'op')).join('') : `<span>${isAdmin() ? '从系统管理维护组织、权限与业务字段' : '从我的任务查看指派给你的工作'}</span>${btn('guide', '查看指引', '', 'op')}`}${btn('skip', '全部跳过', '', 'op')}</div>`;
+  `<div class="wf-wrap wf-help">${state.guideOpen ? ['个人工作台', '项目集', '项目管理', '运营看板', ...(isAdmin() ? ['系统管理'] : [])].map((m, i) => btn('help', m, i, 'op')).join('') : `<span>${isAdmin() ? '从系统管理维护组织、权限与业务字段' : '从我的任务查看指派给你的工作'}</span>${btn('guide', '查看指引', '', 'op')}`}${btn('skip', '全部跳过', '', 'op')}</div>`;
 export function enhanceView() {
   const root = document.querySelector('#appView');
   document.querySelector('.global-search').hidden = false;
@@ -113,7 +113,8 @@ export function enhanceView() {
   document.querySelector('[data-action=open-notifications]').hidden = false;
   applyColumns(root);
 
-  if (state.guideOpen || !preference('guide')) root.insertAdjacentHTML('afterbegin', help());
+  if (state.guideOpen || (state.view === 'dashboard' && !preference('guide')))
+    root.insertAdjacentHTML('afterbegin', help());
   if (state.view.startsWith('ops-') || state.view === 'asset-gallery')
     root.insertAdjacentHTML(
       'afterbegin',
@@ -121,7 +122,14 @@ export function enhanceView() {
         (state.view === 'asset-gallery' ? '三期 · 资产演示' : '二期 · 看板演示') +
         '</span>',
     );
-  if (isAdmin()) return;
+  if (isAdmin()) {
+    const search = root.querySelector('[data-admin-search]');
+    if (search && state.adminQuery) {
+      search.value = state.adminQuery;
+      filterAdmin(search.value);
+    }
+    return;
+  }
   if (state.view.startsWith('project-')) {
     const rs = roles();
     if (rs.length > 1)
@@ -169,6 +177,10 @@ export function enhanceView() {
 }
 function act(el) {
   const { wf: a, key: k } = el.dataset;
+  if (a === 'reset-personal') {
+    state.personalFilters = {};
+    return App.render();
+  }
   if (a === 'dismiss') return closeModal();
   if (a === 'guide') {
     state.guideOpen = true;
@@ -270,16 +282,13 @@ export function initPlatform() {
     }
     if (isAdmin() && t.id === 'staff-filter') return adminAction('department', t.value, t);
     if (t.matches('[data-role-key],.wf-basic [data-project-type]')) return teamAction('', t);
+    if (t.hasAttribute('data-batch')) return updateBatch();
     if (t.id === 'task-role') {
       const owner = document.querySelector('#task-owner');
       owner.innerHTML =
         '<option value="">请选择</option>' +
         options(candidatesFor(t.value), '', (id) => profile(id).name);
-      for (const c of document.querySelectorAll('[data-batch]'))
-        c.disabled =
-          (project().planDraft || project().plan?.rows || []).find((x) => x.key === c.dataset.batch)
-            ?.role !== t.value;
-      return;
+      return updateBatch();
     }
     if (t.id === 'field-list' && isAdmin()) state.fieldList = t.value;
     else if (t.id === 'project-role' && roles().includes(t.value)) state.roleChoice = t.value;
@@ -301,7 +310,9 @@ export function initPlatform() {
       if (!t) return;
       if (
         state.basicDirty &&
-        t.matches('[data-nav],[data-wf=log],[data-wf=basic],[data-action=open-project]')
+        t.matches(
+          '[data-nav],[data-wf=log],[data-wf=basic],[data-action=open-project],[data-action=workbench-tab]',
+        )
       ) {
         if (!confirm('有未保存的修改，确认放弃？')) {
           e.stopImmediatePropagation();

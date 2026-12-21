@@ -119,6 +119,32 @@ try {
     await nav('project-overview');
     await click('[data-tab=plans]');
     await shot('plans' + width);
+    await click('[data-wf=edit-task]');
+    await shot('task-editor' + width);
+    const dims = await page.evaluate(() => {
+      const modal = document.querySelector('#modalRoot.show .modal');
+      const body = modal.querySelector('.modal-body');
+      const owner = modal.querySelector('#task-owner');
+      const save = modal.querySelector('[data-wf=save-task]');
+      return [
+        body.scrollWidth - body.clientWidth,
+        owner.offsetHeight,
+        parseFloat(getComputedStyle(owner).fontSize),
+        save.offsetHeight,
+        save.getBoundingClientRect().bottom,
+      ];
+    });
+    const min = width < 768 ? 44 : 36;
+    assert.ok(
+      dims[0] <= 1 &&
+        dims[1] >= min &&
+        dims[2] >= (width < 768 ? 16 : 14) &&
+        dims[3] >= min &&
+        dims[4] <= page.viewport().height,
+      JSON.stringify([width, dims]),
+    );
+    console.log('task editor (overflow, control, font, save, bottom)', width, dims);
+    await click('#modalRoot.show [data-wf=dismiss]');
     const names = () =>
       page.$$eval('[data-list=plan] .wf-name', (els) => els.map((e) => e.textContent));
     const live = await names();

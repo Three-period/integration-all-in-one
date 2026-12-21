@@ -214,6 +214,7 @@ export function selectScope() {
     state.basicTab = 'basic';
     state.editBasic = false;
     state.overviewTab = 'dashboard';
+    state.showLive = false;
     state.scopeId = state.projectId;
     state.roleChoice = null;
     state.taskFilters = {};

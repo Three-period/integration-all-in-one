@@ -98,6 +98,7 @@ function editStaff(k) {
     '<button class="btn" data-action="close-drawer">取消</button>' +
       btn('settings-people', '保存配置', '', 'btn primary'),
   );
+  document.querySelector('[data-person-editor] .input')?.focus({preventScroll:true});
 }
 const auditRows = () =>
   settings().audit.map((r) =>
@@ -530,6 +531,7 @@ export function adminMessages() {
     );
 }
 export function filterAdmin(q) {
+  state.adminQuery = q;
   let count = 0;
   for (const el of document.querySelectorAll('[data-find]')) {
     el.hidden = !el.dataset.find.toLowerCase().includes(q.trim().toLowerCase());

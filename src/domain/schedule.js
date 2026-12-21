@@ -23,28 +23,34 @@ export function timing(t, now = new Date()) {
   if (new Date(t.end) < now) return '逾期 ' + Math.max(1, workdays(t.end, now)) + ' 个工作日';
   return workdays(now, t.end) <= 1 ? '即将逾期' : '正常';
 }
-export function validate(rows, eligible) {
+export function validate(rows, eligible, locate = () => {}) {
   const seen = new Set(),
     visiting = new Set(),
     map = new Map(rows.map((t) => [t.key, t]));
   function visit(key) {
     if (seen.has(key)) return true;
-    if (!map.has(key) || visiting.has(key)) return false;
+    if (!map.has(key) || map.get(key).invalid || visiting.has(key)) return false;
     visiting.add(key);
     if (!(map.get(key).deps || []).every(visit)) return false;
     visiting.delete(key);
     seen.add(key);
     return true;
   }
-  if (map.size !== rows.length) return '存在重复任务或主责';
+  if (map.size !== rows.length) {
+    locate(rows.find((t, i) => rows.findIndex((x) => x.key === t.key) !== i).key);
+    return '存在重复任务或主责';
+  }
   for (const t of rows) {
     if (t.invalid || t.done) continue;
-    const fail = (msg) => t.title + ' · ' + msg;
+    const fail = (msg) => {
+      locate(t.key);
+      return t.title + ' · ' + msg;
+    };
     if (!t.owner || !eligible(t)) return fail('节点已裁剪或主责不具备资格');
     if (!t.start || !t.end || !(new Date(t.start) <= new Date(t.end)))
       return fail('请检查起止日期');
     if (!visit(t.key)) return fail('前置缺失或依赖成环');
-    if (t.custom && (!t.title.trim() || !t.note.trim() || !t.output.trim()))
+    if (t.custom && (!t.title?.trim() || !t.note?.trim() || !t.output?.trim()))
       return fail('请补齐主题、说明和交付要求');
   }
   return '';

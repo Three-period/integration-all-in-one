@@ -86,7 +86,11 @@ export function columnAction(a, key) {
   }
   if (a === 'defaults') return;
   if (!Object.values(prefs).some(Boolean)) return showToast('请至少保留一列业务信息', 'warn');
-  preference('columns:' + key, {}, prefs);
+  try {
+    preference('columns:' + key, {}, prefs);
+  } catch {
+    return showToast('表头设置未保存，请检查浏览器存储空间后重试', 'warn');
+  }
   closeModal();
   App.render();
   showToast('表头设置已保存');

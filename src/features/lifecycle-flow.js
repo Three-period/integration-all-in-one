@@ -66,7 +66,7 @@ function renderProjectFormFields(p) {
     ['order', '所属订单', false, p.order || '', 'text'],
     [
       'versionTypes',
-      '版本类型（多选；选项待业务确认）',
+      p.code ? '版本类型（多项用逗号分隔）' : '版本类型（多选；选项待业务确认）',
       true,
       p.versionTypes || '需求触发',
       'text',
@@ -87,6 +87,7 @@ function renderProjectFormFields(p) {
           val = esc(a[3]);
         var locked = ['creator', 'createdAt', 'flowStatus'].includes(id);
         return (
+          (p.code && id === 'product' ? '<h4 class="wf-group">产品与软件</h4>' : '') +
           '<div class="v47-field ' +
           (id === 'softwareDescription' ? 'full' : '') +
           '"><label>' +
@@ -116,6 +117,7 @@ function renderProjectFormFields(p) {
         );
       })
       .join('') +
+    (p.code ? '<h4 class="wf-group">测试范围与项目类别</h4>' : '') +
     testPathField('needsSingleTest', '是否需要单板测试', p.needsSingleTest) +
     testPathField('needsLongTest', '是否需要长运测试', p.needsLongTest) +
     typeSelector(p)+'</div>'

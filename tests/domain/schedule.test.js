@@ -117,3 +117,23 @@ it('T08 退回升主版本且避开已冻结版本', () => {
   expect(nextVersion('V1.0.0', {})).toBe('V2.0.0');
   expect(nextVersion('V1.0.0', { frozenMaterials: [{ version: 'V2.0.0' }] })).toBe('V3.0.0');
 });
+
+it('定位未生效的依赖、重复项和缺少交付说明的临时任务', () => {
+  const rows = make();
+  const invalid = [];
+  const check = () =>
+    validate(
+      rows,
+      () => true,
+      (key) => invalid.push(key),
+    );
+  rows[0].invalid = true;
+  expect(check()).toContain('前置缺失');
+  rows[0].invalid = false;
+  rows.push({ ...rows[0] });
+  expect(check()).toContain('重复');
+  rows.pop();
+  rows[1].custom = true;
+  expect(check()).toContain('交付要求');
+  expect(invalid).toEqual(['b', 'a', 'b']);
+});

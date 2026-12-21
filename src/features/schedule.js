@@ -176,7 +176,7 @@ export function factsFor(id) {
   }
   return facts;
 }
-export function checkPlan(p, rows) {
+export function checkPlan(p, rows, locate = () => {}) {
   const defs = definitions(state.projectId);
   if (!flowStore[state.projectId]?.steps.planning) return '立项生效后才可发布';
   const err = validate(
@@ -191,12 +191,16 @@ export function checkPlan(p, rows) {
               (t.key === 'design:软件规格书' && t.role === 'product') ||
               (t.key === 'release' && t.role === 'rdManager')),
         )),
+    locate,
   );
   if (err) return err;
   for (const d of defs) {
     const t = rows.find((t) => t.key === d.key && !t.invalid);
     if (!t) return '请生成或更新流程计划 · ' + d.title;
-    if (!t.done && d.deps.some((k) => !t.deps.includes(k))) return '请保留必要前置 · ' + t.title;
+    if (!t.done && d.deps.some((k) => !t.deps.includes(k))) {
+      locate(t.key);
+      return '请保留必要前置 · ' + t.title;
+    }
   }
   return '';
 }
@@ -269,7 +273,9 @@ export function synchronize(id) {
       const upstream = t.deps.map((d) => rows.find((x) => x.key === d && !x.done)?.owner);
       for (const recipient of [p.manager, ...upstream, t.owner])
         send(p, k, recipient, t.title + ' · 等待' + t.wait, t, '阻塞');
-    } else if (/即将|逾期/.test(time)) send(p, k, t.owner, t.title, t, time);
+    } else if (/即将|逾期/.test(time)) {
+      send(p, k, t.owner, t.title, t, time.startsWith('逾期') ? '逾期' : time);
+    }
   }
   for (const req of approvalRequests.filter((r) => r.projectId === id)) {
     if (req.status === '待审核')

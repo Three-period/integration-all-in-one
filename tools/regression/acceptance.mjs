@@ -250,6 +250,34 @@ try {
     '[data-return-field=requirement]': '修正启动',
     '[data-return-field=expected]': '上电可用',
   };
+  // Fail the shared snapshot write exactly once during a design/requirement return.
+  await fresh();
+  await run(release.slice(0, 36));
+  await click('[data-feedback=open-return]');
+  await fill({ ...testInput, '[data-return-target]': 'reqCollect' });
+  const priorReturn = await store();
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k.startsWith('rd-platform:workflow')) {
+        Storage.prototype.setItem = original;
+        throw new DOMException('simulated storage limit', 'QuotaExceededError');
+      }
+      return original.call(this, k, v);
+    };
+  });
+  await click('[data-feedback=submit]');
+  assert.match(await page.$eval('#toastRoot', (e) => e.innerText), /未能保存/);
+  assert.deepEqual(await store(), priorReturn);
+  await nav('project-basic');
+  assert.equal(
+    await page.$eval('[data-v47-field=version]', (el) => el.value),
+    priorReturn.projects.thermal.version,
+  );
+  console.log(
+    'T08 injected storage error during freeze, old project version and snapshot retained',
+  );
+
   for (const target of ['reqCollect', 'spec', 'coding']) {
     await fresh();
     if (target === 'spec') {
@@ -689,6 +717,76 @@ try {
   await check('[data-testing-section=smoke].active');
   assert.equal((await devState()).approval.commit, after.commit);
   console.log('T06 manual finding repaired; one current Commit enters smoke after double-click');
+  await fresh();
+  await login('admin');
+  await wf('config-tab', '0');
+  await fill({ '[data-admin-search]': 'dev' });
+  await click('[data-account=dev] [data-wf=staff-edit]');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'staff-dept');
+  await wf('settings-people');
+  assert.equal(await page.$eval('[data-admin-search]', (el) => el.value), 'dev');
+  await check('[data-account=pm][hidden]');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.wf), 'staff-edit');
+  console.log('V3 staff search and focus restored on save');
+  await login('dev');
+  await work('tasks');
+  await step({ select: { '[data-personal=type]': '临时任务' } });
+  await wf('reset-personal');
+  await wf('go-task', 'design:概要设计');
+  await absent('#drawer.show');
+  assert.match(await page.$eval('#toastRoot', (e) => e.innerText), /未找到该任务对应的已通过版本/);
+  await login('dev');
+  await work('tasks');
+  const done = '[data-wf=go-task][data-key="design:详细设计"]';
+  await check(done);
+  await page.$eval(done, (b) => {
+    const copy = b.cloneNode(true);
+    copy.dataset.stamp += 'old';
+    b.after(copy);
+    copy.click();
+    copy.remove();
+  });
+  await settle();
+  await check('.wf-personal');
+  await click(done);
+  await shot('design-result');
+  await check('#drawer.show');
+  assert.ok(await page.$eval('#drawer', (el) => el.innerText.includes('详细设计')));
+  await click('#drawer [data-action=close-drawer]');
+  console.log('V3 task empty reset, stale action rejected, completed design opens approved result');
+  await login('pjm');
+  await nav('project-overview');
+  await tab('plans');
+  await wf('bulk');
+  await check('[data-wf=save-bulk]:disabled');
+  await click('[data-batch]:enabled');
+  await check('[data-wf=save-bulk]:enabled');
+  await shot('batch');
+  await wf('dismiss');
+  await wf('edit-task');
+  const start = await page.$eval('#task-start', (el) => el.value);
+  await fill({ '#task-start': '2030-01-01T12:00' });
+  await wf('save-task');
+  await wf('preview');
+  await check('.plan-error:not([hidden])');
+  await check('tr[aria-invalid=true]:focus');
+  await shot('validation');
+  await click('tr[aria-invalid=true] [data-wf=edit-task]');
+  await fill({ '#task-start': start });
+  await wf('save-task');
+  await wf('preview');
+  await check('#modalRoot.show .wf-preview');
+  await shot('people-preview');
+  await wf('dismiss');
+  await wf('live');
+  await absent('[data-wf=preview]');
+  await absent('[data-wf=edit-task]');
+  await wf('live');
+  await check('[data-wf=preview]');
+  console.log(
+    'V3 bulk, invalid date row focus, edit recovery, by-owner preview, live view read-only',
+  );
+  assert.deepEqual(errors, []);
 } catch (e) {
   console.log((await content()).slice(-450), await page.$eval('#toastRoot', (e) => e.innerText));
   await shot('error');

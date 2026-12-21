@@ -30,6 +30,15 @@ export function openDrawer(title, body, foot, projectId = '') {
 export function closeDrawer() {
   $('#drawer').classList.remove('show', 'req-drawer-large');
   $('#drawerMask').classList.remove('show');
+  const account = $('#drawer [data-person-editor]')?.dataset.personEditor;
+  if (account)
+    queueMicrotask(() => {
+      const row = $(`#appView [data-account="${CSS.escape(account)}"]`);
+      (row && !row.hidden
+        ? row.querySelector('[data-wf=staff-edit]')
+        : $('#appView [data-admin-search]')
+      )?.focus({ preventScroll: true });
+    });
 }
 
 export function closeModal() {

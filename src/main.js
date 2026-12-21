@@ -25,6 +25,7 @@ import './styles/document-tools.css';
 import './styles/responsive.css';
 import './styles/workflow.css';
 import './styles/management.css';
+import './styles/review.css';
 
 import { initTestingAccess } from './features/testing-access.js';
 import { initWorkflowSync } from './features/workflow-sync.js';

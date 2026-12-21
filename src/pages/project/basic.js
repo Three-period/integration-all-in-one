@@ -194,7 +194,11 @@ export function saveBasic(values) {
   if (impact.length && !confirm(impact.join('\n') + '\n确认调整？')) return;
   const detail = Object.entries(values)
     .filter(([k, v]) => String(p[k] ?? '') !== v)
-    .map(([k, v]) => k + ' ' + (p[k] || '—') + ' → ' + v);
+    .map(([k, v]) => {
+      const field = document.querySelector(`.wf-basic [data-v47-field="${CSS.escape(k)}"]`);
+      const label = field?.closest('.v47-field')?.querySelector('label')?.textContent.split('（')[0].replace(' *', '');
+      return (label || k) + ' ' + (p[k] || '—') + ' → ' + v;
+    });
   for (const [t, id] of changes) {
     t.owner = id;
     t.active = false;
@@ -223,12 +227,14 @@ export function saveBasic(values) {
 }
 function journal(p) {
   const logs = (p.journal || []).filter((j) => j.kind !== '个人标记' || j.actor === uid());
-  return `<section class="card card-pad">${roles().includes('rdManager') ? '<div class="wf-wrap"><input class="input" id="annotation" placeholder="输入批注或个人标记"><button class="btn" data-wf="note">公开批注</button><button class="btn" data-wf="private">个人标记</button></div>' : ''}
+  return `<section class="card card-pad wf-journal">${roles().includes('rdManager') ? '<div class="wf-wrap"><input class="input" id="annotation" placeholder="输入批注或个人标记"><button class="btn" data-wf="note">公开批注</button><button class="btn" data-wf="private">个人标记</button></div>' : ''}
  ${(p.tags || []).map((t) => `<span class="tag blue">${esc(t)}</span>`).join('')}
  ${logs.map((j) => `<div class="wf-log"><span class="tag">${esc(j.kind)}</span> <strong>${esc(j.action)}</strong> · ${esc(nameOf(j.actor))} · ${ROLE_LABELS[j.role] || ''} · ${esc(j.version)} <small>${esc(j.at)}</small><p>${esc(j.detail)}</p></div>`).join('') || '<p>暂无项目记录</p>'}</section>`;
 }
 function renderProjectBasic() {
   const p = project(),
+    {steps} = getFlow(),
+    flowStatus = p.flowStatus || (steps.design ? '开发阶段' : steps.requirements ? '设计阶段' : steps.planning ? '需求阶段' : '立项阶段'),
     edit = state.editBasic && manager(),
     log = state.basicTab === 'log';
   return renderProjectShell(`<div class="seg-tabs"><button class="seg-tab ${log ? '' : 'active'}" data-wf="basic">基本信息</button><button class="seg-tab ${log ? 'active' : ''}" data-wf="log">项目日志</button>${!log && manager() && !edit ? '<button style="margin-left:auto" class="btn primary" data-wf="edit-basic">编辑基本信息</button>' : ''}</div>
@@ -236,7 +242,7 @@ function renderProjectBasic() {
    log
      ? journal(p)
      : renderApprovalBar('planning') +
-       `<fieldset class="wf-basic" ${edit ? '' : 'disabled'}><section class="card card-pad"><div class="card-head"><b>项目基础信息</b><span>${esc(p.code)} · 项目经理 ${esc(p.owner)} · 整机测试${p.flowCuts?.['test:system'] ? '已裁剪' : '保留'}</span></div>${App.renderProjectFormFields(p)}
+       `<fieldset class="wf-basic" ${edit ? '' : 'disabled'}><section class="card card-pad"><div class="card-head"><b>项目基础信息</b><span>${esc(p.code)} · 项目经理 ${esc(p.owner)} · 整机测试${p.flowCuts?.['test:system'] ? '已裁剪' : '保留'}</span></div>${App.renderProjectFormFields({...p,flowStatus})}
  <div class="wf-wrap">项目标签 ${settings()
    .tags.map(
      (t) =>

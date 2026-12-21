@@ -5,9 +5,11 @@ import { App } from '../../core/app.js';
 import { esc } from '../../core/dom.js';
 import { ROLE_LABELS } from '../../domain/permissions.js';
 import { STAGE_LABELS } from '../../domain/stages.js';
+import { currentDesignRecord } from '../../domain/design.js';
 import { timing } from '../../domain/schedule.js';
 import {
   manager,
+  uid,
   nameOf,
   now,
   logEvent,
@@ -55,7 +57,7 @@ const fields = [
   '结果摘要',
 ];
 export function gantt() {
-  const rows = project().plan?.rows || [];
+  const rows = project().plan?.rows.filter((t) => !t.invalid) || [];
   if (!rows.length) return '<section class="card card-pad">待排期</section>';
   const a = Math.min(...rows.map((t) => +new Date(t.start))),
     b = Math.max(...rows.map((t) => +new Date(t.end)));
@@ -79,15 +81,19 @@ export function plans() {
   const filter = Object.entries(props)
     .map(
       ([k, n]) =>
-        `<select class="input" data-filter="${k}"><option value="">全部${n}</option>${options([...new Set(rows.map((t) => value(t, k)))], f[k], (v) => (k === 'owner' ? nameOf(v) : k === 'role' ? ROLE_LABELS[v] : label(v)))}</select>`,
+        `<select class="input" aria-label="${n}" data-filter="${k}"><option value="">全部${n}</option>${options([...new Set(rows.map((t) => value(t, k)))], f[k], (v) => (k === 'owner' ? nameOf(v) : k === 'role' ? ROLE_LABELS[v] : label(v)))}</select>`,
     )
     .join('');
+  const counted = live.filter((t) => !t.invalid);
   const summary = plan
-    ? `第 ${plan.version} 版 · ${esc(plan.at)} 发布 · 已完成 ${live.filter((t) => t.done).length} / ${live.length}`
-    : '尚未发布排期';
-  const actions = manage
-    ? `<div class="wf-wrap">${btn('generate', '生成计划')}${btn('new-task', '＋ 新建项目任务')}${btn('bulk', '批量指派')}${btn('draft', '保存草稿')}${p.planDraft && plan ? btn('live', draft ? '查看生效版' : '返回草稿') : ''}${btn('preview', '检查与发布', '', 'btn primary')}</div>`
-    : '';
+    ? `第 ${plan.version} 版 · ${esc(plan.at)} 发布 · 已完成 ${counted.filter((t) => t.done).length} / ${counted.length}`
+    : '待排期';
+  const actions =
+    manage && p.planDraft && state.showLive
+      ? btn('live', '返回草稿', '', 'btn primary')
+      : manage
+        ? `<div class="wf-wrap">${btn('generate', '生成计划')}${btn('new-task', '＋ 新建项目任务')}${btn('bulk', '批量指派')}${btn('draft', '保存草稿')}${p.planDraft && plan ? btn('live', draft ? '查看生效版' : '返回草稿') : ''}${btn('preview', '检查与发布', '', 'btn primary')}</div>`
+        : '';
   const stamp = (v) => {
     if (!v || v === '既有记录') return v || '—';
     const d = new Date(v);
@@ -99,20 +105,39 @@ export function plans() {
     const day = timing(t);
     const tone = t.invalid ? 'gray' : t.done ? 'green' : t.active ? 'blue' : 'gray';
     const ops =
-      manage && !t.done && !t.invalid
+      manage && !(p.planDraft && state.showLive) && !t.done && !t.invalid
         ? btn('edit-task', '调整 / 转派', t.key, 'op') +
           (!draft && !p.planDraft && t.active ? btn('urge', '催办', t.key, 'op') : '')
         : '';
-    return `<tr>${[esc(label(t.stage)), `<strong class="wf-name">${esc(t.title)}</strong>`, esc(ROLE_LABELS[t.role]), esc(nameOf(t.owner)), ...[t.start, t.end, t.started, t.done].map(stamp), `<span class="tag ${tone}">${status(t)}</span>`, `<span class="${day.startsWith('逾期') ? 'down' : ''}">${esc(day)}</span>`, `<span class="wf-result" title="${esc(info)}">${esc(info)}</span>`].map((v) => `<td>${v}</td>`).join('')}<td><div class="wf-actions">${btn('task-info', '详情', t.key, 'op')}${ops}</div></td></tr>`;
+    return `<tr data-plan-key="${esc(t.key)}" tabindex="-1">${[esc(label(t.stage)), `<strong class="wf-name">${esc(t.title)}</strong>`, esc(ROLE_LABELS[t.role]), esc(nameOf(t.owner)), ...[t.start, t.end, t.started, t.done].map(stamp), `<span class="tag ${tone}">${status(t)}</span>`, `<span class="${day.startsWith('逾期') ? 'down' : ''}">${esc(day)}</span>`, `<span class="wf-result" title="${esc(info)}">${esc(info)}</span>`].map((v) => `<td>${v}</td>`).join('')}<td><div class="wf-actions">${btn('task-info', '详情', t.key, 'op')}${ops}</div></td></tr>`;
   };
   return `<section class="req-list-panel wf-plans">
   <div class="wf-plan-head"><div><strong>${draft ? '计划草稿' : '项目计划'}</strong><small>${summary}</small></div>${actions}</div>
-  <div class="wf-wrap wf-filters"><input class="input" data-filter="q" value="${esc(f.q)}" placeholder="搜索任务名称">${filter}${btn('reset-filter', '重置')}</div>
+  <div class="wf-wrap wf-filters"><input class="input" data-filter="q" aria-label="搜索任务名称" value="${esc(f.q)}" placeholder="搜索任务名称">${filter}${btn('reset-filter', '重置')}<span class="wf-count" aria-live="polite">共 ${filtered.length} 项</span></div>
+  <div class="plan-error" role="alert" hidden></div>
   <div class="req-list-table-wrap"><table class="req-table" data-list="plan"><thead><tr>${fields.map((n) => `<th>${n}</th>`).join('')}<th></th></tr></thead><tbody>${filtered.map(renderRow).join('') || `<tr><td colspan="12"><div class="wf-empty">${rows.length ? '没有匹配的任务' : manage ? '点击“生成计划”，按项目流程安排主责与时间' : '项目经理发布后将显示各阶段任务'}</div></td></tr>`}</tbody></table></div></section>`;
 }
 function draft(p) {
   state.showLive = false;
   return (p.planDraft ??= structuredClone(p.plan?.rows || []));
+}
+export function updateBatch() {
+  const count = document.getElementById('batch-count');
+  if (!count) return;
+  const role = document.querySelector('#task-role').value;
+  const rows = project().planDraft || project().plan?.rows || [];
+  const boxes = [...document.querySelectorAll('[data-batch]')];
+  for (const box of boxes) {
+    box.disabled = !rows.some(
+      (t) => !t.invalid && !t.done && t.key === box.dataset.batch && t.role === role,
+    );
+    if (box.disabled) box.checked = false;
+    box.closest('label').hidden = box.disabled;
+  }
+  const picked = boxes.filter((b) => b.checked).length;
+  count.textContent =
+    '可指派 ' + boxes.filter((b) => !b.disabled).length + ' 项，已选 ' + picked + ' 项';
+  document.querySelector('[data-wf=save-bulk]').disabled = !picked;
 }
 function editTask(t, rows, bulk) {
   const p = project(),
@@ -124,10 +149,10 @@ function editTask(t, rows, bulk) {
           ? ['project', 'rdManager']
           : [t.role];
   const multi = (key, caption, choices, values) =>
-    `<label class="wf-wide">${caption}<div class="wf-wrap">${choices.map(([k, n]) => `<label><input type="checkbox" data-${key}="${esc(k)}" ${values?.includes(k) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></label>`;
+    `<fieldset class="wf-wide wf-checks"><legend>${caption}</legend>${key === 'batch' ? '<output id="batch-count" aria-live="polite"></output>' : ''}<div class="wf-wrap">${choices.map(([k, n]) => `<label><input type="checkbox" data-${key}="${esc(k)}" ${values?.includes(k) ? 'checked' : ''}>${esc(n)}</label>`).join('') || '<span class="wf-hint">暂无可选项</span>'}</div></fieldset>`;
   openModal(
     'plan',
-    bulk ? '批量指派' : '任务安排',
+    bulk ? '批量指派' : t.custom && !t.title ? '新建项目任务' : '任务安排',
     `<div class="wf-form" data-owner-project="${state.projectId}">
  ${
    bulk
@@ -158,28 +183,85 @@ function editTask(t, rows, bulk) {
  )}
  <label>工作说明及资料<input class="input" id="task-note" value="${esc(t.note)}"></label><label>交付要求<input class="input" id="task-output" value="${esc(t.output)}"></label>`
  }</div>`,
-    btn(bulk ? 'save-bulk' : 'save-task', '保存草稿', t.key, 'btn primary'),
+    btn('dismiss', '取消') +
+      btn(bulk ? 'save-bulk' : 'save-task', '保存草稿', t.key, 'btn primary'),
   );
 }
+const names = (keys, rows) =>
+  keys?.map((k) => rows.find((x) => x.key === k)?.title || k).join('、') || '无';
+const dateText = (value) => (value ? value.replace('T', ' ').slice(0, 16) : '—');
 function detail(t, rows) {
-  return `<div class="wf-log"><p>${esc(t.title)} · ${ROLE_LABELS[t.role]} · ${nameOf(t.owner)}</p><p>前置 ${esc(t.deps?.map((k) => rows.find((x) => x.key === k)?.title).join('、') || '无')} 等待 ${esc(t.wait || '—')}</p><p>协作 ${t.collab?.map(nameOf).join('、') || '—'}</p><p>资料 ${esc(t.note)}</p><p>交付 ${esc(t.output)}</p><p>结果 ${esc(t.result || '—')} · ${esc(t.version || project()?.version)}</p>${(t.history || []).map((h) => `<p>${esc(h)}</p>`).join('')}</div>`;
+  const fields = [
+    ['办理角色', ROLE_LABELS[t.role]],
+    ['主责人', nameOf(t.owner)],
+    ['计划开始', dateText(t.start)],
+    ['计划截止', dateText(t.end)],
+    ['实际开始', date(t.started)],
+    ['实际完成', date(t.done)],
+    ['前置任务', names(t.deps, rows)],
+    ['等待交接', t.wait || '无'],
+    ['协作人', t.collab?.map(nameOf).join('、') || '无'],
+    ['交付版本', t.version || project()?.version],
+    ['工作说明及资料', t.note],
+    ['交付要求', t.output],
+    ['办理结果', t.result],
+  ];
+  return `<section class="wf-detail"><div><strong>${esc(t.title)}</strong> <span class="tag blue">${status(t)}</span></div>
+  <dl>${fields.map(([label, value], i) => `<div class="${i >= 10 ? 'wf-wide' : ''}"><dt>${label}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>
+  ${
+    t.history?.length
+      ? `<h4>变更记录</h4>${[...t.history]
+          .reverse()
+          .map((h) => `<p>${esc(h)}</p>`)
+          .join('')}`
+      : ''
+  }</section>`;
 }
-const changes = (p, t) => {
-  const x = p.plan?.rows.find((r) => r.key === t.key);
-  const summary = (r) =>
-    [
-      nameOf(r.owner),
-      ROLE_LABELS[r.role],
-      r.start,
-      r.end,
-      r.deps.map((k) => p.planDraft.find((a) => a.key === k)?.title || k).join('、'),
-      r.note,
-      r.output,
-      r.title,
-      r.collab?.map(nameOf),
-    ].join(' · ');
-  return !x ? summary(t) : summary(x) === summary(t) ? '' : summary(x) + ' → ' + summary(t);
-};
+function changes(p, t) {
+  const old = p.plan?.rows.find((r) => r.key === t.key);
+  const desc = (x, rows) => [
+    ['主责人', x.owner ? nameOf(x.owner) + '（' + x.owner + '）' : '未指派'],
+    ['角色', ROLE_LABELS[x.role]],
+    ['开始', dateText(x.start)],
+    ['截止', dateText(x.end)],
+    ['前置', names(x.deps, rows)],
+    ['说明', x.note],
+    ['交付', x.output],
+    ['主题', x.title],
+    ['协作', x.collab?.map((id) => nameOf(id) + '（' + id + '）').join('、') || '无'],
+  ];
+  const prev = old && desc(old, p.plan.rows);
+  return desc(t, p.planDraft)
+    .map(([k, v], i) =>
+      prev
+        ? v === prev[i][1]
+          ? ''
+          : k + ' ' + (prev[i][1] || '—') + ' → ' + (v || '—')
+        : k + ' ' + (v || '—'),
+    )
+    .filter(Boolean)
+    .join('；');
+}
+function preview(p, list) {
+  const groups = new Map();
+  for (const task of list.filter((x) => !x.invalid && !x.done)) {
+    if (!groups.has(task.owner)) groups.set(task.owner, []);
+    groups.get(task.owner).push(task);
+  }
+  return `<div class="wf-preview" data-owner-project="${state.projectId}">${
+    Array.from(
+      groups,
+      ([id, tasks]) =>
+        `<section><h4>${esc(nameOf(id))}<small>${tasks.length} 项</small></h4>${tasks
+          .map((x) => {
+            const old = p.plan?.rows.find((r) => r.key === x.key);
+            const diff = old ? changes(p, x) : '';
+            return `<div><strong>${esc(x.title)}</strong> · ${ROLE_LABELS[x.role]} <span class="tag ${!old ? 'green' : diff ? 'blue' : 'gray'}">${!old ? '新增' : diff ? '调整' : '不变'}</span><p>${dateText(x.start)} 至 ${dateText(x.end)} · 前置 ${esc(names(x.deps, list))}</p>${diff ? `<p class="wf-diff">${esc(diff)}</p>` : ''}</div>`;
+          })
+          .join('')}</section>`,
+    ).join('') || '<p>暂无待分配任务</p>'
+  }</div>`;
+}
 export function planAction(a, k) {
   const p = project(),
     rows = (manager() && !state.showLive && p.planDraft) || p.plan?.rows || [],
@@ -194,6 +276,7 @@ export function planAction(a, k) {
   const val = (id) => document.getElementById('task-' + id)?.value?.trim() || '';
   const checked = (key) =>
     [...document.querySelectorAll('[data-' + key + ']:checked')].map((e) => e.dataset[key]);
+  if (state.showLive && p.planDraft && a !== 'live') return warn('请返回草稿后再调整或发布');
   if (a === 'generate') {
     const old = draft(p),
       facts = factsFor(state.projectId);
@@ -221,13 +304,12 @@ export function planAction(a, k) {
       },
       rows,
     );
-  else if (a === 'edit-task' && t && !t.done) return editTask(t, rows);
+  else if (a === 'edit-task' && t && !t.done && !t.invalid) return editTask(t, rows);
   else if (a === 'bulk') {
-    const first = rows.find((x) => !x.done);
+    const first = rows.find((x) => !x.done && !x.invalid);
     if (!first) return warn('请先生成计划');
     editTask({ ...first, custom: true }, rows, true);
-    for (const c of document.querySelectorAll('[data-batch]'))
-      c.disabled = rows.find((t) => t.key === c.dataset.batch)?.role !== first.role;
+    updateBatch();
     return;
   } else if (a === 'save-task' || a === 'save-bulk') {
     if (
@@ -235,10 +317,18 @@ export function planAction(a, k) {
       !candidates(p, val('role')).includes(val('owner'))
     )
       return warn('请选择合格的主责人');
+    const selection = checked('batch');
+    if (
+      a === 'save-bulk' &&
+      !rows.some(
+        (x) => !x.invalid && !x.done && x.role === val('role') && selection.includes(x.key),
+      )
+    )
+      return warn('请至少选择一项可指派的任务');
     const list = draft(p);
     if (a === 'save-bulk') {
       for (const x of list)
-        if (!x.done && x.role === val('role') && checked('batch').includes(x.key))
+        if (!x.invalid && !x.done && x.role === val('role') && selection.includes(x.key))
           x.owner = val('owner');
     } else {
       const item = list.find((x) => x.key === k) || { key: k, custom: true, stage: 'custom' };
@@ -275,20 +365,33 @@ export function planAction(a, k) {
         for (const k of ['active', 'started', 'activated', 'history', 'round', 'reschedule'])
           item[k] = live[k];
     }
-    const err = checkPlan(p, list);
-    if (err) return warn(err);
+    let problem;
+    const err = checkPlan(p, list, (key) => (problem = key));
+    if (err) {
+      closeModal();
+      state.taskFilters = {};
+      App.render();
+      const message = document.querySelector('.plan-error');
+      if (message) {
+        message.hidden = false;
+        message.textContent = err;
+      }
+      const row = [...document.querySelectorAll('[data-plan-key]')].find(
+        (el) => el.dataset.planKey === problem,
+      );
+      if (row) {
+        row.setAttribute('aria-invalid', 'true');
+        row.scrollIntoView({ block: 'center' });
+        row.focus({ preventScroll: true });
+      }
+      return warn(err);
+    }
     if (a === 'preview')
       return openModal(
         'preview',
         '按人预览分工',
-        `<div data-owner-project="${state.projectId}">${[...list]
-          .sort((x, y) => x.owner.localeCompare(y.owner))
-          .map(
-            (x) =>
-              `<div class="wf-log"><b>${nameOf(x.owner)} · ${ROLE_LABELS[x.role]}</b> ${esc(x.title)}<p>${esc(changes(p, x) || '无调整')}</p></div>`,
-          )
-          .join('')}</div>`,
-        btn('publish', '确认发布', '', 'btn primary'),
+        preview(p, list),
+        btn('dismiss', '返回修改') + btn('publish', '确认发布', '', 'btn primary'),
       );
     const version = (p.plan?.version || 0) + 1;
     for (const x of list) {
@@ -315,11 +418,14 @@ export function planAction(a, k) {
   }
   App.render();
 }
+export const taskStamp = (t) =>
+  [uid(), t.role, t.round || 1, t.revision || 1, t.version || ''].join('|');
 export function goTask(el) {
   const { pid, key, wf } = el.dataset;
-  const t = personalRows(true).find((t) => t.id === pid && t.key === key);
+  const t = personalRows().find((t) => t.id === pid && t.key === key);
+  if (!t || el.dataset.stamp !== taskStamp(t)) return warn('任务已更新，请刷新列表后重试');
   const p = projects[pid];
-  if (!t || !visible(p) || !roles(p).includes(t.role)) return warn('当前任务已转交或失效');
+  if (!visible(p) || !roles(p).includes(t.role)) return warn('当前任务已转交或失效');
   const row = p.plan?.rows.find((r) => r.key === key);
   if (t.custom) {
     if (wf === 'finish' && row.active && !row.done) {
@@ -343,7 +449,7 @@ export function goTask(el) {
           ? '<label>完成说明<input class="input" id="task-result"></label><label>结果引用<input class="input" id="task-ref"></label>'
           : ''),
       t.active
-        ? `<button class="btn primary" data-wf="finish" data-pid="${pid}" data-key="${key}">提交结果</button>`
+        ? `<button class="btn primary" data-wf="finish" data-stamp="${esc(taskStamp(t))}" data-pid="${pid}" data-key="${key}">提交结果</button>`
         : btn('dismiss', '关闭'),
     );
   }
@@ -360,6 +466,18 @@ export function goTask(el) {
   state.projectId = pid;
   state.scopeId = pid;
   state.roleChoice = t.role;
+  state.basicTab = 'basic';
+  state.editBasic = state.basicDirty = false;
+  state.showLive = false;
+  state.taskFilters = {};
+  state.designTestPlanOpen = false;
+  const category = key.startsWith('design:') ? key.slice(7) : '';
+  if (category) {
+    App.designInit();
+    state.designQuery = '';
+    state.designCategory = category;
+    state.designStatusFilter = '全部';
+  }
   state.lifecycleStage = t.stage === 'systemTesting' ? 'testing' : t.stage;
   state.view = t.stage === 'planning' ? 'project-basic' : 'project-lifecycle';
   if (t.role === 'reviewer') {
@@ -367,6 +485,23 @@ export function goTask(el) {
     return;
   }
   App.render();
+  if (category && t.done) {
+    const rec = currentDesignRecord(
+      (state.designRecords || []).filter(
+        (r) =>
+          ['评审通过', '已结束'].includes(r.status) &&
+          (!/^V\d/i.test(t.result || '') || r.version === t.result),
+      ),
+      category,
+    );
+    const el =
+      rec &&
+      Array.from(document.querySelectorAll('tr[data-design-id]')).find(
+        (x) => x.dataset.designId === rec.id,
+      );
+    if (el) el.click();
+    else warn('未找到该任务对应的已通过版本，请核对文档记录');
+  }
   if (t.key === 'plan') document.querySelector('[data-design-page-action=open-test-plan]')?.click();
   if (t.key === 'system' || t.key === 'testing')
     document
