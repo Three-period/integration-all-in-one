@@ -1,0 +1,41 @@
+:root {
+  --blue-soft: #eaf2ff;
+  --ink: #17233d;
+  --text: #344054;
+  --muted: #667085;
+  --light: #98a2b3;
+  --line: #e6eaf0;
+  --bg: #f4f6fa;
+  --white: #fff;
+  --green: #12b76a;
+  --green-soft: #e9f9f0;
+  --orange: #f79009;
+  --orange-soft: #fff4e5;
+  --red: #f04438;
+  --red-soft: #feeceb;
+  --purple: #7a5af8;
+  --purple-soft: #f0ecff;
+  --shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+  --overlay-inline-inset: 20px;
+  --type-title: 16px;
+  --type-body: 14px;
+  --type-compact: 12px;
+  --type-note: 11px;
+  --type-badge: 10px;
+  --type-micro: 9px;
+  --control-text: var(--type-body);
+  --control-height: 36px;
+  --support: #53647d;
+  --divider: 1px solid #e3e9f2;
+  --card-inline-inset: 16px;
+  --nav: #043491;
+  --nav2: #043491;
+  --blue: #043491;
+  --blue2: #043491;
+}
+@media (max-width: 767px) {
+  :root {
+    --control-height: 44px;
+    --control-text: var(--type-title);
+  }
+}

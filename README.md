@@ -18,7 +18,7 @@ pnpm test:regression -- --functional    # 功能验收：只跑当前版本的�
 pnpm test:regression -- --functional --url http://localhost:3000/   # 直接用已启动的服务
 ```
 
-回归测试会自动构建对照版本和当前工作区，然后做三类比对：按账号和页面遍历点击、5 条跨角色业务场景、页面截图。功能验收模式逐步执行业务场景，检查每一步可执行、预期提示出现且没有运行时错误。需要本机安装 Chrome 或 Chromium，也可以用 `CHROME_PATH` 指定浏览器路径。这些工具只是开发依赖，不影响 `pnpm dev` 和 `pnpm build`。
+回归测试会自动构建对照版本和当前工作区，然后做三类比对：按账号和页面遍历点击、10 条跨角色业务场景、页面截图。功能验收模式逐步执行业务场景，检查每一步可执行、预期提示出现且没有运行时错误。需要本机安装 Chrome 或 Chromium，也可以用 `CHROME_PATH` 指定浏览器路径。这些工具只是开发依赖，不影响 `pnpm dev` 和 `pnpm build`。
 
 跨标签页验收：启动原型后运行 `node tools/regression/cross-tab.mjs http://localhost:5173`。
 
@@ -86,3 +86,11 @@ App.renderTesting = function () {
 - 阶段 A（已完成）：业务规则抽到 `domain/` 并补单元测试；5 类按项目隔离的数据合并到 `store/lifecycle.js`；带版本号的标识符统一改为语义命名。
 - 阶段 B：将 `App` 上的多层包装链逐页合并为单一实现，减少扩展点数量。
 - 阶段 C：将分散的事件监听收敛为基于 `data-action` 的统一分发表。
+
+## V60 组件与字号
+
+- 角色决定数据范围和可用操作。工作台、项目和系统管理共享 `src/components/ui.js` 的标题、卡片和表格。表头和属性值由组件转义，传入的 HTML 片段须在业务视图先转义用户输入。
+- 在 `src/styles/tokens.css` 维护 16 / 14 / 12 / 11 / 10 / 9px 六档。主标题 16，正文与常规表格 14，明细和紧凑表格 12，11 用于辅助信息，10 和 9 用于短标签、头像或计数。子标题与正文同号时须加重。
+- 先检查 `foundation.css` 和 `controls.css` 的默认行为。业务改动直接更新对应模块及其断点，跨页面布局归入 `responsive.css`。避免在 JS 注入样式表、写死字号或追加版本覆盖文件。
+- 运行 `pnpm test` 检查组件、字号和重复样式声明。相同条件、选择器及属性的声明集中在一处。构建并启动本地预览后运行 `node tools/regression/typography.mjs http://localhost:4173/`，用实际预览地址替换示例地址。脚本在独立浏览器上下文中检查跨角色的实际字号、字重和文字层级。
+- 使用同一预览地址运行 `node tools/regression/login.mjs http://localhost:4173/` 和 `node tools/regression/testing-entry.mjs http://localhost:4173/`，分别检查实际登录、刷新和退出，以及测试退回、缺陷同步与角色权限。

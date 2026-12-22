@@ -1,26 +1,3 @@
-/* V58 工作台及配置页面共用字号、卡片边距和表格节奏。 */
-.mg-page,
-.mg-editor,
-.wf-basic,
-.wf-log,
-.wf-form,
-.wf-wrap,
-.wf-gantt,
-.wf-doc,
-.wf-plans,
-.dashboard-grid {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text);
-  min-width: 0;
-}
-.mg-page *,
-.mg-editor *,
-.wf-wrap > *,
-.wf-form > *,
-.dashboard-grid > * {
-  min-width: 0;
-}
 .mg-page .card,
 .mg-page .mg-grid,
 .mg-directory {
@@ -33,10 +10,9 @@
   margin: 0 0 16px;
 }
 .mg-card {
-  padding: 16px 18px;
   overflow: hidden;
+  padding: 16px;
 }
-.mg-head,
 .mg-line,
 .mg-tools,
 .mg-options,
@@ -44,34 +20,42 @@
 .mg-check {
   display: flex;
   align-items: center;
+}
+.mg-line,
+.mg-tools,
+.mg-chips,
+.mg-check {
   gap: 12px;
+}
+.mg-tools,
+.mg-options,
+.mg-chips,
+.mg-check {
   flex-wrap: wrap;
 }
-.mg-head,
 .mg-line {
   justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: nowrap;
 }
 .mg-head {
   margin-bottom: 14px;
   min-height: 24px;
 }
 .mg-head h3 {
-  font-size: 14px;
-  line-height: 1.55;
   color: var(--ink);
   margin: 0;
   font-weight: 650;
-}
-.mg-page > .mg-head h3 {
-  font-size: 16px;
+  line-height: 1.5;
 }
 .mg-page small,
 .mg-editor small,
 .mg-note,
 .mg-editor p {
-  color: #62718a;
-  font-size: 12px;
+  font-size: var(--type-compact);
   font-weight: 400;
+  color: var(--support);
 }
 .mg-page small,
 .mg-editor small {
@@ -81,23 +65,6 @@
 .mg-head h3 small {
   display: inline;
   margin-left: 6px;
-}
-.mg-page .input,
-.mg-page .btn,
-.mg-editor .input,
-.wf-wrap .input,
-.wf-wrap .btn,
-.wf-form .input,
-.wf-form .btn {
-  font-size: 13px;
-  min-height: 34px;
-  max-width: 100%;
-  height: auto;
-}
-.mg-page .op,
-.mg-editor .op {
-  font-size: 13px;
-  white-space: nowrap;
 }
 .mg-tools .input {
   width: auto;
@@ -129,7 +96,12 @@
 .mg-quick,
 .mg-facts {
   display: grid;
+}
+.mg-metrics,
+.mg-grid {
   gap: 14px;
+}
+.mg-metrics {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .mg-stat {
@@ -161,7 +133,7 @@
   color: #ca790e;
 }
 .mg-stat strong {
-  font-size: 24px;
+  font-size: var(--type-title);
   display: block;
   line-height: 1.4;
   margin: 3px 0;
@@ -181,7 +153,7 @@
   border-radius: 7px;
   background: #f8faff;
   color: #214475;
-  font-size: 13px;
+  font-size: var(--type-body);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -190,11 +162,6 @@
   border-color: #a7c5ff;
   background: #eff6ff;
   color: var(--blue);
-}
-.mg-line {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-  flex-wrap: nowrap;
 }
 .mg-line:last-child {
   padding-bottom: 0;
@@ -265,7 +232,7 @@
   padding: 10px 12px;
   gap: 10px;
   width: 100%;
-  font-size: 13px;
+  font-size: var(--type-body);
   color: var(--text);
   border-radius: 6px;
   cursor: pointer;
@@ -284,7 +251,7 @@
 }
 .mg-departments button b {
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .mg-people {
   padding: 16px 18px;
@@ -296,7 +263,6 @@
 .mg-table {
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
   width: 100%;
   white-space: nowrap;
 }
@@ -306,8 +272,9 @@
   border-bottom: 1px solid #edf0f5;
   line-height: 1.5;
   text-align: left;
+}
+.mg-table td {
   color: var(--text);
-  font-size: 13px;
 }
 .mg-table th {
   background: #f5f7fb;
@@ -328,6 +295,7 @@
   min-width: 170px;
   white-space: normal;
   overflow-wrap: anywhere;
+  max-width: 550px;
 }
 .mg-person {
   display: flex;
@@ -336,7 +304,7 @@
   font-weight: 600;
 }
 .mg-person i {
-  font-size: 13px;
+  font-size: var(--type-body);
   font-style: normal;
   display: grid;
   place-items: center;
@@ -363,7 +331,7 @@
   padding: 25px 0;
   text-align: center;
   color: #697993;
-  font-size: 13px;
+  font-size: var(--type-body);
 }
 .mg-options {
   gap: 16px 24px;
@@ -401,32 +369,6 @@
 .mg-facts > div {
   line-height: 2;
   overflow-wrap: anywhere;
-}
-.mg-todo .wf-wrap,
-.widget[data-widget='todo'] .wf-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-}
-#memo {
-  grid-column: 1/-1;
-  width: 100%;
-}
-#reminder {
-  width: 100%;
-  min-width: 0;
-}
-.mg-todo .mini-list-row,
-.widget .mini-list-row {
-  overflow-wrap: anywhere;
-}
-.wf-help {
-  margin: 0 26px 0;
-  gap: 12px;
-  font-size: 12px;
-}
-.wf-help button {
-  white-space: nowrap;
 }
 .mg-page .project-banner,
 .mg-page .project-banner small {
@@ -492,29 +434,18 @@
   .mg-facts {
     grid-template-columns: minmax(0, 1fr);
   }
-  .wf-help {
-    margin: 0 12px;
-    gap: 6px;
-  }
   .mg-line {
     gap: 8px;
   }
   .mg-line .op {
     flex: none;
   }
-  .mg-page .mg-table th,
-  .mg-page .mg-table td {
+  .mg-page .mg-table th {
     padding: 10px 9px;
   }
   .mg-options .btn {
     white-space: normal;
   }
-  .mg-page > .mg-head h3 {
-    font-size: 15px;
-  }
-}
-
-@media (max-width: 767px) {
   .mg-table,
   .mg-table tbody {
     display: block;
@@ -544,7 +475,7 @@
   .mg-table td::before {
     content: attr(data-label);
     color: #62718a;
-    font-size: 12px;
+    font-size: var(--type-compact);
     flex: 0 0 75px;
   }
   .mg-table td .input,
@@ -567,10 +498,45 @@
     display: inline;
     margin-left: 8px;
   }
+  #drawer:has(.mg-editor) #drawerBody {
+    padding: 16px;
+  }
 }
-.wf-dashboard-plan > .card-head {
-  padding: 14px 0;
+.mg-page,
+.mg-editor {
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--type-body);
+  line-height: 1.55;
 }
-.wf-dashboard-plan > .card-head .op {
-  font-size: 13px;
+.mg-page *,
+.mg-editor * {
+  min-width: 0;
+}
+.mg-page .op,
+.mg-editor .op {
+  min-height: var(--control-height);
+  white-space: nowrap;
+}
+.mg-page .btn,
+.mg-editor .btn {
+  height: auto;
+  min-height: var(--control-height);
+}
+.mg-table .tag {
+  font-size: var(--type-compact);
+}
+#drawer:has(.mg-editor) {
+  width: min(480px, 100vw);
+}
+#drawer:has(.mg-editor) #drawerBody {
+  padding: 24px;
+}
+#drawer .mg-editor label {
+  font-weight: 500;
+}
+#drawer .mg-editor p {
+  font-size: var(--type-body);
+  line-height: 1.65;
+  color: var(--support);
 }

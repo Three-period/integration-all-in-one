@@ -244,22 +244,6 @@ function designStatusTag(status) {
   return tag(status, designStatusType(status));
 }
 
-function designOption(values, current) {
-  return values
-    .map(function (value) {
-      return (
-        '<option value="' +
-        esc(value) +
-        '" ' +
-        (value === current ? 'selected' : '') +
-        '>' +
-        esc(value) +
-        '</option>'
-      );
-    })
-    .join('');
-}
-
 function baseDesignRows() {
   App.designInit();
   return state.designRecords.filter(function (record) {
@@ -350,19 +334,6 @@ function designCategoryCount(category) {
     : state.designRecords.filter(function (record) {
         return record.docType === category;
       }).length;
-}
-
-function designInlineSelect(values, current, id, field, locked) {
-  if (locked) return esc(current);
-  return (
-    '<select class="design-inline-select" data-design-inline-field="' +
-    field +
-    '" data-design-id="' +
-    esc(id) +
-    '">' +
-    designOption(values, current) +
-    '</select>'
-  );
 }
 
 function designChangePanel(record) {
@@ -592,15 +563,6 @@ function saveDesign(mode) {
 }
 App.saveDesign = saveDesign;
 
-function openDesignColumns() {
-  openModal(
-    'design-columns',
-    '表头自定义设置',
-    '<div class="notice"><i>▦</i><span>设计文档多维表格支持按项目需要配置展示字段。</span></div><div class="req-modal-columns"><label><input type="checkbox" checked>文档名称</label><label><input type="checkbox" checked>版本号</label><label><input type="checkbox" checked>状态</label><label><input type="checkbox" checked>模板来源</label><label><input type="checkbox" checked>优先级</label><label><input type="checkbox" checked>处理人</label><label><input type="checkbox" checked>预计开始</label><label><input type="checkbox" checked>预计结束</label><label><input type="checkbox" checked>开发人员</label><label><input type="checkbox" checked>创建人</label><label><input type="checkbox" checked>创建时间</label></div>',
-    '<button class="btn" data-design-page-action="columns-cancel">取消</button><button class="btn primary" data-design-page-action="columns-save">保存设置</button>',
-  );
-}
-
 function openDesignChange() {
   openModal(
     'design-change',
@@ -654,7 +616,7 @@ function renderDesignNavigation() {
   );
 }
 
-function baseRenderDesign() {
+function baseRenderDesign(create, hint) {
   var rows = App.designRows();
   var selected =
     rows.find(function (item) {
@@ -665,7 +627,8 @@ function baseRenderDesign() {
   if (selected) state.designSelected = selected.id;
   var tableRows = rows
     .map(function (item) {
-      var locked = isDesignLocked(item);
+      const priority =
+        isDesignLocked(item) || ['高', '中', '低'].includes(item.priority) ? item.priority : '高';
       return (
         '<tr class="' +
         (state.designSelected === item.id ? 'selected' : '') +
@@ -684,7 +647,7 @@ function baseRenderDesign() {
         '</td><td>' +
         esc(item.template) +
         '</td><td>' +
-        designInlineSelect(['高', '中', '低'], item.priority, item.id, 'priority', locked) +
+        esc(priority) +
         '</td><td>' +
         esc(item.handler) +
         '</td><td>' +
@@ -697,14 +660,18 @@ function baseRenderDesign() {
         esc(item.creator) +
         '</td><td>' +
         esc(item.created) +
-        '</td><td><button class="req-column-settings" data-design-page-action="columns">自定义设置</button></td></tr>'
+        '</td><td><button class="op">详情</button></td></tr>'
       );
     })
     .join('');
   return (
     '<div class="design-reference-page"><div class="req-page-grid req-page-grid-table-only">' +
     renderDesignNavigation() +
-    '<section class="req-list-panel"><div class="req-create-row"><button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button><button class="btn req-search-icon" data-design-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-design-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-design-search placeholder="搜索文档名称 / 版本号 / 处理人" value="' +
+    '<section class="req-list-panel">' +
+    hint +
+    '<div class="req-create-row">' +
+    create +
+    '<button class="btn req-search-icon" data-design-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-design-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-design-search placeholder="搜索文档名称 / 版本号 / 处理人" value="' +
     esc(state.designQuery) +
     '"></div>' +
     (state.designFiltersOpen
@@ -734,7 +701,7 @@ function baseRenderDesign() {
           .join('') +
         '</select><button class="btn" data-design-page-action="clear-filters">重置</button></div>'
       : '') +
-    '<div class="design-table-wrap"><table class="design-table" data-list="design"><thead><tr><th>文档名称</th><th>版本号</th><th>状态</th><th>模板来源</th><th>优先级</th><th>处理人</th><th>预计开始</th><th>预计结束</th><th>开发人员</th><th>创建人</th><th>创建时间</th><th><button class="req-column-settings" data-design-page-action="columns">表头自定义设置</button></th></tr></thead><tbody>' +
+    '<div class="design-table-wrap"><table class="design-table" data-list="design"><thead><tr><th>文档名称</th><th>版本号</th><th>状态</th><th>模板来源</th><th>优先级</th><th>处理人</th><th>预计开始</th><th>预计结束</th><th>开发人员</th><th>创建人</th><th>创建时间</th><th></th></tr></thead><tbody>' +
     (tableRows ||
       '<tr><td colspan="12"><div class="req-empty-state">没有匹配的设计文档，请调整分类或筛选条件。</div></td></tr>') +
     '</tbody></table></div></section></div></div>'
@@ -750,31 +717,21 @@ function renderDesign() {
       renderTestPlan() +
       '</div></div>'
     );
-  var html = baseRenderDesign(),
-    current = state.designCategory;
-  if (!canAuthor(current) || current === '全部' || !isDesignTypeApplicable(current)) {
-    html = html.replace(
-      '<button class="btn primary" data-design-page-action="create">＋ 新建设计文档</button>',
+  const current = state.designCategory;
+  if (current === '全部') return baseRenderDesign('', '');
+  if (!isDesignTypeApplicable(current))
+    return baseRenderDesign(
       '',
+      '<div class="v53-readonly-hint">当前项目类别不适用此设计文档，页面只读。</div>',
     );
-  } else if (!isPriorDesignApproved(current)) {
-    html = html.replace(
-      'data-design-page-action="create"',
-      'data-design-page-action="create" disabled title="前置文档未审核通过"',
-    );
-  }
-  // 「全部」为只读汇总，按约定不显示提示。
-  var note = '';
-  if (current === '全部') note = '';
-  else if (!isDesignTypeApplicable(current)) note = '当前项目类别不适用此设计文档，页面只读。';
-  else if (!isPriorDesignApproved(current))
-    note = '请先完成前置设计文档审核，通过后可编辑当前文档。';
-  if (note)
-    html = html.replace(
-      '<section class="req-list-panel">',
-      '<section class="req-list-panel"><div class="v53-readonly-hint">' + note + '</div>',
-    );
-  return html;
+  const ready = isPriorDesignApproved(current);
+  const hint = ready
+    ? ''
+    : '<div class="v53-readonly-hint">请先完成前置设计文档审核，通过后可编辑当前文档。</div>';
+  const create = canAuthor(current)
+    ? `<button class="btn primary" data-design-page-action="create"${ready ? '' : ' disabled title="前置文档未审核通过"'}>＋ 新建设计文档</button>`
+    : '';
+  return baseRenderDesign(create, hint);
 }
 App.renderDesign = renderDesign;
 
@@ -820,19 +777,6 @@ export function bindDesignEvents() {
       App.render();
       return;
     }
-    if (action === 'columns') {
-      openDesignColumns();
-      return;
-    }
-    if (action === 'columns-cancel') {
-      document.querySelector('#modalRoot').classList.remove('show');
-      return;
-    }
-    if (action === 'columns-save') {
-      document.querySelector('#modalRoot').classList.remove('show');
-      showToast('设计文档表头设置已保存');
-      return;
-    }
     if (action === 'create') {
       openDesignDrawer(null, 'create');
       return;
@@ -850,16 +794,6 @@ export function bindDesignEvents() {
     }
   });
   document.addEventListener('change', function (e) {
-    var inline = e.target.closest('[data-design-inline-field]');
-    if (inline) {
-      var record = designRecord(inline.dataset.designId);
-      if (inline.dataset.designInlineField !== 'priority' || isDesignLocked(record)) return;
-      record.priority = inline.value;
-      state.designSelected = record.id;
-      App.render();
-      showToast('设计文档字段已更新');
-      return;
-    }
     var filter = e.target.closest('[data-design-filter]');
     if (filter) {
       if (filter.dataset.designFilter === 'status') state.designStatusFilter = filter.value;

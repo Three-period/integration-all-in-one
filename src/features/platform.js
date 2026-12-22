@@ -5,16 +5,7 @@ import { state, project } from '../store/state.js';
 import { projects } from '../data/projects.js';
 import { ROLE_LABELS } from '../domain/permissions.js';
 import { ACCOUNTS } from '../data/accounts.js';
-import {
-  roles,
-  manager,
-  profile,
-  visible,
-  isAdmin,
-  settings,
-  logEvent,
-  assigned,
-} from './scope.js';
+import { roles, manager, profile, visible, isAdmin, settings, logEvent } from './scope.js';
 import { teamAction } from '../pages/project/basic.js';
 import { btn, options, goTask, planAction, updateBatch } from '../pages/project/plans.js';
 import { preference } from '../pages/workbench/personal.js';
@@ -139,10 +130,6 @@ export function enhanceView() {
           'beforeend',
           `<label>办理角色 <select id="project-role" class="input">${options(rs, state.role, (k) => ROLE_LABELS[k])}</select></label>`,
         );
-    if (!assigned('requirements', 'product'))
-      root.querySelector('[data-req-drawer-action="create"]')?.remove();
-    for (const el of root.querySelectorAll('[data-req-inline-field],[data-design-inline-field]'))
-      el.replaceWith(document.createTextNode(el.value));
     if (
       Object.keys(project().flowCuts || {}).some(
         (k) =>
@@ -166,7 +153,6 @@ export function enhanceView() {
       );
   }
   if (state.view === 'portfolio') {
-    if (state.user.role !== 'project') root.querySelector('[data-action=new-project]')?.remove();
     const inputs = root.querySelectorAll('.toolbar input,.toolbar select');
     inputs.forEach((el, i) => {
       if (state.portfolioFilters?.values) el.value = state.portfolioFilters.values[i];

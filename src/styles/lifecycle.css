@@ -38,7 +38,7 @@
   border-radius: 10px;
   background: #f8fafc;
   color: #667085;
-  font-size: 13px;
+  font-size: var(--type-body);
 }
 .stage-block[data-readonly] :is(input, textarea, select, [contenteditable='true']) {
   opacity: 0.7;
@@ -70,19 +70,19 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   align-items: center;
   gap: 8px 3em;
   column-gap: 3ic;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 .approval-bar h3 {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: var(--section-title-size);
+  font-size: var(--type-body);
 }
 .approval-bar-head p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .approval-bar-actions {
   display: flex;
@@ -100,7 +100,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .approval-bar-actions .mini-note {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .approval-checks {
   display: flex;
@@ -114,7 +114,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   border-radius: 999px;
   background: #f8fafc;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--type-compact);
   white-space: nowrap;
 }
 .approval-checks .is-ok {
@@ -136,7 +136,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   gap: 6px;
   margin-right: 6px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .approval-inline-field select {
   width: auto;
@@ -173,12 +173,12 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   min-width: 0;
 }
 .approval-row strong {
-  font-size: 13px;
+  font-size: var(--type-body);
   overflow-wrap: anywhere;
 }
 .approval-row small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .approval-row-actions {
   display: flex;
@@ -196,7 +196,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .approval-last {
   margin: 10px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-compact);
   line-height: 1.6;
 }
 .approval-last.is-rejected {
@@ -207,7 +207,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   grid-template-columns: 72px minmax(0, 1fr);
   gap: 8px 12px;
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: var(--type-body);
 }
 .approval-decision dt {
   color: var(--muted);
@@ -219,7 +219,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .approval-decision .field {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--type-body);
 }
 .approval-decision textarea {
   width: 100%;
@@ -229,7 +229,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .empty-note {
   padding: 24px 16px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-body);
   text-align: center;
 }
 
@@ -237,7 +237,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .approver-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .approver-table th,
 .approver-table td {
@@ -278,7 +278,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .lc-flow-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--type-title);
 }
 .lc-legend {
   display: flex;
@@ -288,7 +288,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .lc-legend li {
   display: inline-flex;
@@ -330,11 +330,11 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .lc-row-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 .lc-row-index {
   color: var(--blue);
-  font-size: 12px;
+  font-size: var(--type-compact);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -391,7 +391,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   border: 2px solid #d0d5dd;
   background: #f2f4f7;
   color: #98a2b3;
-  font-size: 13px;
+  font-size: var(--type-body);
   font-weight: 700;
   transition:
     transform 0.15s ease,
@@ -401,13 +401,13 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   transform: scale(1.06);
 }
 .lc-node-label {
-  font-size: 12px;
+  font-size: var(--type-compact);
   font-weight: 600;
   line-height: 1.35;
 }
 .lc-node small {
   color: var(--light);
-  font-size: 11px;
+  font-size: var(--type-note);
 }
 .lc-node.is-done .lc-node-dot {
   border-color: var(--blue);
@@ -425,12 +425,12 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   font-weight: 600;
 }
 .lc-node.kind-approval.is-current .lc-node-dot {
-  border-color: var(--orange);
-  color: #b54708;
-  box-shadow: 0 0 0 5px rgba(247, 144, 9, 0.14);
+  border-color: #d92d20;
+  color: #d92d20;
+  box-shadow: 0 0 0 5px rgba(217, 45, 32, 0.12);
 }
 .lc-node.kind-approval.is-current small {
-  color: #b54708;
+  color: #d92d20;
 }
 .lc-node.is-pending .lc-node-label {
   color: #667085;
@@ -449,7 +449,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   padding-top: 10px;
   border-top: 1px dashed var(--line);
   color: #b66f22;
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 
 @media (max-width: 767px) {
@@ -477,6 +477,13 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   }
   .lc-node-label {
     flex: 1;
+  }
+  .lc-diagram-panel {
+    display: none;
+  }
+  .lc-rows {
+    display: grid;
+    gap: 12px;
   }
 }
 
@@ -528,7 +535,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   stroke-width: 1.2;
 }
 .fd-section-title {
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 700;
   fill: var(--blue);
 }
@@ -571,7 +578,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   fill: #a18bd2;
 }
 .fd-edge-label {
-  font-size: 11px;
+  font-size: var(--type-compact);
   fill: #70829b;
   text-anchor: middle;
 }
@@ -579,12 +586,12 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   text-anchor: start;
 }
 .fd-back-label {
-  font-size: 11px;
+  font-size: var(--type-compact);
   fill: #b66f22;
   text-anchor: middle;
 }
 .fd-lane {
-  font-size: 12px;
+  font-size: var(--type-compact);
   fill: #8a96a8;
 }
 .fd-lane.is-active {
@@ -619,20 +626,20 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   text-decoration: underline;
 }
 .fd-label {
-  font-size: 12px;
+  font-size: var(--type-compact);
   font-weight: 600;
   fill: #344054;
   text-anchor: middle;
 }
 .fd-mark {
-  font-size: 15px;
+  font-size: var(--type-title);
   font-weight: 700;
   fill: #fff;
   text-anchor: middle;
   pointer-events: none;
 }
 .fd-mark-sm {
-  font-size: 11px;
+  font-size: var(--type-note);
   fill: #b9c1cd;
 }
 .fd-dot {
@@ -709,11 +716,11 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   opacity: 1;
 }
 .fd-tip-k {
-  font-size: 11px;
+  font-size: var(--type-note);
   fill: #61758e;
 }
 .fd-tip-v {
-  font-size: 12px;
+  font-size: var(--type-compact);
   font-weight: 600;
   fill: #25364b;
 }
@@ -736,28 +743,10 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   background: #f3efff;
 }
 
-@media (max-width: 767px) {
-  .lc-diagram-panel {
-    display: none;
-  }
-  .lc-rows {
-    display: grid;
-    gap: 12px;
-  }
-}
-
 /* 手机列表中的审核节点与流程图一致使用红色 */
 .lc-node.kind-approval.is-done .lc-node-dot {
   border-color: #d92d20;
   background: #d92d20;
-}
-.lc-node.kind-approval.is-current .lc-node-dot {
-  border-color: #d92d20;
-  color: #d92d20;
-  box-shadow: 0 0 0 5px rgba(217, 45, 32, 0.12);
-}
-.lc-node.kind-approval.is-current small {
-  color: #d92d20;
 }
 
 .development-feedback {
@@ -805,4 +794,7 @@ button[data-feedback='open-return']:not([data-id]) {
 
 .lc-node > .flow-cut-control + button {
   padding-left: 24px;
+}
+.fd-node-meta {
+  font-size: var(--type-compact);
 }

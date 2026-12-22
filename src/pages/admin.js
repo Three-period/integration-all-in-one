@@ -1,6 +1,7 @@
 import { App } from '../core/app.js';
 import { state } from '../store/state.js';
 import { esc, tag } from '../core/dom.js';
+import { card as panel, heading as panelHeading, dataTable, row } from '../components/ui.js';
 import { commonHead } from '../components/shell.js';
 import { openDrawer, closeDrawer } from '../components/overlays.js';
 import { setView } from '../core/navigation.js';
@@ -10,7 +11,7 @@ import { designDocTypes } from '../domain/stages.js';
 import { profile, settings, now, isAdmin, uid } from '../features/scope.js';
 import { fields, lists } from '../features/columns.js';
 import { btn, options } from './project/plans.js';
-import { personalWidgets, preference } from './workbench/personal.js';
+import { personalTodo, preference } from './workbench/personal.js';
 import {
   adminMenus as menus,
   menuDescriptions as desc,
@@ -22,14 +23,14 @@ import {
 const staff = () => ACCOUNTS.map((a) => profile(a.username));
 const departments = () => [...new Set(staff().map((a) => a.department))];
 const scopeLabels = { default: '按角色授权', member: '仅参与项目', assigned: '参与及指定项目' };
-const heading = (title, action = '') => `<div class="mg-head"><h3>${title}</h3>${action}</div>`;
-const card = (title, body, action = '', cls = '') =>
-  `<section class="card mg-card ${cls}">${heading(title, action)}${body}</section>`;
+const header = { className: 'mg-head', titleTag: 'h3' };
+const heading = (title, action) => panelHeading(title, action, header);
+const card = (title, body, actions, cls = '') =>
+  panel(title, body, { actions, className: ('mg-card ' + cls).trim(), header });
 const wrap = (body, cls = '') =>
   `<section class="page mg-page ${cls}">${commonHead()}${body}</section>`;
 const table = (titles, rows) =>
-  `<div class="mg-scroll"><table class="mg-table"><thead><tr>${titles.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(({ cells, attrs }) => `<tr ${attrs}>${cells.map((x, i) => `<td data-label="${esc(titles[i])}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const row = (cells, attrs = '') => ({ cells, attrs });
+  dataTable(titles, rows, { wrapper: 'mg-scroll', className: 'mg-table', labelCells: true });
 const jump = (i, caption = menus[i], style = 'op') => btn('config-tab', caption, i, style);
 const search = (label = '姓名、工号或部门') =>
   `<input type="search" class="input mg-search" data-admin-search placeholder="搜索${label}" aria-label="搜索${label}">`;
@@ -76,7 +77,10 @@ function directory(mode) {
                   : btn('staff-edit', rights ? '调整权限' : '编辑', a.username, 'op'),
               ]),
         ],
-        `data-account="${a.username}" data-find="${esc([a.name, a.username, a.department, ROLE_LABELS[a.role]].join(' '))}"`,
+        {
+          'data-account': a.username,
+          'data-find': [a.name, a.username, a.department, ROLE_LABELS[a.role]].join(' '),
+        },
       ),
     ),
   );
@@ -98,7 +102,7 @@ function editStaff(k) {
     '<button class="btn" data-action="close-drawer">取消</button>' +
       btn('settings-people', '保存配置', '', 'btn primary'),
   );
-  document.querySelector('[data-person-editor] .input')?.focus({preventScroll:true});
+  document.querySelector('[data-person-editor] .input')?.focus({ preventScroll: true });
 }
 const auditRows = () =>
   settings().audit.map((r) =>
@@ -164,7 +168,7 @@ function audit(short = false) {
               esc(r.by),
               ...(short ? [] : [`<div class="mg-detail">${esc(r.detail)}</div>`]),
             ],
-            `data-find="${esc(Object.values(r).join(' '))}"`,
+            { 'data-find': Object.values(r).join(' ') },
           ),
         ),
     ) + empty
@@ -194,7 +198,7 @@ function dictionary() {
                     `<input type="checkbox" aria-label="${k === 'enabled' ? '启用' : '默认显示'}${esc(f.label)}" ${f[k] ? 'checked' : ''}>`,
                 ),
               ],
-              `data-field-id="${f.id}"`,
+              { 'data-field-id': f.id },
             ),
           ),
         ),
@@ -315,14 +319,14 @@ function home() {
     .sort((a, b) => b[1] - a[1]);
   return wrap(
     stats +
-      `<div class="mg-grid">${card('管理工作', jobs(), tag('个人检查清单', 'blue'))}${card('常用功能', shortcuts)}${card('部门人员分布', bars.map(([d, n]) => `<div class="mg-bar"><span>${esc(d)}</span><div><i style="width:${(n / staff().length) * 100}%"></i></div><strong>${n} 人</strong></div>`).join(''), jump(0, '查看人员'))}${card('我的待办', personalWidgets().todo, '', 'mg-todo')} </div>` +
+      `<div class="mg-grid">${card('管理工作', jobs(), tag('个人检查清单', 'blue'))}${card('常用功能', shortcuts)}${card('部门人员分布', bars.map(([d, n]) => `<div class="mg-bar"><span>${esc(d)}</span><div><i style="width:${(n / staff().length) * 100}%"></i></div><strong>${n} 人</strong></div>`).join(''), jump(0, '查看人员'))}${card('我的待办', personalTodo(), '', 'mg-todo')} </div>` +
       card('最近配置变更', audit(true), jump(5, '查看全部')),
   );
 }
-function samples() {
-  const i = state.demoIndex,
-    p = showcases[i],
-    v = state.view;
+// 只读示例与业务项目共用界面组件，数据始终来自独立样本。
+function samples(v) {
+  const i = state.demoIndex;
+  const p = showcases[i];
   const jumpSample = (j) => btn('sample', '查看概况', j, 'op');
   const ribbon = tag('独立示例 · 只读', 'blue');
   const bar = (n) => `<span class="mg-progress"><i style="width:${n}%"></i></span>${n}%`;
@@ -340,7 +344,7 @@ function samples() {
             ver,
             jumpSample(j),
           ],
-          `data-find="${name} ${type} ${owner}"`,
+          { 'data-find': `${name} ${type} ${owner}` },
         ),
       ),
     ) + empty;
@@ -458,27 +462,37 @@ function samples() {
       }[v],
   );
 }
-export function adminView() {
-  const v = state.view;
-  if (v === 'dashboard') return home();
-  if (v === 'tasks') return wrap(card('管理工作', jobs(), tag('个人检查清单', 'blue')));
-  if (v === 'flows') return wrap(card('我的配置记录', audit(), search('操作时间或配置项')));
-  if (v === 'docs')
-    return wrap(
-      card(
-        '管理手册',
-        menus
-          .map(
-            (m, i) =>
-              `<div class="mg-line"><div><b>${m}</b><small>${desc[i]}</small></div>${jump(i, '打开')}</div>`,
-          )
-          .join(''),
-      ),
-    );
-  if (v === 'contacts') return wrap(directory('contacts'));
-  if (v === 'portfolio' || v.startsWith('project-') || v.startsWith('ops-')) return samples();
-  return null;
+function manuals() {
+  return wrap(
+    card(
+      '管理手册',
+      menus
+        .map(
+          (m, i) =>
+            `<div class="mg-line"><div><b>${m}</b><small>${desc[i]}</small></div>${jump(i, '打开')}</div>`,
+        )
+        .join(''),
+    ),
+  );
 }
+
+export const adminViews = {
+  settings: renderSettings,
+  dashboard: home,
+  tasks: () => wrap(card('管理工作', jobs(), tag('个人检查清单', 'blue'))),
+  flows: () => wrap(card('我的配置记录', audit(), search('操作时间或配置项'))),
+  docs: manuals,
+  contacts: () => wrap(directory('contacts')),
+  portfolio: samples,
+  'project-basic': samples,
+  'project-overview': samples,
+  'project-lifecycle': samples,
+  'project-adjustment': samples,
+  'ops-projects': samples,
+  'ops-people': samples,
+  'ops-resources': samples,
+  'ops-review': samples,
+};
 export function adminAction(a, k) {
   if (!isAdmin()) return;
   if (a === 'staff-find') {

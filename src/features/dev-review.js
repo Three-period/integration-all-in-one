@@ -126,7 +126,7 @@ function renderDevSummaryCard(title, status, note, type, badge) {
     title +
     '</strong>' +
     devBadge(badge === 'ok' ? '已就绪' : '待处理', badge) +
-    '</div><div style="font-size:11px;font-weight:650">' +
+    '</div><div class="v35-card-status">' +
     escText(status) +
     '</div><div class="v35-card-note">' +
     escText(note) +

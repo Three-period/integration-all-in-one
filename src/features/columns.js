@@ -21,7 +21,7 @@ export function fields(key) {
       initial: true,
       description: '',
       ...settings().fields[id],
-      originalLabel:label,
+      originalLabel: label,
       id,
       index,
     };
@@ -36,13 +36,14 @@ function columns(key) {
 }
 export function applyColumns(root) {
   for (const table of root.querySelectorAll('table[data-list]')) {
-    const key = table.dataset.list || (table.matches('.design-table') ? 'design' : 'req');
+    const key = table.dataset.list;
+    if (!Object.hasOwn(schema, key)) continue;
     const head = table.tHead?.rows[0];
-    if (!head || head.cells.length !== fields(key).length + 1) continue;
+    const body = table.tBodies[0];
+    if (!head || !body || head.cells.length !== schema[key].split(' ').length + 1) continue;
     const { picked } = columns(key);
     const last = head.cells[head.cells.length - 1];
     last.innerHTML = btn('columns', '表头自定义设置', key, 'req-column-settings');
-    const body = table.tBodies[0];
     if (!body.rows.length || !picked.length)
       body.innerHTML = `<tr><td colspan="${picked.length + 1}">${picked.length ? '没有匹配的记录' : '无可见字段'}</td></tr>`;
     for (const row of [head, ...body.rows]) {
@@ -59,8 +60,6 @@ export function applyColumns(root) {
           cell.title = field.description;
         }
       }
-      if (row.dataset.reqId || row.dataset.designId)
-        row.lastElementChild.innerHTML = '<button class="op">详情</button>';
     }
     table.style.tableLayout = 'auto';
   }

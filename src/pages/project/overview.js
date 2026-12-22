@@ -1,3 +1,4 @@
+import { heading } from '../../components/ui.js';
 import {members} from './basic.js'
 import {gantt,plans} from './plans.js'
 /** 项目概况：仪表盘、甘特图、成员与文档。 */
@@ -19,7 +20,7 @@ function overviewDashboard(){
  }
  const done=rows.filter(t=>t.done).length
  const metrics=[['任务完成率',rows.length?Math.round(done*100/rows.length)+'%' : '—'],['已完成任务',done],['已派任务',rows.filter(t=>t.active&&!t.done).length],['项目成员',p.team?.length||0]]
- return `<div class="grid cols-4">${metrics.map(([name,v])=>`<div class="card metric"><div class="metric-label">${name}</div><div class="metric-value">${v}</div></div>`).join('')}</div><section class="wf-dashboard-plan"><div class="card-head"><strong>项目计划</strong><button class="op" data-action="overview-tab" data-tab="plans">查看任务与计划</button></div>${gantt()}</section>`
+ return `<div class="grid cols-4">${metrics.map(([name,v])=>`<div class="card metric"><div class="metric-label">${name}</div><div class="metric-value">${v}</div></div>`).join('')}</div><section class="wf-dashboard-plan">${heading('项目计划','<button class="op" data-action="overview-tab" data-tab="plans">查看任务与计划</button>',{titleTag:'strong'})}${gantt()}</section>`
 }
 App.overviewDashboard = overviewDashboard;
 

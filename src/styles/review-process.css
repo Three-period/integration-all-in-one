@@ -1,7 +1,7 @@
 .v5-root {
   display: grid;
   gap: 13px;
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .v5-root .v35-panel {
   margin: 0 0 12px;
@@ -52,12 +52,12 @@
 }
 .review-evidence-detail,
 .review-evidence-detail :is(p, small, .notice, .v43-doc-heading, .v47-ai-trigger) {
-  font-size: 12px;
+  font-size: var(--type-compact);
   font-family: inherit;
 }
 .review-evidence > .v5-evidence > b,
 .review-evidence-detail :is(b, strong, h4) {
-  font-size: 13px;
+  font-size: var(--type-body);
   font-weight: 700;
 }
 
@@ -95,7 +95,7 @@
   border: 1px solid #d3dce9;
   border-radius: 5px;
   padding: 7px;
-  font-size: 12px;
+  font-size: var(--type-compact);
   max-width: 100%;
 }
 .v5-root label {
@@ -107,7 +107,7 @@
 .v5-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: var(--type-compact);
 }
 .v5-table th,
 .v5-table td {
@@ -145,7 +145,7 @@
   background: #fff;
 }
 .v5-issue-block h3 {
-  font-size: 13px;
+  font-size: var(--type-body);
   margin: 0 0 8px;
 }
 .v5-issue-block p {
@@ -183,9 +183,6 @@
 @media (max-width: 900px) {
   .v5-columns {
     grid-template-columns: 1fr;
-  }
-  .v5-table {
-    font-size: 10px;
   }
 }
 

@@ -49,24 +49,6 @@ function workbenchTabs() {
   return `<div class="workbench-tabs" data-navigation-tabs="true" aria-label="工作台页面">${tabs.map(([k, n]) => `<button class="${state.view === k ? 'active' : ''}" data-action="workbench-tab" data-tab="${k}">${n}</button>`).join('')}</div>`;
 }
 
-export function normalizeNavigationSurface() {
-  const app = $('#appView');
-  if (!app) return;
-  if (workbenchViews.includes(state.view)) {
-    const tabs = app.querySelectorAll('.workbench-tabs');
-    if (tabs.length) {
-      if (!tabs[0].dataset.navigationTabs) tabs[0].outerHTML = workbenchTabs();
-      tabs.forEach((el, i) => {
-        if (i > 0) el.remove();
-      });
-    }
-  }
-  if (state.view.startsWith('ops-'))
-    app.querySelectorAll('.page > .tabs').forEach((el) => el.remove());
-}
-
-export const navigationObserver = new MutationObserver(() => normalizeNavigationSurface());
-
 export function commonHead(eyebrow, title, subtitle, actions = '') {
   return (
     (workbenchViews.includes(state.view) ? workbenchTabs() : '') +

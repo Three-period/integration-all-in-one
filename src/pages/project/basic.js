@@ -1,3 +1,4 @@
+import { card, dataTable } from '../../components/ui.js';
 import { App } from '../../core/app.js';
 import { esc } from '../../core/dom.js';
 import { project, state } from '../../store/state.js';
@@ -72,20 +73,26 @@ function teamRows(team, edit) {
 }
 export function members(edit = false) {
   const p = project();
-  return `<section class="card card-pad"><div class="card-head"><b>项目组成员</b>${
-    edit
-      ? `<div class="wf-wrap"><select class="input" id="person-add">${opts(
-          ACCOUNTS.filter((a) => a.role !== 'admin' && !profile(a.username).disabled).map(
-            (a) => a.username,
-          ),
-          '',
-          (id) => nameOf(id) + ' · ' + id,
-        )}</select><button class="btn" data-wf="add-person">添加成员</button></div>`
-      : manager() && state.view === 'project-overview'
-        ? '<button class="btn" data-wf="edit-basic">维护分工</button>'
-        : ''
-  }</div>
- <div class="table-wrap"><table class="table"><thead><tr><th>姓名 / 工号 · 部门</th><th>岗位</th><th>项目角色</th><th>分工</th><th>复盘编辑</th>${edit ? '<th>操作</th>' : ''}</tr></thead><tbody id="team-body">${teamRows(p.team || (edit ? [{ id: uid(), roles: ['project'], post: 'project' }] : []), edit)}</tbody>${state.view === 'project-basic' ? `<tfoot><tr><td colspan="${edit ? 6 : 5}"><h3 class="section-title">审核人配置</h3><div class="wf-form" id="reviewers">${reviewerFields(p, effectiveType())}</div></td></tr></tfoot>` : ''}</table></div></section>`;
+  const actions = edit
+    ? `<div class="wf-wrap"><select class="input" id="person-add">${opts(
+        ACCOUNTS.filter((a) => a.role !== 'admin' && !profile(a.username).disabled).map(
+          (a) => a.username,
+        ),
+        '',
+        (id) => nameOf(id) + ' · ' + id,
+      )}</select><button class="btn" data-wf="add-person">添加成员</button></div>`
+    : manager() && state.view === 'project-overview'
+      ? '<button class="btn" data-wf="edit-basic">维护分工</button>'
+      : '';
+  const labels = ['姓名 / 工号 · 部门', '岗位', '项目角色', '分工', '复盘编辑'];
+  if (edit) labels.push('操作');
+  const team = p.team || (edit ? [{ id: uid(), roles: ['project'], post: 'project' }] : []);
+  const footer =
+    state.view === 'project-basic'
+      ? `<tfoot><tr><td colspan="${labels.length}"><h3 class="section-title">审核人配置</h3><div class="wf-form" id="reviewers">${reviewerFields(p, effectiveType())}</div></td></tr></tfoot>`
+      : '';
+  const table = dataTable(labels, teamRows(team, edit), { bodyId: 'team-body', footer });
+  return card('项目组成员', table, { className: 'card-pad project-members', actions });
 }
 function readTeam() {
   return Array.from(document.querySelectorAll('#team-body tr'), (row) => ({
@@ -196,7 +203,11 @@ export function saveBasic(values) {
     .filter(([k, v]) => String(p[k] ?? '') !== v)
     .map(([k, v]) => {
       const field = document.querySelector(`.wf-basic [data-v47-field="${CSS.escape(k)}"]`);
-      const label = field?.closest('.v47-field')?.querySelector('label')?.textContent.split('（')[0].replace(' *', '');
+      const label = field
+        ?.closest('.v47-field')
+        ?.querySelector('label')
+        ?.textContent.split('（')[0]
+        .replace(' *', '');
       return (label || k) + ' ' + (p[k] || '—') + ' → ' + v;
     });
   for (const [t, id] of changes) {
@@ -231,25 +242,45 @@ function journal(p) {
  ${(p.tags || []).map((t) => `<span class="tag blue">${esc(t)}</span>`).join('')}
  ${logs.map((j) => `<div class="wf-log"><span class="tag">${esc(j.kind)}</span> <strong>${esc(j.action)}</strong> · ${esc(nameOf(j.actor))} · ${ROLE_LABELS[j.role] || ''} · ${esc(j.version)} <small>${esc(j.at)}</small><p>${esc(j.detail)}</p></div>`).join('') || '<p>暂无项目记录</p>'}</section>`;
 }
+function basicForm(p, edit) {
+  const { steps } = getFlow();
+  const flowStatus =
+    p.flowStatus ||
+    (steps.design
+      ? '开发阶段'
+      : steps.requirements
+        ? '设计阶段'
+        : steps.planning
+          ? '需求阶段'
+          : '立项阶段');
+  const tags = settings()
+    .tags.map(
+      (t) =>
+        `<label><input type="checkbox" data-tag="${esc(t)}" ${p.tags?.includes(t) ? 'checked' : ''}>${esc(t)}</label>`,
+    )
+    .join('');
+  const fields =
+    App.renderProjectFormFields({ ...p, flowStatus }) +
+    `<div class="wf-wrap">项目标签 ${tags}</div>`;
+  const summary = `<span>${esc(p.code)} · 项目经理 ${esc(p.owner)} · 整机测试${p.flowCuts?.['test:system'] ? '已裁剪' : '保留'}</span>`;
+  const form = card('项目基础信息', fields, { actions: summary }) + members(edit);
+  const foot = edit
+    ? '<div class="form-foot"><button class="btn" data-wf="basic">取消</button><button class="btn primary" data-v47="save-basic">保存项目基础信息</button></div>'
+    : '';
+  return (
+    renderApprovalBar('planning') +
+    `<fieldset class="wf-basic" ${edit ? '' : 'disabled'}>${form}</fieldset>${foot}`
+  );
+}
 function renderProjectBasic() {
   const p = project(),
-    {steps} = getFlow(),
-    flowStatus = p.flowStatus || (steps.design ? '开发阶段' : steps.requirements ? '设计阶段' : steps.planning ? '需求阶段' : '立项阶段'),
     edit = state.editBasic && manager(),
     log = state.basicTab === 'log';
-  return renderProjectShell(`<div class="seg-tabs"><button class="seg-tab ${log ? '' : 'active'}" data-wf="basic">基本信息</button><button class="seg-tab ${log ? 'active' : ''}" data-wf="log">项目日志</button>${!log && manager() && !edit ? '<button style="margin-left:auto" class="btn primary" data-wf="edit-basic">编辑基本信息</button>' : ''}</div>
- ${
-   log
-     ? journal(p)
-     : renderApprovalBar('planning') +
-       `<fieldset class="wf-basic" ${edit ? '' : 'disabled'}><section class="card card-pad"><div class="card-head"><b>项目基础信息</b><span>${esc(p.code)} · 项目经理 ${esc(p.owner)} · 整机测试${p.flowCuts?.['test:system'] ? '已裁剪' : '保留'}</span></div>${App.renderProjectFormFields({...p,flowStatus})}
- <div class="wf-wrap">项目标签 ${settings()
-   .tags.map(
-     (t) =>
-       `<label><input type="checkbox" data-tag="${esc(t)}" ${p.tags?.includes(t) ? 'checked' : ''}>${esc(t)}</label>`,
-   )
-   .join('')}</div></section>
- ${members(edit)}</fieldset>${manager() && edit ? '<div class="form-foot"><button class="btn" data-wf="basic">取消</button><button class="btn primary" data-v47="save-basic">保存项目基础信息</button></div>' : ''}`
- }`);
+  const tabs = `<div class="seg-tabs">
+    <button class="seg-tab ${log ? '' : 'active'}" data-wf="basic">基本信息</button>
+    <button class="seg-tab ${log ? 'active' : ''}" data-wf="log">项目日志</button>
+    ${!log && manager() && !edit ? '<button style="margin-left:auto" class="btn primary" data-wf="edit-basic">编辑基本信息</button>' : ''}
+  </div>`;
+  return renderProjectShell(tabs + (log ? journal(p) : basicForm(p, edit)));
 }
 App.renderProjectBasic = renderProjectBasic;

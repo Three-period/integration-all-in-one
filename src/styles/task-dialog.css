@@ -1,0 +1,121 @@
+#modalRoot .modal:has(.wf-form, .wf-preview, .wf-detail) {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  & .modal-body {
+    padding: 20px 24px;
+    overflow: auto;
+    min-height: 0;
+  }
+  & :is(.modal-head, .modal-foot) {
+    flex-shrink: 0;
+    padding: 14px 24px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  & .modal-close {
+    min-height: var(--control-height);
+    min-width: var(--control-height);
+  }
+  & .wf-form:has(#task-owner),
+  & .wf-detail dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  & .wf-form label {
+    min-width: 0;
+  }
+  & .wf-form .input {
+    width: 100%;
+  }
+  & label:has(input[type='checkbox']) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--control-height);
+    cursor: pointer;
+  }
+  & label[hidden] {
+    display: none;
+  }
+}
+.wf-checks {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.wf-checks legend {
+  padding: 0;
+}
+.wf-checks output {
+  color: var(--support);
+  font-size: var(--type-body);
+}
+.wf-checks .wf-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(144px, 100%), 1fr));
+  gap: 2px 8px;
+  background: #f6f8fc;
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.wf-checks:has([data-collab]) .wf-wrap {
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+}
+.wf-preview section + section {
+  margin-top: 16px;
+}
+.wf-preview h4 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #f2f6fd;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: var(--type-title);
+  margin: 0;
+}
+.wf-preview section > div {
+  border-bottom: var(--divider);
+  padding: 12px;
+}
+.wf-detail,
+.wf-preview {
+  overflow-wrap: anywhere;
+}
+.wf-detail dt,
+.wf-preview p,
+.wf-detail p {
+  color: var(--support);
+  font-size: var(--type-body);
+  margin: 4px 0;
+}
+.wf-detail dd {
+  margin: 0;
+}
+.wf-detail strong {
+  font-size: var(--type-title);
+}
+@media (max-width: 767px) {
+  #modalRoot .modal:has(.wf-form, .wf-preview, .wf-detail) {
+    & :is(.modal-body, .modal-head, .modal-foot) {
+      padding: 12px 16px;
+    }
+    & .wf-form:has(#task-owner),
+    & .wf-detail dl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    & .wf-checks .wf-wrap {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .modal-foot .btn {
+      padding-inline: 10px;
+    }
+  }
+}

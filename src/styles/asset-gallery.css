@@ -12,12 +12,12 @@
 }
 .asset-gallery-heading h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--type-title);
   color: var(--ink);
 }
 .asset-gallery-heading p {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: var(--type-note);
   color: var(--muted);
 }
 .asset-gallery-heading > .tag {
@@ -30,7 +30,7 @@
   height: 40px;
   border-radius: 9px;
   font-weight: 750;
-  font-size: 16px;
+  font-size: var(--type-title);
 }
 .asset-gallery-symbol.blue {
   background: #eaf2ff;
@@ -77,12 +77,12 @@
   gap: 13px;
 }
 .asset-gallery-art span {
-  font-size: 30px;
+  font-size: var(--type-title);
   font-weight: 750;
   opacity: 0.7;
 }
 .asset-gallery-art small {
-  font-size: 12px;
+  font-size: var(--type-compact);
   font-weight: 650;
 }
 .asset-gallery-art.blue {
@@ -101,18 +101,18 @@
   padding: 14px 15px 13px;
 }
 .asset-gallery-tile-title {
-  font-size: 13px;
+  font-size: var(--type-body);
   font-weight: 700;
   color: var(--ink);
 }
 .asset-gallery-tile-meta {
   color: #98a2b3;
-  font-size: 10px;
+  font-size: var(--type-note);
   margin-top: 5px;
 }
 .asset-gallery-tile-body p {
   margin: 9px 0 13px;
-  font-size: 11px;
+  font-size: var(--type-note);
   line-height: 1.55;
   color: var(--muted);
   min-height: 35px;
@@ -123,7 +123,7 @@
   justify-content: space-between;
 }
 .asset-gallery-tile-foot .link {
-  font-size: 11px;
+  font-size: var(--type-note);
 }
 @media (max-width: 1350px) {
   .asset-gallery-grid {

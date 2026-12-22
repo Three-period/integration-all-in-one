@@ -1,0 +1,213 @@
+.wf-plans {
+  padding: 6px 16px 20px;
+}
+.wf-plans .req-table {
+  width: max-content;
+  min-width: 100%;
+}
+.wf-gantt {
+  display: grid;
+  grid-template-columns: 220px 1fr 70px;
+  gap: 20px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid #ebeff6;
+}
+.wf-gantt .track {
+  height: 12px;
+  background: #f0f4fa;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.wf-plan-head,
+.wf-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.wf-plan-head {
+  justify-content: space-between;
+  border-bottom: 1px solid #e9eef5;
+  gap: 12px;
+  padding: 10px 0 16px;
+}
+.wf-plan-head .wf-wrap {
+  margin: 0;
+  gap: 8px;
+}
+.wf-plans .req-list-table-wrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #e6ebf3;
+  border-radius: 8px;
+  scroll-padding-right: 158px;
+}
+.wf-plans table.req-table :is(td, th) {
+  width: auto;
+  max-width: none;
+  line-height: 1.55;
+  white-space: nowrap;
+  vertical-align: middle;
+  padding: 8px 6px;
+}
+.wf-plans table.req-table th {
+  font-weight: 600;
+  color: #44536a;
+  background: #f6f8fc;
+}
+.wf-plans table.req-table td {
+  color: #34445d;
+  background: #fff;
+}
+.wf-plans .req-table tbody tr:hover > td {
+  background: #f6faff;
+}
+.wf-actions {
+  justify-content: center;
+  max-width: 148px;
+  gap: 4px;
+}
+.wf-name,
+.wf-result {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wf-name {
+  min-width: 5em;
+  max-width: 8em;
+}
+.wf-result {
+  font-size: var(--type-compact);
+  color: #62718a;
+  max-width: 6em;
+  min-width: 4em;
+}
+.wf-plans time small {
+  display: block;
+  color: #60718a;
+  font-size: var(--type-compact);
+}
+.wf-filters {
+  gap: 8px;
+  margin: 16px 0;
+}
+.wf-filters select.input {
+  min-width: 95px;
+  max-width: 165px;
+}
+.wf-timeline .card-head {
+  flex-wrap: wrap;
+  gap: 6px;
+  height: auto;
+  padding: 0 0 12px;
+}
+@media (min-width: 1000px) {
+  .wf-plans .req-table tr > :last-child:not([colspan]) {
+    position: sticky;
+    right: 0;
+    box-shadow: -1px 0 #e2e8f0;
+    z-index: 1;
+  }
+}
+@media (max-width: 960px) {
+  .wf-gantt {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px 0;
+  }
+  .wf-gantt .track {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 767px) {
+  .wf-plan-head .wf-wrap,
+  .wf-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .wf-filters input {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .wf-plans .wf-plan-head .btn.primary:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .wf-plans {
+    padding: 4px 12px 14px;
+  }
+  .wf-filters select.input {
+    max-width: 100%;
+  }
+  .wf-plans .req-list-table-wrap {
+    scroll-padding: 0;
+  }
+  .wf-plans .wf-count {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+}
+.wf-plans table.req-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.wf-plans .req-table th,
+.wf-plans .req-table td {
+  text-align: left;
+}
+.wf-plans .req-table tr > :last-child {
+  text-align: center;
+}
+.wf-plans table.req-table time {
+  font-size: var(--type-compact);
+}
+.wf-dashboard-plan .card-head strong {
+  font-size: var(--type-title);
+  line-height: 1.5;
+}
+.wf-plan-head small {
+  color: var(--support);
+  font-size: var(--type-compact);
+  display: block;
+  margin-top: 4px;
+}
+.wf-plans .wf-actions .op {
+  padding: 0 2px;
+  white-space: nowrap;
+}
+.wf-plans .req-column-settings {
+  white-space: nowrap;
+}
+.wf-plans .req-table :is(th, td):first-child {
+  padding-left: 12px;
+}
+.wf-plans .tag {
+  font-size: var(--type-compact);
+  white-space: nowrap;
+}
+.wf-plans .wf-result {
+  color: var(--support);
+}
+.wf-timeline {
+  color: var(--text);
+  line-height: 1.55;
+}
+.wf-count {
+  margin-left: auto;
+  color: var(--support);
+  font-size: var(--type-body);
+  white-space: nowrap;
+}
+.wf-plans tr[aria-invalid='true'] td {
+  background: #fff3ef;
+  color: #912018;
+}
+.wf-plans .plan-error {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: #fff3ef;
+  color: #912018;
+  border-left: 3px solid #c72a24;
+}

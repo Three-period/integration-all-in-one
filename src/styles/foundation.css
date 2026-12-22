@@ -1,0 +1,54 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+body {
+  overflow: hidden;
+  font-size: var(--type-body);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+h1,
+h2,
+h3 {
+  font-size: var(--type-title);
+  line-height: 1.5;
+}
+h4,
+h5,
+h6 {
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+small {
+  font-size: var(--type-compact);
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+::placeholder {
+  color: var(--support);
+}
+input[type='checkbox'] {
+  accent-color: var(--blue);
+}

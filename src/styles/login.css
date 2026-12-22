@@ -33,12 +33,12 @@ body.is-login {
 }
 .login-card h1 {
   margin: 24px 0 6px;
-  font-size: 22px;
+  font-size: var(--type-title);
 }
 .login-sub {
   margin: 0 0 20px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-body);
   line-height: 1.6;
 }
 .login-form {
@@ -48,7 +48,7 @@ body.is-login {
 .login-form .field {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--type-body);
   color: var(--text);
 }
 .login-form .input {
@@ -59,16 +59,16 @@ body.is-login {
   min-height: 18px;
   margin: 0;
   color: var(--red);
-  font-size: 12px;
+  font-size: var(--type-compact);
 }
 .login-submit {
   height: 42px;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 .login-demo {
   margin-top: 20px;
-  font-size: 12px;
+  font-size: var(--type-compact);
   color: var(--muted);
 }
 .login-demo summary {
