@@ -3,10 +3,9 @@ import { closeModal, openModal, closeDrawer } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { state, project } from '../store/state.js';
 import { projects } from '../data/projects.js';
-import { ROLE_LABELS } from '../domain/permissions.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import { roles, manager, profile, visible, isAdmin, settings, logEvent } from './scope.js';
-import { teamAction } from '../pages/project/basic.js';
+import { bindTeamPickers, teamAction } from '../pages/project/basic.js';
 import { btn, options, goTask, planAction, updateBatch } from '../pages/project/plans.js';
 import { preference } from '../pages/workbench/personal.js';
 import { fields, applyColumns, columnAction } from './columns.js';
@@ -122,14 +121,6 @@ export function enhanceView() {
     return;
   }
   if (state.view.startsWith('project-')) {
-    const rs = roles();
-    if (rs.length > 1)
-      root
-        .querySelector('.project-banner')
-        ?.insertAdjacentHTML(
-          'beforeend',
-          `<label>办理角色 <select id="project-role" class="input">${options(rs, state.role, (k) => ROLE_LABELS[k])}</select></label>`,
-        );
     if (
       Object.keys(project().flowCuts || {}).some(
         (k) =>
@@ -237,7 +228,6 @@ function act(el) {
     state.basicDirty = false;
     return App.render();
   }
-  if (['add-person', 'remove-person'].includes(a)) return teamAction(a, el);
   if (['note', 'private'].includes(a) && roles().includes('rdManager')) {
     const text = document.querySelector('#annotation')?.value.trim();
     if (text) {
@@ -249,9 +239,10 @@ function act(el) {
   if (state.view === 'project-overview' && state.overviewTab === 'plans') planAction(a, k);
 }
 export function initPlatform() {
+  bindTeamPickers();
   document.addEventListener('input', (e) => {
     if (isAdmin() && e.target.matches('[data-admin-search]')) filterAdmin(e.target.value);
-    if (e.target.closest('.wf-basic')) state.basicDirty = true;
+    if (e.target.closest('.wf-basic') && e.target.id !== 'team-person') state.basicDirty = true;
   });
   document.addEventListener('change', ({ target: t }) => {
     if (isAdmin() && t.id === 'sample-switch') {
@@ -267,7 +258,8 @@ export function initPlatform() {
       return App.render();
     }
     if (isAdmin() && t.id === 'staff-filter') return adminAction('department', t.value, t);
-    if (t.matches('[data-role-key],.wf-basic [data-project-type]')) return teamAction('', t);
+    if (t.closest('#team-fields') || t.matches('.wf-basic [data-project-type]'))
+      return teamAction(t);
     if (t.hasAttribute('data-batch')) return updateBatch();
     if (t.id === 'task-role') {
       const owner = document.querySelector('#task-owner');
@@ -277,7 +269,6 @@ export function initPlatform() {
       return updateBatch();
     }
     if (t.id === 'field-list' && isAdmin()) state.fieldList = t.value;
-    else if (t.id === 'project-role' && roles().includes(t.value)) state.roleChoice = t.value;
     else if (t.dataset.filter) (state.taskFilters ??= {})[t.dataset.filter] = t.value;
     else if (t.dataset.personal) (state.personalFilters ??= {})[t.dataset.personal] = t.value;
     else if (state.view === 'portfolio' && t.closest('.toolbar'))

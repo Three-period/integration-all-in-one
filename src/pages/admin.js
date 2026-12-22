@@ -1,3 +1,6 @@
+import { sampleResources } from '../data/resources.js';
+import { assignmentField, renderProjectBanner } from './project/shell.js';
+import { renderResources } from './resources.js';
 import { App } from '../core/app.js';
 import { state } from '../store/state.js';
 import { esc, tag } from '../core/dom.js';
@@ -354,7 +357,6 @@ function samples(v) {
     const count = (k) => showcases.reduce((n, p) => n + p[k], 0);
     const names = {
       'ops-projects': '项目运营',
-      'ops-people': '人员运营',
       'ops-resources': '资源分配',
       'ops-review': 'AI 检视',
     };
@@ -366,17 +368,9 @@ function samples(v) {
               ['项目', '版本', '检视批次', '已通过', '待处理'],
               showcases.map((p) => row([p[0], p[5], p[10], p[11], p[10] - p[11]])),
             )
-          : v === 'ops-people'
-            ? table(
-                ['负责人', '所属部门', '参与项目', '团队人数', '当前工作'],
-                showcases.map((p) => row([p[2], p[8], p[0], p[9], p[7]])),
-              )
-            : table(
-                ['部门', '分配项目', '投入人数', '占示例总人数'],
-                showcases.map((p) =>
-                  row([p[8], p[0], p[9], bar(Math.round((100 * p[9]) / count(9)))]),
-                ),
-              );
+          : renderResources();
+    if (v === 'ops-resources')
+      return wrap(heading(names[v] + '看板', ribbon) + content, 'ops2-page');
     return wrap(
       heading(names[v] + '看板', ribbon) +
         metrics([
@@ -390,10 +384,33 @@ function samples(v) {
     );
   }
   const stage = stageNames.indexOf(p[3]);
-  const top = `<div class="project-banner"><div><h2>${p[0]}</h2><p>${p[1]} · ${p[5]}</p></div><div class="banner-meta"><div>负责人<strong>${p[2]}</strong></div><div>项目进度<strong>${p[4]}%</strong></div><div>当前阶段<strong>${p[3]}</strong></div></div></div>`;
+  const top = renderProjectBanner({
+    name: p[0] + ' ' + p[5],
+    code: 'DEMO-' + String(i + 1).padStart(3, '0'),
+    type: p[1],
+    department: p[8],
+    owner: p[2],
+    period: '未设置',
+    status: p[4] === 100 ? '已结项' : '进行中',
+  });
   const path = `<div class="mg-path">${stageNames.map((s, j) => `<div><i class="${j < stage || p[4] === 100 ? 'done' : j === stage ? 'current' : ''}">${j + 1}</i>${s}<small>${j < stage || p[4] === 100 ? '已完成' : j === stage ? '执行中' : '待开始'}</small></div>`).join('')}</div>`;
+  const members = sampleResources(showcases).filter((m) => m.department === p[8]);
+  const team = `<div class="wf-basic"><h3 class="wf-group" id="member-heading">项目组成员</h3><div id="team-fields" class="v47-form">${[
+    ...new Set(members.map((m) => m.post)),
+  ]
+    .map((label, index) =>
+      assignmentField(
+        'sample-' + index,
+        label,
+        members
+          .filter((m) => m.post === label)
+          .map((m) => m.name)
+          .join('、'),
+      ),
+    )
+    .join('')}</div></div>`;
   const basic = card(
-    '基本信息',
+    '项目基础信息',
     `<div class="mg-facts">${[
       ['产品方向', p[1]],
       ['负责部门', p[8]],
@@ -403,7 +420,7 @@ function samples(v) {
       ['当前工作', p[7]],
     ]
       .map(([k, v]) => `<div><small>${k}</small>${v}</div>`)
-      .join('')}</div>`,
+      .join('')}</div>${v === 'project-basic' ? team : ''}`,
   );
   const flow = card('全生命周期', path);
   const tasks = card(
@@ -480,7 +497,6 @@ export const adminViews = {
   settings: renderSettings,
   dashboard: home,
   tasks: () => wrap(card('管理工作', jobs(), tag('个人检查清单', 'blue'))),
-  flows: () => wrap(card('我的配置记录', audit(), search('操作时间或配置项'))),
   docs: manuals,
   contacts: () => wrap(directory('contacts')),
   portfolio: samples,
@@ -489,7 +505,6 @@ export const adminViews = {
   'project-lifecycle': samples,
   'project-adjustment': samples,
   'ops-projects': samples,
-  'ops-people': samples,
   'ops-resources': samples,
   'ops-review': samples,
 };

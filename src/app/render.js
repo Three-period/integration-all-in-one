@@ -15,7 +15,6 @@ import { openCustomizer } from '../pages/workbench/customizer.js';
 import {
   renderCalendar,
   renderContacts,
-  renderFlows,
   renderMyDocs,
   renderTasks,
   renderWorkbench,
@@ -30,7 +29,6 @@ const sharedViews = {
 const businessViews = {
   dashboard: renderWorkbench,
   tasks: renderTasks,
-  flows: renderFlows,
   contacts: renderContacts,
   docs: renderMyDocs,
   portfolio: renderPortfolio,
@@ -39,7 +37,6 @@ const businessViews = {
   'project-lifecycle': () => App.renderLifecycle(),
   'project-adjustment': renderAdjustment,
   'ops-projects': () => App.renderOps2(),
-  'ops-people': () => App.renderOps2(),
   'ops-resources': () => App.renderOps2(),
   'ops-review': () => App.renderOps2(),
 };

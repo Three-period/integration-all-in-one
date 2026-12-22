@@ -7,7 +7,7 @@ import { acknowledgeWorkflowNotice, myTestingTasks } from '../features/testing-t
 import { App } from '../core/app.js';
 import { closeDrawer, modalForm, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
-import { $, $$, person, tag } from '../core/dom.js';
+import { $, $$, tag } from '../core/dom.js';
 import { projectView, setView } from '../core/navigation.js';
 import { confirmProjectDeletion, requestProjectDeletion } from '../pages/portfolio.js';
 import { selectTestingSample } from '../data/testing-sample.js';
@@ -69,27 +69,10 @@ export function bindGlobal() {
     const action = el.dataset.action;
     const nav = el.dataset.nav;
     if (nav) {
-      const map = {
-        dashboard: 'dashboard',
-        tasks: 'tasks',
-        flows: 'flows',
-        calendar: 'calendar',
-        contacts: 'contacts',
-        docs: 'docs',
-        portfolio: 'portfolio',
-        'project-basic': 'project-basic',
-        'project-overview': 'project-overview',
-        'project-lifecycle': 'project-lifecycle',
-        'project-adjustment': 'project-adjustment',
-        'ops-projects': 'ops-projects',
-        'ops-people': 'ops-people',
-        'ops-resources': 'ops-resources',
-        'ops-review': 'ops-review',
-      };
       if (nav.startsWith('project-')) {
         state.projectSection = nav.replace('project-', '');
         projectView(nav);
-      } else setView(map[nav] || nav);
+      } else setView(nav);
       return;
     }
     if (!action) return;
@@ -218,9 +201,6 @@ export function bindGlobal() {
       case 'adjust-tab':
         state.adjustmentTab = el.dataset.tab;
         setView('project-adjustment');
-        break;
-      case 'ops-tab':
-        setView('ops-' + el.dataset.tab);
         break;
       case 'open-notifications':
         if(isAdmin())adminMessages();else openDrawer('通知中心',personalWidgets().notices)
@@ -659,11 +639,6 @@ export function bindActionEvents() {
           'ops-drill-risk',
           'ops-notify',
           'ops-open-defect',
-          'ops-open-person',
-          'ops-resource-detail',
-          'ops-resource-request',
-          'ops-approve-resource',
-          'ops-resource-filter',
         ].includes(a)
       )
         return;
@@ -710,43 +685,6 @@ export function bindActionEvents() {
           `<div class="notice warn"><i>!</i><span>将向 ${el.dataset.person || '负责人'} 发送缺陷超期提醒，并在通知记录中留痕。</span></div><div class="field"><label>提醒内容</label><textarea>请尽快处理超过 3 天未闭环的严重缺陷。</textarea></div>`,
           '<button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="modal-save">发送提醒</button>',
         );
-        return;
-      }
-      if (a === 'ops-open-person') {
-        const n = el.dataset.person || '赵敏';
-        openDrawer(
-          `${n} · 人员运营明细`,
-          `<div class="status-line">${person(n, n[0])} <span class="tag orange">当前负载 112%</span></div><div class="kv-grid"><div class="kv"><label>部门 / 岗位</label><div>质量部 / 测试工程师</div></div><div class="kv"><label>负责 / 参与项目</label><div>1 / 2 个</div></div><div class="kv"><label>已耗用工时</label><div>86h</div></div><div class="kv"><label>未来可分配</label><div class="down">18h</div></div></div><div class="detail-section"><h4>个人项目明细</h4><div class="config-row"><span>智能温控平台 V2.6<small class="mini-note">测试工程师 · 进度 72% · 剩余 24h</small></span>${tag('设备待交付', 'red')}</div><div class="config-row"><span>设备云平台 3.0<small class="mini-note">测试工程师 · 进度 61% · 剩余 31h</small></span>${tag('正常', 'green')}</div></div><div class="notice danger" style="margin-top:14px"><i>!</i><span>卡点：设备待交付导致测试任务延期。建议主管调整排期或发起资源调配。</span></div>`,
-        );
-        return;
-      }
-      if (a === 'ops-resource-detail') {
-        openDrawer(
-          '项目资源占用与冲突明细',
-          `<div class="notice warn"><i>!</i><span>检测到 2 名成员存在跨项目超负载占用。</span></div><table class="table"><thead><tr><th>成员</th><th>项目 A</th><th>项目 B</th><th>总负载</th><th>处理</th></tr></thead><tbody><tr><td>王凯</td><td>设备云 68%</td><td>网关 36%</td><td class="down">104%</td><td><button class="op" data-action="ops-resource-request">发起调配</button></td></tr><tr><td>李明</td><td>设备云 74%</td><td>温控 34%</td><td class="down">108%</td><td><button class="op" data-action="ops-resource-request">发起调配</button></td></tr></tbody></table>`,
-        );
-        return;
-      }
-      if (a === 'ops-resource-request' || a === 'ops-approve-resource') {
-        openModal(
-          'resource',
-          '跨部门资源调配申请',
-          `<div class="notice"><i>i</i><span>${a === 'ops-approve-resource' ? '当前申请：陈璐借调至智能温控平台，审批后写入调配记录。' : '填写借调/释放人员、来源部门、目标项目和生效周期。'}</span></div>${modalForm(
-            'resource',
-            [
-              { label: '调配对象', required: true, value: '陈璐 · 测试工程师' },
-              { label: '来源部门', required: true, value: '软件二科' },
-              { label: '目标项目', required: true, value: '智能温控平台 V2.6' },
-              { label: '生效周期', required: true, value: '2026-08-15 — 2026-09-12' },
-              { label: '调配原因', required: true, area: true, wide: true },
-            ],
-          )}`,
-          '<button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="modal-save">提交审批</button>',
-        );
-        return;
-      }
-      if (a === 'ops-resource-filter') {
-        showToast('已打开技能标签与忙闲状态筛选');
         return;
       }
     },

@@ -6,8 +6,7 @@
   margin: 12px 0;
 }
 .wf-wrap .input,
-.wf-form .input,
-#project-role.input {
+.wf-form .input {
   width: auto;
   max-width: 100%;
   min-width: 95px;

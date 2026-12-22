@@ -183,10 +183,16 @@ try {
       ],
     );
     await nav('project-basic');
-    const teamFonts = await check('basic', team, titleNameDetail);
+    const teamFonts = await check(
+      'basic',
+      { heading: '#member-heading', name: '[data-assignment=developer]' },
+      [['heading', 'name']],
+    );
     await nav('project-overview');
     await tab('members');
-    same('team across entry points', teamFonts, await check('members', team));
+    const memberFonts = await check('members', team, titleNameDetail);
+    same('member field and overview name', teamFonts.name[0], memberFonts.name[0]);
+    same('team form and overview headings', teamFonts.heading[0], memberFonts.heading[0]);
     await tab('plans');
     const planFonts = await check('plans', plans, [
       ['heading', 'name'],

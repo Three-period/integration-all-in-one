@@ -84,7 +84,6 @@ try {
       'project-lifecycle',
       'project-adjustment',
       'ops-projects',
-      'ops-people',
       'ops-resources',
       'ops-review',
       'asset-gallery',
@@ -92,9 +91,7 @@ try {
       'calendar',
       'docs',
     ]) {
-      if (n.startsWith('ops-') && n !== 'ops-review')
-        await click('[data-action=ops-tab][data-tab=' + n.slice(4) + ']');
-      else if (['tasks', 'calendar', 'docs'].includes(n)) {
+      if (['tasks', 'calendar', 'docs'].includes(n)) {
         if (n === 'tasks') await nav('dashboard');
         await click('[data-action=workbench-tab][data-tab=' + n + ']');
       } else await nav(n);
@@ -112,7 +109,7 @@ try {
     await shot('list' + width);
     await nav('project-basic');
     await shot('basic' + width);
-    await page.$eval('#team-body', (el) => el.closest('section').scrollIntoView());
+    await page.$eval('#member-heading', (el) => el.scrollIntoView());
     await shot('team' + width);
     await page.$eval('.workspace', (el) => (el.scrollTop = 0));
 

@@ -41,6 +41,7 @@ import './styles/closing.css';
 import './styles/adjustment.css';
 import './styles/defects.css';
 import './styles/operations.css';
+import './styles/resources.css';
 import './styles/asset-gallery.css';
 
 // 跨页面的响应式布局

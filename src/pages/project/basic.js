@@ -1,9 +1,9 @@
-import { card, dataTable } from '../../components/ui.js';
+import { card, dataTable, row } from '../../components/ui.js';
 import { App } from '../../core/app.js';
 import { esc } from '../../core/dom.js';
 import { project, state } from '../../store/state.js';
 import { approvalRequests, getFlow } from '../../store/lifecycle.js';
-import { renderProjectShell } from './shell.js';
+import { assignmentField, renderProjectShell } from './shell.js';
 import { renderApprovalBar } from '../../features/stage-approval.js';
 import { ACCOUNTS } from '../../data/accounts.js';
 import { ROLE_LABELS } from '../../domain/permissions.js';
@@ -40,69 +40,137 @@ const labels = {
 export function typeSelector(p) {
   return `<div class="v47-field"><label>项目类别</label><select data-project-type>${opts(['I', 'II', 'III', 'IV'], p.code ? effectiveType() : 'II', (k) => k + ' 类')}</select></div>`;
 }
-function duties(m) {
-  return (
-    m.roles
-      .map(
-        (k) =>
-          `<label><input type="checkbox" data-primary="${k}" ${m.primary?.includes(k) ? 'checked' : ''}>${ROLE_LABELS[k]}主责</label>`,
-      )
-      .join('<br>') || '请先选择角色'
-  );
-}
-function teamRows(team, edit) {
-  return team
-    .map((m) => {
-      const a = profile(m.id);
-      return `<tr data-member="${m.id}"><td>${esc(a.name)}<br><small>${esc(a.username)} · ${esc(a.department)}</small></td><td>${edit ? `<select class="input" data-post>${opts(keys, m.post, (k) => ROLE_LABELS[k])}</select>` : ROLE_LABELS[m.post] || '—'}</td>
- <td>${
-   edit
-     ? `<details><summary>${m.roles.map((k) => ROLE_LABELS[k]).join('、') || '请选择'}</summary><div class="wf-wrap">${keys
-         .filter((k) => k !== 'project' || m.id === uid())
-         .map(
-           (k) =>
-             `<label><input type="checkbox" data-role-key="${k}" ${m.roles.includes(k) ? 'checked' : ''}>${ROLE_LABELS[k]}</label>`,
-         )
-         .join('')}</div></details>`
-     : m.roles.map((k) => ROLE_LABELS[k]).join('、')
- }</td>
- <td data-duties>${edit ? duties(m) : m.primary?.map((k) => ROLE_LABELS[k] + '主责').join('、') || '协作'}</td>
- <td>${edit ? `<input type="checkbox" data-retro ${m.retro ? 'checked' : ''}>` : m.retro ? '允许' : '—'}</td>${edit ? `<td>${m.id !== uid() ? '<button class="op" data-wf="remove-person">移除</button>' : ''}</td>` : ''}</tr>`;
-    })
-    .join('');
-}
-export function members(edit = false) {
-  const p = project();
-  const actions = edit
-    ? `<div class="wf-wrap"><select class="input" id="person-add">${opts(
-        ACCOUNTS.filter((a) => a.role !== 'admin' && !profile(a.username).disabled).map(
-          (a) => a.username,
-        ),
-        '',
-        (id) => nameOf(id) + ' · ' + id,
-      )}</select><button class="btn" data-wf="add-person">添加成员</button></div>`
-    : manager() && state.view === 'project-overview'
-      ? '<button class="btn" data-wf="edit-basic">维护分工</button>'
-      : '';
-  const labels = ['姓名 / 工号 · 部门', '岗位', '项目角色', '分工', '复盘编辑'];
-  if (edit) labels.push('操作');
-  const team = p.team || (edit ? [{ id: uid(), roles: ['project'], post: 'project' }] : []);
-  const footer =
-    state.view === 'project-basic'
-      ? `<tfoot><tr><td colspan="${labels.length}"><h3 class="section-title">审核人配置</h3><div class="wf-form" id="reviewers">${reviewerFields(p, effectiveType())}</div></td></tr></tfoot>`
-      : '';
-  const table = dataTable(labels, teamRows(team, edit), { bodyId: 'team-body', footer });
+// 成员明细只属于项目概况。基本信息直接编辑岗位对应的人员。
+export function members() {
+  const rows = (project().team || []).map((m) => {
+    const a = profile(m.id);
+    return row([
+      `${esc(a.name)}<br><small>${esc(a.username)} · ${esc(a.department)}</small>`,
+      ROLE_LABELS[m.post] || '—',
+      m.roles.map((r) => ROLE_LABELS[r]).join('、'),
+      m.primary?.map((r) => ROLE_LABELS[r] + '主责').join('、') || '协作',
+      m.retro ? '允许' : '—',
+    ]);
+  });
+  const table = dataTable(['姓名 / 工号 · 部门', '岗位', '项目角色', '分工', '复盘编辑'], rows, {
+    bodyId: 'team-body',
+  });
+  const actions = manager() ? '<button class="btn" data-wf="edit-basic">维护分工</button>' : '';
   return card('项目组成员', table, { className: 'card-pad project-members', actions });
 }
-function readTeam() {
-  return Array.from(document.querySelectorAll('#team-body tr'), (row) => ({
-    id: row.dataset.member,
-    post: row.querySelector('[data-post]').value,
-    roles: Array.from(row.querySelectorAll('[data-role-key]:checked'), (c) => c.dataset.roleKey),
-    primary: Array.from(row.querySelectorAll('[data-primary]:checked'), (c) => c.dataset.primary),
-    retro: row.querySelector('[data-retro]').checked,
-  }));
+
+const orderedRoles = ['project', ...keys.filter((k) => k !== 'project')];
+function assignment(team, role) {
+  const people = team.filter((m) => m.roles.includes(role));
+  return people
+    .map((m) => nameOf(m.id) + (people.length > 1 && m.primary?.includes(role) ? '（主责）' : ''))
+    .join('、');
 }
+
+function roleField(role, team, edit) {
+  const title = ROLE_LABELS[role];
+  const value = assignment(team, role);
+  const label = `<label id="label-${role}">${title}</label>`;
+  if (!edit || role === 'project') return assignmentField(role, title, value);
+  const choices = [...ACCOUNTS]
+    .sort((a, b) => {
+      const rank = ({ username }) => {
+        const current = team.find((m) => m.id === username);
+        if (current?.primary?.includes(role)) return 0;
+        if (current?.roles.includes(role)) return 1;
+        return profile(username).role === role ? 2 : 3;
+      };
+      return rank(a) - rank(b);
+    })
+    .map(({ username: id }) => {
+      const member = team.find((m) => m.id === id);
+      const selected = member?.roles.includes(role);
+      const a = profile(id);
+      if (id === 'admin' || (a.disabled && !selected)) return '';
+      const name = esc(a.name);
+      return `<div class="team-option">
+      <label><input type="checkbox" data-assign="${role}" value="${id}" ${selected ? 'checked' : ''}><span>${name}<small>${esc(a.department)} · ${id}${a.disabled ? ' · 已停用' : ''}</small></span></label>
+      <label><input type="checkbox" aria-label="${name}担任${title}主责" data-primary="${role}" value="${id}" ${member?.primary?.includes(role) ? 'checked' : ''} ${selected ? '' : 'disabled'}>主责</label></div>`;
+    })
+    .join('');
+  return `<div class="v47-field">${label}
+    <details name="team-picker" class="team-picker" data-picker="${role}">
+      <summary aria-labelledby="label-${role} names-${role}"><span id="names-${role}">${esc(value || '请选择人员')}</span></summary>
+      <div class="team-choices">${choices}</div>
+    </details></div>`;
+}
+
+function memberOptions(team, selected) {
+  return opts(
+    team.map((m) => m.id),
+    selected,
+    (id) => nameOf(id) + ' · ' + id,
+  );
+}
+
+function teamFields(p, edit) {
+  const team = p.team || (edit ? [{ id: uid(), roles: ['project'], post: 'project' }] : []);
+  const fields = orderedRoles.map((k) => roleField(k, team, edit)).join('');
+  const selected = team[0];
+  const settings = edit
+    ? `<details class="team-settings"><summary>岗位与复盘编辑权限</summary>
+    <div class="v47-form">
+      <div class="v47-field"><label for="team-person">成员</label><select id="team-person">${memberOptions(team)}</select></div>
+      <div class="v47-field"><label for="team-post">岗位</label><select id="team-post">${opts(keys, selected?.post, (k) => ROLE_LABELS[k])}</select></div>
+      <div class="v47-field"><label for="team-retro">复盘编辑</label><select id="team-retro">${opts(['0', '1'], selected?.retro ? '1' : '0', (v) => (v === '1' ? '允许' : '不允许'))}</select></div>
+    </div></details>`
+    : '';
+  return `<h3 class="wf-group" id="member-heading">项目组成员</h3><div class="v47-form" id="team-fields">${fields}${settings}</div>
+    <h3 class="wf-group">审核人配置</h3><div class="v47-form" id="reviewers">${reviewerFields(p, effectiveType())}</div>`;
+}
+
+// 以当前表单为草稿边界。切换成员保留岗位和复盘设置，取消或离开后自动丢弃。
+const drafts = new WeakMap();
+function draftFor(form) {
+  if (!drafts.has(form))
+    drafts.set(form, new Map((project().team || []).map((m) => [m.id, { ...m }])));
+  return drafts.get(form);
+}
+
+function readTeam() {
+  const form = document.querySelector('#team-fields');
+  const draft = draftFor(form);
+  const members = new Map();
+  const add = (id, role, primary) => {
+    const previous = draft.get(id);
+    if (!members.has(id))
+      members.set(id, {
+        ...previous,
+        id,
+        post: previous?.post || profile(id).post || profile(id).role,
+        roles: [],
+        primary: [],
+        retro: !!previous?.retro,
+      });
+    const m = members.get(id);
+    m.roles.push(role);
+    if (primary) m.primary.push(role);
+  };
+  add(uid(), 'project', draft.get(uid())?.primary?.includes('project'));
+  for (const input of form.querySelectorAll('[data-assign]:checked')) {
+    const role = input.dataset.assign;
+    add(input.value, role, input.closest('.team-option').querySelector('[data-primary]').checked);
+  }
+  // 保留项目原有成员和兼任角色的顺序，确保默认办理身份不随保存发生变化。
+  const result = [];
+  for (const [id, old] of draft) {
+    const m = members.get(id);
+    if (!m) continue;
+    m.roles = [
+      ...old.roles.filter((k) => m.roles.includes(k)),
+      ...m.roles.filter((k) => !old.roles.includes(k)),
+    ];
+    result.push(m);
+    members.delete(id);
+  }
+  return [...result, ...members.values()];
+}
+
 function reviewerFields(p, type) {
   return ['planning', 'requirements', ...designDocTypes(type), 'testing', 'systemTesting']
     .map((k) => {
@@ -110,37 +178,75 @@ function reviewerFields(p, type) {
       const ids = (p.team || [])
         .filter((m) => m.roles.some((r) => allowed.includes(r)) && !profile(m.id).disabled)
         .map((m) => m.id);
-      return `<label>${labels[k] || k}审核<select class="input" data-reviewer="${k}"><option value="">待补配</option>${opts(ids, p.reviewers?.[k], (id) => nameOf(id) + ' · ' + id)}</select></label>`;
+      return `<div class="v47-field"><label for="review-${k}">${labels[k] || k}审核</label><select id="review-${k}" data-reviewer="${k}"><option value="">待补配</option>${opts(ids, p.reviewers?.[k], (id) => nameOf(id) + ' · ' + id)}</select></div>`;
     })
     .join('');
 }
+
 const readReviewers = () =>
   Object.fromEntries(
-    [...document.querySelectorAll('[data-reviewer]')].map((c) => [c.dataset.reviewer, c.value]),
+    [...document.querySelectorAll('#reviewers [data-reviewer]')].map((c) => [
+      c.dataset.reviewer,
+      c.value,
+    ]),
   );
-export function teamAction(action, el) {
+
+export function teamAction(t) {
   if (!manager() || !state.editBasic) return;
-  const id = document.querySelector('#person-add').value;
-  if (action === 'add-person' && !document.querySelector('[data-member="' + id + '"]'))
-    document
-      .querySelector('#team-body')
-      .insertAdjacentHTML(
-        'beforeend',
-        teamRows([{ id, roles: [], post: profile(id).post || profile(id).role }], true),
-      );
-  if (action === 'remove-person') el.closest('tr').remove();
+  const form = document.querySelector('#team-fields');
+  if (!form) return;
+  const picker = t.closest('[data-picker]');
+  if (picker) {
+    const primary = t.closest('.team-option').querySelector('[data-primary]');
+    if (t.hasAttribute('data-assign')) {
+      primary.disabled = !t.checked;
+      if (!t.checked) primary.checked = false;
+    } else if (t.checked) {
+      for (const c of picker.querySelectorAll('[data-primary]')) if (c !== t) c.checked = false;
+    }
+  }
+  const people = form.querySelector('#team-person');
+  const post = form.querySelector('#team-post');
+  const retro = form.querySelector('#team-retro');
+  const draft = draftFor(form);
   const team = readTeam();
-  for (const m of team)
-    document.querySelector('[data-member="' + m.id + '"] [data-duties]').innerHTML = duties(m);
-  for (const m of team)
-    document.querySelector('[data-member="' + m.id + '"] summary').textContent =
-      m.roles.map((r) => ROLE_LABELS[r]).join('、') || '请选择';
-  document.querySelector('#reviewers').innerHTML = reviewerFields(
-    { team, reviewers: { ...project().reviewers, ...readReviewers() } },
-    document.querySelector('[data-project-type]').value,
-  );
-  state.basicDirty = true;
+  if (picker) {
+    const names = assignment(team, picker.dataset.picker);
+    picker.querySelector('summary span').textContent = names || '请选择人员';
+    people.innerHTML = memberOptions(team, people.value);
+  }
+  const member = team.find((m) => m.id === people.value);
+  if (member) {
+    if (t === post || t === retro) {
+      draft.set(member.id, { ...member, post: post.value, retro: retro.value === '1' });
+    } else {
+      post.value = member.post;
+      retro.value = member.retro ? '1' : '0';
+    }
+  }
+  if (t !== people) state.basicDirty = true;
+  if (picker || t.hasAttribute('data-project-type'))
+    document.querySelector('#reviewers').innerHTML = reviewerFields(
+      { team, reviewers: { ...project().reviewers, ...readReviewers() } },
+      document.querySelector('[data-project-type]').value,
+    );
 }
+
+export function bindTeamPickers() {
+  document.addEventListener('click', (e) => {
+    const open = document.querySelector('.team-picker[open]');
+    if (open && !open.contains(e.target)) open.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = document.querySelector('.team-picker[open]');
+    if (open) {
+      open.open = false;
+      open.querySelector('summary').focus();
+    }
+  });
+}
+
 export function saveBasic(values) {
   if (!manager() || !state.editBasic) return;
   const p = project(),
@@ -263,7 +369,7 @@ function basicForm(p, edit) {
     App.renderProjectFormFields({ ...p, flowStatus }) +
     `<div class="wf-wrap">项目标签 ${tags}</div>`;
   const summary = `<span>${esc(p.code)} · 项目经理 ${esc(p.owner)} · 整机测试${p.flowCuts?.['test:system'] ? '已裁剪' : '保留'}</span>`;
-  const form = card('项目基础信息', fields, { actions: summary }) + members(edit);
+  const form = card('项目基础信息', fields + teamFields(p, edit), { actions: summary });
   const foot = edit
     ? '<div class="form-foot"><button class="btn" data-wf="basic">取消</button><button class="btn primary" data-v47="save-basic">保存项目基础信息</button></div>'
     : '';

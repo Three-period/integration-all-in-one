@@ -1,3 +1,4 @@
+import { operationBoards } from '../data/operations.js';
 import { adminMenus } from '../data/admin.js';
 /** 应用外壳：侧边栏导航、面包屑、页头与工作台子导航。 */
 import { can } from '../domain/permissions.js';
@@ -15,7 +16,6 @@ function crumb() {
     settings: '系统管理 / ' + adminMenus[state.configTab || 0],
     dashboard: '个人工作台 / 仪表盘',
     tasks: '个人工作台 / 我的任务',
-    flows: '个人工作台 / 我的流程',
     calendar: '个人工作台 / 我的日历',
     contacts: '个人工作台 / 我的联系人',
     docs: '个人工作台 / 我的文档',
@@ -25,7 +25,6 @@ function crumb() {
     'project-lifecycle': `项目管理 / ${name} / 全生命周期`,
     'project-adjustment': `项目管理 / ${name} / 项目调整`,
     'ops-projects': '运营看板 / 项目运营',
-    'ops-people': '运营看板 / 人员运营',
     'ops-resources': '运营看板 / 资源分配',
     'ops-review': '运营看板 / AI 检视',
     'asset-gallery': '业务资产管理 / 资产画廊',
@@ -35,17 +34,16 @@ function crumb() {
 App.crumb = crumb;
 
 /* V1.3：统一导航层级。工作台子模块进入内容区顶部；其余一级模块的二级菜单固定在左侧。 */
-const workbenchViews = ['dashboard', 'tasks', 'flows', 'calendar', 'contacts', 'docs'];
+const tabs = [
+  ['dashboard', '仪表盘'],
+  ['tasks', '我的任务'],
+  ['calendar', '我的日历'],
+  ['contacts', '我的联系人'],
+  ['docs', '我的文档'],
+];
+const workbenchViews = tabs.map(([view]) => view);
 
 function workbenchTabs() {
-  const tabs = [
-    ['dashboard', '仪表盘'],
-    ['tasks', '我的任务'],
-    ['flows', '我的流程'],
-    ['calendar', '我的日历'],
-    ['contacts', '我的联系人'],
-    ['docs', '我的文档'],
-  ];
   return `<div class="workbench-tabs" data-navigation-tabs="true" aria-label="工作台页面">${tabs.map(([k, n]) => `<button class="${state.view === k ? 'active' : ''}" data-action="workbench-tab" data-tab="${k}">${n}</button>`).join('')}</div>`;
 }
 
@@ -102,24 +100,15 @@ function renderSidebar() {
     '" data-nav="project-lifecycle">全生命周期</button><button class="' +
     (v === 'project-adjustment' ? 'active' : '') +
     '" data-nav="project-adjustment">项目调整</button>';
-  var opsChildren =
-    '<button class="' +
-    (v === 'ops-projects' ? 'active' : '') +
-    '" data-action="ops-tab" data-tab="projects">项目运营看板</button><button class="' +
-    (v === 'ops-people' ? 'active' : '') +
-    '" data-action="ops-tab" data-tab="people">人员运营看板</button><button class="' +
-    (v === 'ops-resources' ? 'active' : '') +
-    '" data-action="ops-tab" data-tab="resources">资源分配看板</button><button class="' +
-    (v === 'ops-review' ? 'active' : '') +
-    '" data-nav="ops-review">AI 检视看板</button>';
+  const opsChildren = operationBoards
+    .map(
+      ([tab, title]) =>
+        `<button class="${v === 'ops-' + tab ? 'active' : ''}" data-nav="ops-${tab}">${title}</button>`,
+    )
+    .join('');
   $('#sidebar').innerHTML =
     '<div class="nav-title">工作台</div>' +
-    navItem(
-      '个人工作台',
-      '⌂',
-      'dashboard',
-      ['dashboard', 'tasks', 'flows', 'calendar', 'contacts', 'docs'].includes(v),
-    ) +
+    navItem('个人工作台', '⌂', 'dashboard', workbenchViews.includes(v)) +
     '<div class="nav-title">研发空间</div>' +
     navItem('项目集', '▦', 'portfolio', v === 'portfolio') +
     navGroup('项目管理', '▤', 'project', projectActive, projectChildren) +
@@ -127,7 +116,7 @@ function renderSidebar() {
     navItem('业务资产管理', '▣', 'asset-gallery', v === 'asset-gallery') +
     '</div>' +
     // 按运营看板权限显示入口。
-    (admin || can(state.role, 'operations.view')
+    (admin || can(state.user.role, 'operations.view')
       ? '<div class="nav-title">运营管理</div>' +
         navGroup('运营看板', '▥', 'ops', opsActive, opsChildren)
       : '') +

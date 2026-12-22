@@ -18,20 +18,6 @@
 .wf-basic summary {
   cursor: pointer;
 }
-.wf-basic .table td {
-  white-space: normal;
-  padding: 12px;
-}
-.wf-basic .table .wf-wrap {
-  max-width: 410px;
-}
-.wf-basic .table .input {
-  min-width: 90px;
-  width: auto;
-}
-.wf-basic .table label {
-  white-space: nowrap;
-}
 .wf-basic .card-head {
   display: flex;
   align-items: center;
@@ -52,49 +38,21 @@
 .wf-basic .card {
   min-width: 0;
 }
-.wf-basic .card-head .wf-wrap {
-  margin: 0;
-}
-.wf-basic .table-wrap {
-  overflow: auto;
-  width: 100%;
-}
-.wf-basic .v47-form,
-.wf-basic #reviewers {
+.wf-basic .v47-form {
   gap: 16px 20px;
 }
 .wf-basic .v47-field {
   min-width: 0;
 }
 .wf-basic .v47-field :is(label, input, select, textarea),
-.wf-basic .wf-wrap label,
-.wf-basic .wf-form label {
+.wf-basic .wf-wrap label {
   font-size: var(--type-body);
   line-height: 1.5;
 }
-.wf-basic .table .input,
-.wf-basic .wf-form .input {
-  font-size: var(--type-body);
-  min-height: var(--control-height);
-}
-.wf-basic .wf-form .input {
-  width: 100%;
-  min-width: 0;
-}
-.wf-basic #reviewers {
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-}
-.wf-basic .table tfoot td {
-  padding: 18px 0 0;
-}
-.wf-basic .table label,
 .wf-form label:has([data-column]) {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.wf-basic .table #reviewers label {
-  display: grid;
 }
 @media (max-width: 767px) {
   .wf-basic .v47-form {
@@ -118,12 +76,132 @@
   align-content: center;
 }
 .wf-basic .wf-group {
-  grid-column: 1/-1;
-  margin: 4px 0 0;
+  margin: 18px 0 14px;
   padding-top: 16px;
   border-top: var(--divider);
   font-size: var(--type-title);
+  grid-column: 1/-1;
 }
+.wf-basic .v47-form > .wf-group {
+  margin: 4px 0 0;
+}
+.team-value {
+  color: #34455c;
+  background: #f6f9fd;
+  border: 1px solid #d3dae5;
+  border-radius: 5px;
+  padding: 6px 9px;
+  font-size: var(--type-body);
+  line-height: 1.5;
+  min-height: var(--control-height);
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.team-picker {
+  position: relative;
+  min-width: 0;
+}
+.team-picker summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  list-style: none;
+  border: 1px solid #d3dae5;
+  padding: 6px 10px;
+  border-radius: 5px;
+  color: var(--text);
+  font-size: var(--control-text);
+  line-height: 1.5;
+}
+.team-picker summary::-webkit-details-marker {
+  display: none;
+}
+.team-picker summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  margin: -3px 3px 0;
+  flex-shrink: 0;
+}
+.team-picker[open] summary {
+  border-color: var(--blue);
+}
+.team-picker[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+.team-choices {
+  background: white;
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  top: calc(100% + 4px);
+  width: 100%;
+  max-height: min(290px, 40vh);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px #223d6526;
+  padding: 4px;
+}
+.team-option,
+.team-option label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-option {
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+.team-option:hover,
+.team-option:focus-within {
+  background: var(--blue-soft);
+}
+.team-option label {
+  cursor: pointer;
+}
+.team-option label:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.team-option label:last-child {
+  white-space: nowrap;
+  color: var(--support);
+}
+.team-option label:has(:disabled) {
+  visibility: hidden;
+}
+.wf-basic .team-option input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  flex-shrink: 0;
+  margin: 0;
+}
+.team-option small {
+  display: block;
+  font-size: var(--type-compact);
+  color: var(--support);
+  overflow-wrap: anywhere;
+}
+.team-settings {
+  grid-column: 1/-1;
+}
+.team-settings summary {
+  color: var(--blue);
+  font-size: var(--type-body);
+  width: fit-content;
+}
+.team-settings[open] summary {
+  margin-bottom: 8px;
+}
+
 .wf-basic .v47-form:has(.wf-group) .v47-field:has([data-v47-field='flowStatus']) {
   grid-column: 1/-1;
   display: flex;
@@ -134,7 +212,7 @@
 .wf-basic .v47-field:has([data-v47-field='flowStatus']) input {
   max-width: 160px;
 }
-.wf-basic .v47-form .v47-field label {
+.wf-basic .v47-field > label {
   font-weight: 500;
   color: #34445d;
 }
@@ -144,11 +222,8 @@
   color: #43546b;
   white-space: pre-line;
 }
-.wf-basic .table {
-  min-width: 720px;
-}
 @media (min-width: 1280px) {
-  .wf-basic .v47-form:has(.wf-group) {
+  .wf-basic .v47-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

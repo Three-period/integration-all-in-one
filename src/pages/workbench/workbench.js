@@ -108,7 +108,6 @@ export function renderWorkbench() {
 }
 
 export const renderTasks = () => personalTable();
-export const renderFlows = () => personalTable('flows');
 function calendarStorageKey() {
   return 'rd-calendar-' + currentUser()?.username;
 }

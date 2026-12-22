@@ -430,8 +430,8 @@ try {
   await absent('[data-wf=skip]');
   await wf('guide');
   await check('[data-wf=skip]');
-  assert.equal(await page.$$eval('.wf-help [data-wf=help]',els=>els.length),5);
-  await wf('help','4');
+  assert.equal(await page.$$eval('.wf-help [data-wf=help]', (els) => els.length), 5);
+  await wf('help', '4');
   await check('#modalRoot.show [data-wf=dismiss]');
   await absent('[data-nav=settings]');
   await wf('dismiss');
@@ -449,7 +449,10 @@ try {
     await login('pjm');
     await nav('project-basic');
     await wf('edit-basic');
-    await click('[data-member=dev] [data-retro]');
+    await click('.team-settings summary');
+    await fill({ '#team-person': 'dev' });
+    const old = await page.$eval('#team-retro', (e) => e.value);
+    await fill({ '#team-retro': old === '1' ? '0' : '1' });
     await click('[data-v47=save-basic]');
     await login('dev');
     await nav('project-lifecycle');
@@ -514,12 +517,12 @@ try {
   await step(np[4]);
   await nav('project-basic');
   await wf('edit-basic');
-  await fill({ '#person-add': 'multi' });
-  await wf('add-person');
-  await click('[data-member=multi] summary');
   for (const r of ['product', 'developer', 'tester']) {
-    await click('[data-member=multi] [data-role-key=' + r + ']');
-    await click('[data-member=multi] [data-primary=' + r + ']');
+    const field = '[data-picker=' + r + ']';
+    await click(field + ' summary');
+    await click(field + ' [data-assign][value=multi]');
+    await click(field + ' [data-primary][value=multi]');
+    await click(field + ' summary');
   }
   await absent('[data-reviewer="软件架构设计"] option[value=rdlead]');
   await fill({
@@ -528,7 +531,7 @@ try {
     '[data-reviewer=概要设计]': 'director',
     '[data-reviewer=详细设计]': 'director',
   });
-  await page.$eval('#team-body', (e) => e.closest('section').scrollIntoView());
+  await page.$eval('#member-heading', (e) => e.scrollIntoView());
   await shot('team');
   await page.$eval('#reviewers', (e) => e.scrollIntoView());
   await shot('reviewers');

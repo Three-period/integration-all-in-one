@@ -1,10 +1,8 @@
 import { card } from '../../components/ui.js';
 import { esc } from '../../core/dom.js';
 import { commonHead } from '../../components/shell.js';
-import { approvalRequests } from '../../store/lifecycle.js';
 import { state } from '../../store/state.js';
-import { projects } from '../../data/projects.js';
-import { visibleEntries, uid, visible, approvalRole } from '../../features/scope.js';
+import { visibleEntries, uid } from '../../features/scope.js';
 import { personalRows } from '../../features/schedule.js';
 import { timing } from '../../domain/schedule.js';
 import { options, btn, taskStamp } from '../project/plans.js';
@@ -67,26 +65,7 @@ export function personalWidgets() {
   };
 }
 export function personalTable(mode = 'tasks') {
-  const calendar = mode === 'calendar',
-    flows = mode === 'flows';
-  if (flows) {
-    const history =
-      approvalRequests
-        .filter(
-          (r) =>
-            visible(projects[r.projectId]) &&
-            (approvalRole(r) ||
-              r.author === uid() ||
-              r.decisions.some((d) => d.user === state.user.name)),
-        )
-        .reverse()
-        .map(
-          (r) =>
-            `<details class="wf-log"><summary>${esc(projects[r.projectId].name)} · ${esc(r.deliverable.title)} · ${esc(r.status)}</summary>${esc(r.submitter)} ${esc(r.submittedAt)} ${r.decisions.map((d) => esc(d.user + ' ' + d.at + ' ' + d.comment)).join(' / ')}</details>`,
-        )
-        .join('') || '暂无记录';
-    return `<section class="page">${commonHead()}${card('本人发起及处理历史', history, { as: 'div', header: { titleTag: 'h3' } })}</section>`;
-  }
+  const calendar = mode === 'calendar';
   const rows = personalRows(calendar),
     f = calendar ? {} : state.personalFilters || {};
   const start = new Date();

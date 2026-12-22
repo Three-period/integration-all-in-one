@@ -1,3 +1,4 @@
+import { can } from '../domain/permissions.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import { projects } from '../data/projects.js';
 import { state, project } from '../store/state.js';
@@ -183,7 +184,6 @@ export function selectScope() {
       ![
         'dashboard',
         'tasks',
-        'flows',
         'calendar',
         'contacts',
         'docs',
@@ -195,7 +195,6 @@ export function selectScope() {
         'project-lifecycle',
         'project-adjustment',
         'ops-projects',
-        'ops-people',
         'ops-resources',
         'ops-review',
       ].includes(state.view)
@@ -229,8 +228,7 @@ export function selectScope() {
         : rs[0] || 'observer';
   if (
     state.view === 'settings' ||
-    (state.view.startsWith('ops-') &&
-      !['rdDirector', 'rdManager', 'qualityManager', 'testManager'].includes(state.user.role))
+    (state.view.startsWith('ops-') && !can(state.user.role, 'operations.view'))
   )
     state.view = 'dashboard';
   if (p && ['reviewer', 'developer'].includes(state.role) && state.lastRole !== state.role)

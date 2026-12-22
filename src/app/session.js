@@ -51,6 +51,8 @@ function applySession(user) {
     layout: {},
     guideOpen: false,
     personalFilters: {},
+    resourceFilters: {},
+    resourceRequests: [],
   });
   loadLayouts();
   state.role = user.role;
