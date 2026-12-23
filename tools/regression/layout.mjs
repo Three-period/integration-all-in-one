@@ -95,7 +95,9 @@ try {
         if (n === 'tasks') await nav('dashboard');
         await click('[data-action=workbench-tab][data-tab=' + n + ']');
       } else await nav(n);
-      if (n.startsWith('project-')) assert.ok(await page.$('#sample-switch'));
+      if (n.startsWith('project-')) assert.ok(!(await page.$('#sample-switch')));
+      if (n.startsWith('ops-'))
+        assert.doesNotMatch(await page.$eval('#appView', (el) => el.innerText), /二期 · 看板演示/);
       if (n.startsWith('ops-') || n === 'portfolio')
         assert.match(await page.$eval('#appView', (el) => el.innerText), /独立示例/);
       assert.ok(

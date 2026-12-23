@@ -462,15 +462,7 @@ function samples(v) {
     ),
   );
   return wrap(
-    heading(
-      '项目管理',
-      `<div class="mg-tools">${ribbon}<select class="input" id="sample-switch" aria-label="切换示例项目">${options(
-        showcases.map((_, i) => i),
-        i,
-        (i) => showcases[i][0],
-      )}</select></div>`,
-    ) +
-      top +
+    top +
       {
         'project-basic': basic,
         'project-overview': basic + flow + tasks,

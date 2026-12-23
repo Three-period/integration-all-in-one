@@ -65,6 +65,44 @@ async function exercise(label, screenshot = false, escape = false) {
   const target = sel + ' .document-full';
   const buttons = await page.$$(target);
   assert.equal(buttons.length, 1, label);
+  async function checkPlacement() {
+    const placement = await page.$eval(sel, (root) => {
+      const b = root.querySelector('.document-full');
+      const foot = b.closest('.drawer-foot, .modal-foot, .document-actions');
+      const neighbor =
+        foot &&
+        [...foot.querySelectorAll('button:not(.document-full)')].find((btn) =>
+          /^(关闭|取消|返回发布详情)$/.test(btn.textContent.trim()),
+        );
+      const same = neighbor
+        ? [
+            'height',
+            'fontSize',
+            'fontWeight',
+            'fontFamily',
+            'borderRadius',
+            'paddingLeft',
+            'paddingRight',
+          ].every(
+            (property) => getComputedStyle(b)[property] === getComputedStyle(neighbor)[property],
+          )
+        : true;
+      return [
+        !!foot,
+        !b.closest(
+          '.drawer-head,.modal-head,.document-heading,.closing-panel-head,.req-create-row',
+        ),
+        neighbor ? b.nextElementSibling === neighbor : true,
+        same,
+      ];
+    });
+    assert.deepEqual(
+      placement,
+      [true, true, true, true],
+      label + ' footer ' + JSON.stringify(placement),
+    );
+  }
+  await checkPlacement();
   const values = () =>
     page.$eval(sel, (root) =>
       [
@@ -99,6 +137,7 @@ async function exercise(label, screenshot = false, escape = false) {
       document.elementFromPoint(br.x + br.width / 2, br.y + br.height / 2) === b,
     ];
   });
+  await checkPlacement();
   if (screenshot) await shot(label);
   assert.deepEqual(
     check,

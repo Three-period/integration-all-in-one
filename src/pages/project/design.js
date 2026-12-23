@@ -1,3 +1,4 @@
+import { syncDrawerDocument } from '../../components/document-view.js';
 /** 设计阶段：设计文档列表、详情抽屉与变更。 */
 import {canAuthor} from '../../features/scope.js'
 import { documentId, getVersionAnchor } from '../../store/lifecycle.js';
@@ -472,7 +473,10 @@ function designUpdateDrawer() {
   var record = App.designCurrentRecord();
   body.innerHTML = designDrawerBody(record);
   var foot = document.querySelector('#drawerFoot');
-  if (foot) foot.innerHTML = App.designDrawerFoot();
+  if (foot) {
+    foot.innerHTML = App.designDrawerFoot();
+    syncDrawerDocument(document.querySelector('#drawer'));
+  }
   var title = document.querySelector('#drawerTitle');
   if (title)
     title.textContent =

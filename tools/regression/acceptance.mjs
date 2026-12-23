@@ -208,7 +208,8 @@ try {
   assert.ok(!(await content()).includes((await pData()).name));
   await absent('[data-action=open-project]');
   await wf('sample', '0');
-  await check('#sample-switch');
+  await absent('#sample-switch');
+  assert.doesNotMatch(await content(), /独立示例 · 只读/);
   await absent('[data-wf=edit-basic]');
   await absent('[data-wf=generate]');
   await shot('admin-example');

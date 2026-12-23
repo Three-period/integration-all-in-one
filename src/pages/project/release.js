@@ -75,10 +75,10 @@ function panel(title, detail, body, actions = '', documentView = false) {
     '</h3>' +
     (detail ? '<p>' + esc(detail) + '</p>' : '') +
     '</div><div class="closing-panel-actions">' +
-    (documentView ? fullscreenButton() : '') + actions +
+    (documentView ? '' : actions) +
     '</div></div><div class="closing-form">' +
     body +
-    '</div></section>'
+    '</div>' + (documentView ? '<div class="closing-panel-actions document-actions">' + fullscreenButton() + actions + '</div>' : '') + '</section>'
   );
 }
 

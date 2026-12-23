@@ -53,7 +53,7 @@ export function renderTestPlan() {
   const plan = getFlow().docs.testPlan || getFlow().returnedTestPlanDraft || {};
   return (
     '<section class="req-list-panel design-test-plan" data-document-page data-test-plan>' +
-    '<div class="req-create-row"><strong>测试总体方案</strong>' + fullscreenButton() + '</div>' +
+    '<div class="req-create-row"><strong>测试总体方案</strong></div>' +
     '<div class="design-test-plan-body">' +
     sections
       .map(
@@ -77,6 +77,7 @@ export function renderTestPlan() {
           '</div></div>',
       )
       .join('') +
+    '</div><div class="document-actions">' + fullscreenButton() +
     (editable
       ? '<button class="btn primary" type="button" data-design-page-action="save-test-plan">保存</button>'
       : '') +

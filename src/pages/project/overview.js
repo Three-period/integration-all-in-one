@@ -327,9 +327,9 @@ function materialsByType(records, selection) {
     tree +
     '</nav><section class="doc-main" data-document-page><div class="document-heading"><h3 class="section-title">' +
     esc(code ? '代码' : type || '文档') +
-    '</h3>' + fullscreenButton() + '</div><div class="doc-list">' +
+    '</h3></div><div class="doc-list">' +
     (rows || '<p class="mini-note">暂无已归档资料</p>') +
-    '</div></section></div>'
+    '</div><div class="document-actions">' + fullscreenButton() + '</div></section></div>'
   );
 }
 

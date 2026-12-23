@@ -137,18 +137,26 @@
 }
 .document-full {
   flex-shrink: 0;
-  margin-left: auto;
   white-space: nowrap;
 }
-:is(.drawer-head, .modal-head):has(.document-full) {
-  gap: 10px;
+:is(.drawer-foot, .modal-foot):has(.document-full) {
+  flex-wrap: wrap;
   flex-shrink: 0;
 }
-:is(.drawer-head, .modal-head):has(.document-full) h3 {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.document-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px var(--overlay-inline-inset);
+  border-top: 1px solid var(--line);
+  background: white;
+}
+[data-document-page].wf-full > .document-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
 }
 .drawer.show.wf-full {
   inset: 0;

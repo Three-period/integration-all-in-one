@@ -1,5 +1,5 @@
 /** 弹窗与抽屉：openModal / openDrawer / closeDrawer / modalForm。 */
-import { fullscreenButton, setDrawerDocument } from './document-view.js';
+import { placeDocumentFullscreen, setDrawerDocument } from './document-view.js';
 import { $ } from '../core/dom.js';
 
 export function openModal(
@@ -9,7 +9,7 @@ export function openModal(
   foot = '<button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="modal-save">保存</button>',
 ) {
   const root = $('#modalRoot');
-  const full = [
+  const isDocument = [
     'req',
     'req-version',
     'req-change',
@@ -17,10 +17,10 @@ export function openModal(
     'notice',
     'change',
     'v45-dev-dispute',
-  ].includes(type)
-    ? fullscreenButton()
-    : '';
-  root.innerHTML = `<div class="modal"><div class="modal-head"><h3>${title}</h3>${full}<button class="modal-close" data-action="close-modal">×</button></div><div class="modal-body">${body}</div><div class="modal-foot">${foot}</div></div>`;
+  ].includes(type);
+  root.innerHTML = `<div class="modal"><div class="modal-head"><h3>${title}</h3><button class="modal-close" data-action="close-modal">×</button></div><div class="modal-body">${body}</div><div class="modal-foot">${foot}</div></div>`;
+  if (isDocument)
+    placeDocumentFullscreen(root.querySelector('.modal'), root.querySelector('.modal-foot'));
   root.classList.add('show');
 }
 
@@ -39,12 +39,12 @@ export function openDrawer(title, body, foot, projectId = '', isDocument = false
     drawer.matches('.show.wf-full') &&
     $('#drawerTitle').textContent === title &&
     drawer.dataset.ownerProject === projectId;
-  if (!sameView) setDrawerDocument(drawer, isDocument);
   $('#drawer').dataset.ownerProject = projectId || '';
   $('#drawerTitle').textContent = title;
   $('#drawerBody').innerHTML = body;
   $('#drawerFoot').innerHTML =
     foot || '<button class="btn" data-action="close-drawer">关闭</button>';
+  setDrawerDocument(drawer, isDocument, sameView);
   $('#drawer').classList.remove('req-drawer-large');
   $('#drawer').classList.add('show');
   $('#drawerMask').classList.add('show');

@@ -28,7 +28,7 @@ const decideFromDocument = (decision, comment, toast, material) => [
   ...(comment ? [{ fill: { '[data-approval-comment]': comment } }] : []),
   { sel: '[data-approval-action=confirm]', toast },
   { check: '#drawer.show [data-approval-detail-id]' },
-  { count: ['#drawerFoot button', 0] },
+  { count: ['#drawerFoot button:not(.document-full)', 0] },
   { sel: '[data-action=close-drawer]' },
 ];
 

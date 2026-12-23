@@ -9,13 +9,29 @@ function toggle(root, button, on) {
   button.setAttribute('aria-pressed', String(on));
 }
 
-export function setDrawerDocument(drawer, enabled) {
-  const head = drawer.querySelector('.drawer-head');
-  const previous = head.querySelector('.document-full');
-  drawer.classList.remove('wf-full');
-  previous?.remove();
-  if (enabled)
-    head.querySelector('.modal-close').insertAdjacentHTML('beforebegin', fullscreenButton());
+// 与已有关闭/取消操作共用原按钮容器；不改变审核、保存或返回的业务动作。
+export function placeDocumentFullscreen(root, foot) {
+  foot.querySelector('.document-full')?.remove();
+  const buttons = [...foot.querySelectorAll('button')];
+  const adjacent =
+    buttons.find((button) => /^(关闭|取消|返回发布详情)$/.test(button.textContent.trim())) ||
+    buttons[0];
+  if (adjacent) adjacent.insertAdjacentHTML('beforebegin', fullscreenButton());
+  else foot.insertAdjacentHTML('beforeend', fullscreenButton());
+  const button = foot.querySelector('.document-full');
+  toggle(root, button, root.classList.contains('wf-full'));
+}
+
+export function syncDrawerDocument(drawer) {
+  if (drawer.hasAttribute('data-document-view'))
+    placeDocumentFullscreen(drawer, drawer.querySelector('#drawerFoot'));
+}
+
+export function setDrawerDocument(drawer, enabled, preserve = false) {
+  drawer.toggleAttribute('data-document-view', enabled);
+  if (!preserve) drawer.classList.remove('wf-full');
+  if (enabled) syncDrawerDocument(drawer);
+  else drawer.querySelector('.document-full')?.remove();
 }
 
 function topSurface() {

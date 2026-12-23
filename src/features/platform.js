@@ -105,13 +105,8 @@ export function enhanceView() {
 
   if (state.guideOpen || (state.view === 'dashboard' && !preference('guide')))
     root.insertAdjacentHTML('afterbegin', help());
-  if (state.view.startsWith('ops-') || state.view === 'asset-gallery')
-    root.insertAdjacentHTML(
-      'afterbegin',
-      '<span class="tag gray">' +
-        (state.view === 'asset-gallery' ? '三期 · 资产演示' : '二期 · 看板演示') +
-        '</span>',
-    );
+  if (state.view === 'asset-gallery')
+    root.insertAdjacentHTML('afterbegin', '<span class="tag gray">三期 · 资产演示</span>');
   if (isAdmin()) {
     const search = root.querySelector('[data-admin-search]');
     if (search && state.adminQuery) {
@@ -247,10 +242,6 @@ export function initPlatform() {
   document.addEventListener('change', ({ target: t }) => {
     if (t.id === 'task-month' && t.value !== '') {
       state.calendarShift = Number(t.value);
-      return App.render();
-    }
-    if (isAdmin() && t.id === 'sample-switch') {
-      state.demoIndex = Number(t.value);
       return App.render();
     }
     if (isAdmin() && t.hasAttribute('data-admin-check')) {
