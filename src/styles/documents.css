@@ -135,19 +135,113 @@
 .v33-doc-disabled {
   opacity: 0.65;
 }
-.wf-full {
-  position: fixed !important;
-  inset: 10px !important;
-  z-index: 5000;
+.document-full {
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+:is(.drawer-head, .modal-head):has(.document-full) {
+  gap: 10px;
+  flex-shrink: 0;
+}
+:is(.drawer-head, .modal-head):has(.document-full) h3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer.show.wf-full {
+  inset: 0;
+  width: 100%;
+  transition: none;
+  box-shadow: none;
+}
+.modal-mask.show:has(.modal.wf-full) {
+  padding: 0;
+}
+.modal-mask .modal.wf-full {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0;
+}
+.modal.wf-full .modal-body {
+  flex: 1;
+  overflow: auto;
+}
+.drawer.wf-full :is(.drawer-body, .drawer-foot),
+.modal.wf-full .modal-body {
+  overscroll-behavior: contain;
+}
+.drawer.wf-full .drawer-foot {
+  flex-wrap: wrap;
+}
+.document-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.document-heading .section-title {
+  margin: 0;
+}
+[data-document-page].wf-full {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
   background: white;
-  padding: 16px;
-  overflow: auto !important;
-  max-height: unset !important;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
-.wf-full [data-doc-editor] {
-  height: 70vh !important;
-  max-height: none !important;
+[data-document-page].wf-full > :is(.req-create-row, .document-heading, .closing-panel-head) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 12px var(--overlay-inline-inset);
+  background: white;
+  border-bottom: 1px solid var(--line);
 }
+.doc-main.wf-full {
+  padding: 0;
+}
+.doc-main.wf-full .doc-list {
+  padding: 0 var(--overlay-inline-inset);
+}
+.wf-full :is(.v47-editor, .v491-editor, .v33-doc-content, .v5-editor) {
+  max-height: none;
+  overflow-wrap: anywhere;
+}
+.wf-full :is(.v47-editor, .v491-editor[data-doc-editor], .v33-doc-content[data-doc-editor]) {
+  min-height: 50vh;
+}
+.wf-full [data-test-plan-section] {
+  min-height: 28vh;
+}
+.wf-full .v5-editor {
+  min-height: 22vh;
+}
+.wf-full .req-drawer-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 20%);
+}
+@media (max-width: 767px) {
+  .wf-full .req-drawer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wf-full .drawer-foot {
+    max-height: 30vh;
+    overflow: auto;
+  }
+}
+
 .wf-doc {
   padding: 12px 0;
 }

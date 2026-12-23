@@ -3,7 +3,7 @@ import {assigned} from '../../features/scope.js'
 import { documentId, getFlow } from '../../store/lifecycle.js';
 import { openDeliverableApproval, submitStageApproval } from '../../features/stage-approval.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, modalForm, openDrawer, openModal } from '../../components/overlays.js';
+import { closeDrawer, modalForm, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { isCut } from '../../domain/flow-cuts.js';
@@ -490,7 +490,7 @@ function openRequirementDrawer(id, mode) {
   state.reqSelected = id || '1000xxx';
   state.reqDrawerMode = mode || 'edit';
   var r = reqRecord(state.reqSelected);
-  openDrawer(
+  openDocumentDrawer(
     (state.reqDrawerMode === 'create' ? '创建需求 · ' : '需求填写 · ') + r.title,
     reqDrawerBody(r),
     reqDrawerFoot(),

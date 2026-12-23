@@ -232,13 +232,18 @@
   min-height: 410px;
 }
 .closing-panel-head {
-  height: 43px;
+  min-height: 43px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 0 var(--closing-panel-inset);
   border-bottom: 1px solid var(--line);
+}
+[data-document-page] > .closing-panel-head {
+  height: auto;
+  flex-wrap: wrap;
+  padding-block: 8px;
 }
 .closing-panel-head h3 {
   margin: 0;

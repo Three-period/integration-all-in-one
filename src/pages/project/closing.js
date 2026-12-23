@@ -2,7 +2,7 @@ import { roles, member, manager } from '../../features/scope.js';
 /** 结项阶段：每个正式发布版本分别保存一份项目结项与复盘。 */
 import { getReleaseGate } from '../../features/version-anchor.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, openDrawer } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { esc, tag } from '../../core/dom.js';
 
@@ -279,7 +279,7 @@ function openEditor(part, commit, create) {
 
   state.closingEditor = { part, early, commit, projectId: state.projectId, draft: {} };
   const title = sections[part === 'retro' ? 'review' : 'closing'];
-  openDrawer(
+  openDocumentDrawer(
     (editable && create ? '新建' : '') + title + ' · ' + published.version,
     '<div class="project-detail-content closure-drawer-content">' +
       versionInfo(published) +

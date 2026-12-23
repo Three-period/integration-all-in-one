@@ -1,7 +1,7 @@
 /** 文档驱动的阶段审批与报告列表（V54）。 */
 import { openDeliverableApproval } from './stage-approval.js';
 import { App } from '../core/app.js';
-import { closeDrawer, openDrawer } from '../components/overlays.js';
+import { closeDrawer, openDocumentDrawer } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { $, esc } from '../core/dom.js';
 import { isTestKindEnabled, reportReadiness as reportReadinessRule } from '../domain/testing.js';
@@ -282,7 +282,7 @@ export function initDocumentApproval() {
       foot +=
         '<button class="btn" data-v54-report="save">保存草稿</button>' +
         '<button class="btn primary" data-v54-report="submit">提交报告</button>';
-    openDrawer(
+    openDocumentDrawer(
       (mode === 'new' ? '新建' : '') + REPORT_NAMES[kind] + ' · ' + (readOnly ? '查看' : '编辑'),
       detail,
       foot,

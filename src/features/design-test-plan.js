@@ -1,3 +1,4 @@
+import { fullscreenButton } from '../components/document-view.js';
 import { assigned } from './scope.js';
 /** 设计阶段的测试总体方案。各章节分开保存，冒烟工作台可直接引用固定章节。 */
 import { documentFormattingButtons } from '../components/document-tools.js';
@@ -51,8 +52,8 @@ export function renderTestPlan() {
   const editable = canEditTestPlan();
   const plan = getFlow().docs.testPlan || getFlow().returnedTestPlanDraft || {};
   return (
-    '<section class="req-list-panel design-test-plan" data-test-plan>' +
-    '<div class="req-create-row"><strong>测试总体方案</strong></div>' +
+    '<section class="req-list-panel design-test-plan" data-document-page data-test-plan>' +
+    '<div class="req-create-row"><strong>测试总体方案</strong>' + fullscreenButton() + '</div>' +
     '<div class="design-test-plan-body">' +
     sections
       .map(

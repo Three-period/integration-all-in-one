@@ -1,9 +1,10 @@
+import { fullscreenButton } from '../../components/document-view.js';
 import { manager, roles, workOwner } from '../../features/scope.js';
 /** 发布阶段：正常 ECN、临时下发、归档发布与历史查询。 */
 import { syncReleaseTask } from '../../features/testing-tasks.js';
 import { App } from '../../core/app.js';
 import { esc, tag } from '../../core/dom.js';
-import { closeDrawer, openDrawer } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { isCut } from '../../domain/flow-cuts.js';
 import {
@@ -67,14 +68,14 @@ function fields(definitions, values, readonly = false) {
     .join('');
 }
 
-function panel(title, detail, body, actions = '') {
+function panel(title, detail, body, actions = '', documentView = false) {
   return (
-    '<section class="closing-panel"><div class="closing-panel-head"><div><h3>' +
+    '<section class="closing-panel"' + (documentView ? ' data-document-page' : '') + '><div class="closing-panel-head"><div><h3>' +
     title +
     '</h3>' +
     (detail ? '<p>' + esc(detail) + '</p>' : '') +
     '</div><div class="closing-panel-actions">' +
-    actions +
+    (documentView ? fullscreenButton() : '') + actions +
     '</div></div><div class="closing-form">' +
     body +
     '</div></section>'
@@ -305,6 +306,7 @@ function renderEcn(gate) {
               'primary',
             )
           : ''),
+      true,
     ) +
     '</div>'
   );
@@ -349,6 +351,7 @@ function renderPcn() {
           fields(ecnFields, pcn, true) +
           '</div>'
       : '<div class="empty-note">当前项目暂无 PCN 记录</div>',
+    '', Boolean(pcn),
   );
 }
 
@@ -367,6 +370,7 @@ function renderEmergency(gate) {
         '</div>',
       action('保存草稿', 'save-emergency', commitData(gate.commit)) +
         action('确认临时下发', 'dispatch-emergency', commitData(gate.commit), 'warning'),
+      true,
     ) +
     '</div>'
   );
@@ -497,7 +501,7 @@ function openRecord(record, gate) {
         ? action('查看 ECN', 'open-ecn-detail', commitData(record.commit))
         : '<span>暂无 ECN</span>') +
     '</div></div>';
-  openDrawer(
+  openDocumentDrawer(
     '发布记录 · ' + record.version,
     '<div class="project-detail-content release-record-detail"><div class="release-record-summary">' +
       values([
@@ -530,7 +534,7 @@ function openRecord(record, gate) {
 function openEcnDetail(record) {
   const ecn = record.archive?.ecn || record.ecn;
   if (!ecn) return;
-  openDrawer(
+  openDocumentDrawer(
     'ECN 工程变更通知',
     '<div class="release-edit-form">' +
       values([
@@ -549,7 +553,7 @@ function openEcnDetail(record) {
 }
 
 function openCodeDetail(record) {
-  openDrawer(
+  openDocumentDrawer(
     'GitLab 版本 · ' + record.commit,
     renderReleaseCommitDetails(getDevReview(), record),
     action('返回发布详情', 'open-record', commitData(record.commit)),

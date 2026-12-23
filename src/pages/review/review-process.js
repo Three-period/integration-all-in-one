@@ -8,7 +8,7 @@ import {
   getVersionAnchor,
 } from '../../store/lifecycle.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, openDrawer } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer, openDrawer } from '../../components/overlays.js';
 import { commonHead } from '../../components/shell.js';
 import { showToast } from '../../components/toast.js';
 import { esc } from '../../core/dom.js';
@@ -566,7 +566,7 @@ function openBatchFeedback(d, m) {
       })
       .join('') +
     '</div>';
-  openDrawer(
+  openDocumentDrawer(
     '批量反馈整改意见 · ' + issues.length + ' 项',
     body,
     '<button class="btn" data-v5="drawer-cancel">取消</button><button class="btn primary" data-v5="batch-feedback-save">批量保存并返回整改</button>',
@@ -697,7 +697,7 @@ function meetingHtml(group) {
 function openMeeting(group) {
   var body = meetingHtml(group),
     locked = group.status === '待线下评审' && can(state.role, 'review.perform');
-  openDrawer(
+  openDocumentDrawer(
     '线下裁定评审 · ' + group.groupId,
     body,
     locked
@@ -762,7 +762,7 @@ function openManual(d, m) {
       '">＋新增结构化问题</button></section>'
     );
   }).join('');
-  openDrawer(
+  openDocumentDrawer(
     '人工专业检视 · 三项独立记录',
     '<div class="v5-root"><div class="v35-notice">已完成 ' +
       counts(d, m) +
@@ -801,7 +801,7 @@ function findingRow(kind, index, row) {
 }
 
 function openCandidate(d) {
-  openDrawer(
+  openDocumentDrawer(
     '候选规则及经验反馈',
     '<div class="v5-root"><label>反馈类型 <select id="v5FeedbackType">' +
       ['误报', '漏检', '规则不完善', '优化经验']
@@ -829,7 +829,7 @@ function openIssue(id) {
     return x.id === id;
   });
   if (!i) return;
-  openDrawer(
+  openDocumentDrawer(
     '检视问题详情 · ' + h(id),
     '<div class="v5-root"><h3>' +
       h(i.id) +

@@ -9,7 +9,7 @@ import {
   testingRegressionActions,
 } from '../../features/test-feedback.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { project, state } from '../../store/state.js';
@@ -384,7 +384,7 @@ function openTestingCaseDrawer(id, mode) {
   state.testingSelected = id || state.testingCases[0].id;
   if (state.testingCaseMode === 'create') state.testingDraft = null;
   var record = testingCurrentCase();
-  openDrawer(
+  openDocumentDrawer(
     (state.testingCaseMode === 'create' ? '新建测试用例 · ' : '测试用例 · ') + record.name,
     testingCaseDrawerBody(record),
     testingCaseDrawerFoot() + returnControl(''),
@@ -720,7 +720,7 @@ function openTestingDefectDrawer(id, mode) {
   if (state.role === 'systemTester' && state.testingDefectMode === 'create') record.kind = 'system';
   const system = record.kind === 'system';
   const editable = system ? canExecuteTest('system') : state.role === 'tester';
-  openDrawer(
+  openDocumentDrawer(
     (state.testingDefectMode === 'create' ? '新建缺陷 · ' : '缺陷详情 · ') + record.name,
     '<div' +
       (system && editable ? ' data-edit-system-defect' : '') +

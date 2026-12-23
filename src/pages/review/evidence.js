@@ -1,6 +1,6 @@
 /** 检视证据抽屉与分类资产列表（V43）。 */
 import { getDevReview } from '../../store/lifecycle.js';
-import { openDrawer } from '../../components/overlays.js';
+import { openDocumentDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { esc } from '../../core/dom.js';
 import { project } from '../../store/state.js';
@@ -79,7 +79,7 @@ function openDesignEvidence() {
       })
       .join('') +
     '</div>';
-  openDrawer('设计依据 · 文档目录', '<div class="review-evidence-detail">' + html + '</div>');
+  openDocumentDrawer('设计依据 · 文档目录', '<div class="review-evidence-detail">' + html + '</div>');
 }
 
 /** V43 检视证据抽屉 */

@@ -3,7 +3,7 @@ import { feedbackList } from '../../features/test-feedback.js';
 import { can } from '../../domain/permissions.js';
 import { getDevReview } from '../../store/lifecycle.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, modalForm, openDrawer } from '../../components/overlays.js';
+import { closeDrawer, modalForm, openDocumentDrawer, openDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { esc, tag } from '../../core/dom.js';
 import { latestAiRun, getDevReadiness } from '../../features/dev-review.js';
@@ -162,7 +162,7 @@ function openDevelopmentReport(id, mode) {
   state.devSelected = id || state.devReports[0].id;
   if (state.devReportMode === 'create') state.devDraft = null;
   var report = developmentCurrentReport();
-  openDrawer(
+  openDocumentDrawer(
     (state.devReportMode === 'create' ? '新建自测报告' : '自测报告详情 · ') + report.title,
     developmentReportBody(report),
     developmentReportFoot(),

@@ -27,7 +27,7 @@ function versions(key, d) {
 }
 export function documentPanel(key, d, readonly) {
   const history = versions(key, d);
-  return `<div class="wf-doc" data-document="${esc(key)}"><div class="wf-wrap">${btn('full', '全屏')}<select class="input" id="doc-version">${options(
+  return `<div class="wf-doc" data-document="${esc(key)}"><div class="wf-wrap"><select class="input" id="doc-version">${options(
     history.map((_, i) => i),
     0,
     (i) => history[i].version,
@@ -52,15 +52,15 @@ export function initPreReview() {
   const drawer = document.querySelector('#drawerBody');
   new MutationObserver(() => {
     for (const box of drawer.querySelectorAll('[data-v491-doc],.approval-decision')) {
-      if (!box.querySelector('[data-wf=full]'))
-        box.insertAdjacentHTML('afterbegin', btn('full', '全屏') + btn('download', '下载当前版本'));
+      if (!box.querySelector('[data-wf=download]'))
+        box.insertAdjacentHTML('afterbegin', btn('download', '下载当前版本'));
     }
   }).observe(drawer, { childList: true, subtree: true });
   window.addEventListener(
     'click',
     (e) => {
       const b = e.target.closest(
-        '[data-wf=full],[data-wf=download],[data-wf=pre-note],[data-wf=pre-resolve],[data-req-action=submit],[data-design-drawer-action=submit]',
+        '[data-wf=download],[data-wf=pre-note],[data-wf=pre-resolve],[data-req-action=submit],[data-design-drawer-action=submit]',
       );
       if (!b) return;
       const box = drawer.querySelector('[data-document]'),
@@ -82,17 +82,6 @@ export function initPreReview() {
       const root =
         drawer.querySelector('[data-v47-rich]') || b.closest('[data-v491-doc],.approval-decision');
       if (!root) return;
-      if (a === 'full') {
-        if (box) {
-          const host = box.parentElement;
-          host.classList.toggle('wf-full');
-          b.textContent = host.classList.contains('wf-full') ? '退出全屏' : '全屏';
-        } else {
-          root.classList.toggle('wf-full');
-          b.textContent = root.classList.contains('wf-full') ? '退出全屏' : '全屏';
-        }
-        return;
-      }
       if (a === 'download') {
         if (!d)
           return download(

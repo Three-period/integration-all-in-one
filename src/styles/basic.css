@@ -28,9 +28,37 @@
   gap: 6px;
   margin-bottom: 14px;
 }
-.wf-basic .card-head span {
-  color: #607089;
+.wf-basic .card-head > b,
+.wf-basic .wf-group {
   font-size: var(--type-body);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.modal:has(.wf-basic[data-creating]) {
+  width: min(1120px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal:has([data-creating]) .modal-body {
+  overflow: auto;
+  background: #f6f8fc;
+}
+.modal:has([data-creating]) :is(.modal-head, .modal-foot) {
+  flex-shrink: 0;
+}
+.wf-basic[data-creating] {
+  margin-bottom: 0;
+}
+.project-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  background: white;
+  padding: 12px 16px;
+  margin: 0;
+  border-radius: 8px;
+  box-shadow: 0 -4px 12px #1b35540a;
 }
 .wf-basic input[type='checkbox'] {
   accent-color: #236cdf;
@@ -61,10 +89,6 @@
   .wf-basic .v47-field {
     grid-column: 1/-1;
   }
-  .wf-basic .card-head span {
-    font-size: var(--type-compact);
-    line-height: 1.6;
-  }
 }
 .wf-basic .v47-field :is(input, select, textarea) {
   min-width: 0;
@@ -79,7 +103,6 @@
   margin: 18px 0 14px;
   padding-top: 16px;
   border-top: var(--divider);
-  font-size: var(--type-title);
   grid-column: 1/-1;
 }
 .wf-basic .v47-form > .wf-group {

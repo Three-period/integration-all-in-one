@@ -9,7 +9,7 @@ import {
 import { requiredDesignDocs } from '../../features/lifecycle-flow.js';
 import { renderTestPlan, saveTestPlan } from '../../features/design-test-plan.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, modalForm, openDrawer, openModal } from '../../components/overlays.js';
+import { closeDrawer, modalForm, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { state } from '../../store/state.js';
@@ -490,7 +490,7 @@ function openDesignDrawer(id, mode) {
   if (state.designDrawerMode === 'create') state.designDraft = null;
   var record = App.designCurrentRecord();
   state.designSelected = record.id;
-  openDrawer(
+  openDocumentDrawer(
     (state.designDrawerMode === 'create' ? '新建设计文档 · ' : '设计文档 · ') + record.title,
     designDrawerBody(record),
     App.designDrawerFoot(),

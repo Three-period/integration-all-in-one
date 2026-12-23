@@ -37,7 +37,7 @@ import { projectFeedback } from './test-feedback.js';
 import { approvalRequests, getFlow, getVersionAnchor, stageDocs } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
-import { closeDrawer, closeModal, openDrawer, openModal } from '../components/overlays.js';
+import { closeDrawer, closeModal, openDocumentDrawer, openModal } from '../components/overlays.js';
 import { renderApprovalDetail } from './approval-detail.js';
 import { showToast } from '../components/toast.js';
 import { projects } from '../data/projects.js';
@@ -767,7 +767,7 @@ function approvalMaterial(req, record) {
 
 function showApprovalDetail(req, selectedReport) {
   const material = approvalMaterial(req);
-  openDrawer(
+  openDocumentDrawer(
     APPROVAL_TITLES[req.stage] + ' · ' + req.deliverable.title,
     renderApprovalDetail(req, material, project().name, selectedReport),
     material && mine(req) ? decisionButtons(req) : '<div></div>',

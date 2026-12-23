@@ -9,6 +9,8 @@ import { ACCOUNTS } from '../../data/accounts.js';
 import { ROLE_LABELS } from '../../domain/permissions.js';
 import { designDocTypes } from '../../domain/stages.js';
 import {
+  standardTeam,
+  defaultApprovers,
   effectiveType,
   manager,
   profile,
@@ -37,7 +39,102 @@ const labels = {
   testing: '测试',
   systemTesting: '整机测试',
 };
-export function typeSelector(p) {
+function renderProjectFormFields(p) {
+  var options = [
+    ['name', '项目名称', true, p.name || '', 'text'],
+    ['creator', '创建人', true, p.creator || p.owner || state.user.name, 'text'],
+    ['createdAt', '创建日期', true, p.createdAt || new Date().toISOString().slice(0, 10), 'date'],
+    ['start', '计划开始', true, p.start || new Date().toISOString().slice(0, 10), 'date'],
+    [
+      'end',
+      '计划结束',
+      true,
+      p.end || new Date(Date.now() + 86400000 * 90).toISOString().slice(0, 10),
+      'date',
+    ],
+    ['department', '所属部门', true, p.department || '软件一科', 'text'],
+    ['product', '所属产品', true, p.product || '', 'text'],
+    ['parentProject', '所属项目', true, p.parentProject || '', 'text'],
+    ['order', '所属订单', false, p.order || '', 'text'],
+    ['versionTypes', '版本类型（多项用逗号分隔）', true, p.versionTypes || '需求触发', 'text'],
+    ['softwareCode', '软件编码', true, p.softwareCode || '', 'text'],
+    ['softwareType', '软件类型', true, p.softwareType || '', 'text'],
+    ['softwareDescription', '软件描述', true, p.softwareDescription || p.goal || '', 'textarea'],
+    ['upgradeVersion', '归档或升级版本', true, p.upgradeVersion || '', 'text'],
+    ['repo', '仓库路径（GitLab）', true, p.repo || '', 'text'],
+    ['version', '版本号（进入测试时必填）', false, p.version || '', 'text'],
+  ];
+  return (
+    '<div class="v47-form">' +
+    options
+      .map(function (a) {
+        var id = a[0],
+          required = a[2],
+          val = esc(a[3]);
+        var locked = ['creator', 'createdAt'].includes(id);
+        return (
+          (id === 'product' ? '<h4 class="wf-group">产品与软件</h4>' : '') +
+          '<div class="v47-field ' +
+          (id === 'softwareDescription' ? 'full' : '') +
+          '"><label>' +
+          esc(a[1]) +
+          (required ? ' *' : '') +
+          '</label>' +
+          (a[4] === 'textarea'
+            ? '<textarea data-v47-field="' +
+              id +
+              '" ' +
+              (required ? 'required' : '') +
+              '>' +
+              val +
+              '</textarea>'
+            : '<input data-v47-field="' +
+              id +
+              '" type="' +
+              a[4] +
+              '" value="' +
+              val +
+              '" ' +
+              (required ? 'required' : '') +
+              ' ' +
+              (locked ? 'readonly' : '') +
+              '>') +
+          '</div>'
+        );
+      })
+      .join('') +
+    '<h4 class="wf-group">测试范围与项目类别</h4>' +
+    testPathField('needsSingleTest', '是否需要单板测试', p.needsSingleTest) +
+    testPathField('needsLongTest', '是否需要长运测试', p.needsLongTest) +
+    typeSelector(p) +
+    '</div>'
+  );
+}
+
+/** 测试路径：是否需要单板 / 长运测试，未选择时默认需要。 */
+function testPathField(key, label, value) {
+  return (
+    '<div class="v47-field"><label>' +
+    label +
+    '</label><select data-v47-field="' +
+    key +
+    '">' +
+    '<option value="是"' +
+    (value !== '否' ? ' selected' : '') +
+    '>是</option>' +
+    '<option value="否"' +
+    (value === '否' ? ' selected' : '') +
+    '>否</option></select></div>'
+  );
+}
+
+export function readProjectForm(root) {
+  const p = {};
+  for (const e of root.querySelectorAll('[data-v47-field]')) p[e.dataset.v47Field] = e.value.trim();
+  return p;
+}
+
+function typeSelector(p) {
   return `<div class="v47-field"><label>项目类别</label><select data-project-type>${opts(['I', 'II', 'III', 'IV'], p.code ? effectiveType() : 'II', (k) => k + ' 类')}</select></div>`;
 }
 // 成员明细只属于项目概况。基本信息直接编辑岗位对应的人员。
@@ -121,19 +218,26 @@ function teamFields(p, edit) {
     </div></details>`
     : '';
   return `<h3 class="wf-group" id="member-heading">项目组成员</h3><div class="v47-form" id="team-fields">${fields}${settings}</div>
-    <h3 class="wf-group">审核人配置</h3><div class="v47-form" id="reviewers">${reviewerFields(p, effectiveType())}</div>`;
+    <h3 class="wf-group">审核人配置</h3><div class="v47-form" id="reviewers">${reviewerFields(p, p.code ? effectiveType() : 'II')}</div>`;
 }
 
 // 以当前表单为草稿边界。切换成员保留岗位和复盘设置，取消或离开后自动丢弃。
 const drafts = new WeakMap();
 function draftFor(form) {
   if (!drafts.has(form))
-    drafts.set(form, new Map((project().team || []).map((m) => [m.id, { ...m }])));
+    drafts.set(
+      form,
+      new Map(
+        (form.closest('[data-creating]') ? standardTeam() : project().team || []).map((m) => [
+          m.id,
+          { ...m },
+        ]),
+      ),
+    );
   return drafts.get(form);
 }
 
-function readTeam() {
-  const form = document.querySelector('#team-fields');
+function readTeam(form) {
   const draft = draftFor(form);
   const members = new Map();
   const add = (id, role, primary) => {
@@ -191,9 +295,9 @@ function reviewerFields(p, type) {
     .join('');
 }
 
-const readReviewers = () =>
+const readReviewers = (root) =>
   Object.fromEntries(
-    [...document.querySelectorAll('#reviewers [data-reviewer]')].map((c) => [
+    [...root.querySelectorAll('#reviewers [data-reviewer]')].map((c) => [
       c.dataset.reviewer,
       c.value,
     ]),
@@ -201,9 +305,10 @@ const readReviewers = () =>
 
 // 自动勾选仅在本次草稿内跟随审核节点，不能取消用户手动分配的角色。
 function syncReviewers(form, changed) {
-  const team = readTeam();
+  const root = form.closest('.wf-basic');
+  const team = readTeam(form);
   const required = new Set();
-  for (const field of document.querySelectorAll('#reviewers [data-reviewer]')) {
+  for (const field of root.querySelectorAll('#reviewers [data-reviewer]')) {
     if (!field.value) continue;
     const role = eligibleRole(field.value, field.dataset.reviewer, team);
     const input =
@@ -231,8 +336,12 @@ function syncReviewers(form, changed) {
 }
 
 export function teamAction(t) {
-  if (!manager() || !state.editBasic) return;
-  const form = document.querySelector('#team-fields');
+  const root = t.closest('.wf-basic');
+  if (!root) return;
+  const creating = root.hasAttribute('data-creating');
+  if (creating ? state.user.role !== 'project' : !manager() || !state.editBasic) return;
+  const form = root.querySelector('#team-fields');
+  const defaults = creating ? defaultApprovers() : project().reviewers;
   if (!form) return;
   const picker = t.closest('[data-picker]');
   if (picker) {
@@ -248,8 +357,8 @@ export function teamAction(t) {
   if (assignmentChanged) delete t.dataset.fromReview;
   const typeChanged = t.hasAttribute('data-project-type');
   if (typeChanged) {
-    document.querySelector('#reviewers').innerHTML = reviewerFields(
-      { team: readTeam(), reviewers: { ...project().reviewers, ...readReviewers() } },
+    root.querySelector('#reviewers').innerHTML = reviewerFields(
+      { team: readTeam(form), reviewers: { ...defaults, ...readReviewers(root) } },
       t.value,
     );
   }
@@ -259,7 +368,7 @@ export function teamAction(t) {
   const post = form.querySelector('#team-post');
   const retro = form.querySelector('#team-retro');
   const draft = draftFor(form);
-  const team = readTeam();
+  const team = readTeam(form);
   if (picker || typeChanged || t.hasAttribute('data-reviewer')) {
     for (const field of form.querySelectorAll('[data-picker]')) {
       const names = assignment(team, field.dataset.picker);
@@ -276,11 +385,11 @@ export function teamAction(t) {
       retro.value = member.retro ? '1' : '0';
     }
   }
-  if (t !== people) state.basicDirty = true;
+  if (!creating && t !== people) state.basicDirty = true;
   if (assignmentChanged)
-    document.querySelector('#reviewers').innerHTML = reviewerFields(
-      { team, reviewers: { ...project().reviewers, ...readReviewers() } },
-      document.querySelector('[data-project-type]').value,
+    root.querySelector('#reviewers').innerHTML = reviewerFields(
+      { team, reviewers: { ...defaults, ...readReviewers(root) } },
+      root.querySelector('[data-project-type]').value,
     );
 }
 
@@ -299,15 +408,25 @@ export function bindTeamPickers() {
   });
 }
 
-export function saveBasic(values) {
+export function projectAssignments(root) {
+  return {
+    team: readTeam(root.querySelector('#team-fields')),
+    reviewers: readReviewers(root),
+    tags: [...root.querySelectorAll('[data-tag]:checked')].map((e) => e.dataset.tag),
+  };
+}
+
+export function saveBasic() {
   if (!manager() || !state.editBasic) return;
+  const root = document.querySelector('#appView .wf-basic');
+  const values = readProjectForm(root);
+  const { team, reviewers, tags } = projectAssignments(root);
   const p = project(),
-    team = readTeam(),
-    type = document.querySelector('[data-project-type]').value;
+    type = root.querySelector('[data-project-type]').value;
   const warn = (s) => showToast(s, 'warn');
   if (!values.start || !values.end || values.start > values.end) return warn('请检查起止日期');
   if (
-    document.querySelector('.wf-basic :required:invalid') ||
+    root.querySelector(':required:invalid') ||
     Object.keys(values).some((k) => !values[k] && !['order', 'version'].includes(k))
   )
     return warn('请补全必填字段');
@@ -328,7 +447,7 @@ export function saveBasic(values) {
     ...p,
     ...values,
     team,
-    reviewers: { ...p.reviewers, ...readReviewers() },
+    reviewers: { ...p.reviewers, ...reviewers },
     manager: uid(),
   };
   const impact = [];
@@ -375,7 +494,7 @@ export function saveBasic(values) {
   Object.assign(p, next, {
     period: values.start + ' — ' + values.end,
     goal: values.softwareDescription,
-    tags: [...document.querySelectorAll('[data-tag]:checked')].map((e) => e.dataset.tag),
+    tags,
   });
   getFlow().designType = type;
   reassignApprovals(p);
@@ -400,23 +519,26 @@ function journal(p) {
  ${(p.tags || []).map((t) => `<span class="tag blue">${esc(t)}</span>`).join('')}
  ${logs.map((j) => `<div class="wf-log"><span class="tag">${esc(j.kind)}</span> <strong>${esc(j.action)}</strong> · ${esc(nameOf(j.actor))} · ${ROLE_LABELS[j.role] || ''} · ${esc(j.version)} <small>${esc(j.at)}</small><p>${esc(j.detail)}</p></div>`).join('') || '<p>暂无项目记录</p>'}</section>`;
 }
-function basicForm(p, edit) {
+export function newProjectForm() {
+  return projectForm({ team: standardTeam(), reviewers: defaultApprovers() }, true, true);
+}
+function projectForm(p, edit, creating = false) {
   const tags = settings()
     .tags.map(
       (t) =>
         `<label><input type="checkbox" data-tag="${esc(t)}" ${p.tags?.includes(t) ? 'checked' : ''}>${esc(t)}</label>`,
     )
     .join('');
-  const fields = App.renderProjectFormFields(p) + `<div class="wf-wrap">项目标签 ${tags}</div>`;
-  const summary = `<span>${esc(p.code)} · 项目经理 ${esc(p.owner)} · 整机测试${p.flowCuts?.['test:system'] ? '已裁剪' : '保留'}</span>`;
-  const form = card('项目基础信息', fields + teamFields(p, edit), { actions: summary });
-  const foot = edit
-    ? '<div class="form-foot"><button class="btn" data-wf="basic">取消</button><button class="btn primary" data-v47="save-basic">保存项目基础信息</button></div>'
-    : '';
-  return (
-    renderApprovalBar('planning') +
-    `<fieldset class="wf-basic" ${edit ? '' : 'disabled'}>${form}</fieldset>${foot}`
-  );
+  const fields = renderProjectFormFields(p) + `<div class="wf-wrap">项目标签 ${tags}</div>`;
+  const form = card('项目基础信息', fields + teamFields(p, edit));
+  return `<fieldset class="wf-basic" ${creating ? 'data-creating' : ''} ${edit ? '' : 'disabled'}>${form}</fieldset>`;
+}
+function basicForm(p, edit) {
+  const actions = edit
+    ? '<button class="btn" data-wf="basic">取消</button><button class="btn primary" data-v47="save-basic">保存项目基本信息</button>'
+    : '<button class="btn primary" data-wf="edit-basic">编辑项目基本信息</button>';
+  const foot = manager() ? `<div class="form-foot project-form-actions">${actions}</div>` : '';
+  return renderApprovalBar('planning') + projectForm(p, edit) + foot;
 }
 function renderProjectBasic() {
   const p = project(),
@@ -425,7 +547,6 @@ function renderProjectBasic() {
   const tabs = `<div class="seg-tabs">
     <button class="seg-tab ${log ? '' : 'active'}" data-wf="basic">基本信息</button>
     <button class="seg-tab ${log ? 'active' : ''}" data-wf="log">项目日志</button>
-    ${!log && manager() && !edit ? '<button style="margin-left:auto" class="btn primary" data-wf="edit-basic">编辑基本信息</button>' : ''}
   </div>`;
   return renderProjectShell(tabs + (log ? journal(p) : basicForm(p, edit)));
 }

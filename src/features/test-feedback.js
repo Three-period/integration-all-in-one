@@ -10,7 +10,7 @@ import {
   getDevReview,
   getFlow,
 } from '../store/lifecycle.js';
-import { closeDrawer, closeModal, openDrawer, openModal } from '../components/overlays.js';
+import { closeDrawer, closeModal, openDocumentDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { canExecuteTest, canReturnTest } from './test-stage-access.js';
 import { getReleaseGate } from './version-anchor.js';
@@ -117,7 +117,7 @@ function feedbackRounds(rounds) {
 }
 
 export function openFeedbackDetail(row) {
-  openDrawer(
+  openDocumentDrawer(
     '缺陷反馈 · ' + row.id,
     '<div class="review-evidence-detail">' +
       line('所属项目', row.project) +
@@ -231,7 +231,7 @@ function openVersion(d, commit) {
         }
       : null);
   if (!record) return;
-  openDrawer(
+  openDocumentDrawer(
     'GitLab 版本 · ' + commit,
     '<div class="review-evidence-detail">' + renderCommitDetails(d, commit, record) + '</div>',
     undefined,

@@ -192,7 +192,8 @@ try {
     await tab('members');
     const memberFonts = await check('members', team, titleNameDetail);
     same('member field and overview name', teamFonts.name[0], memberFonts.name[0]);
-    same('team form and overview headings', teamFonts.heading[0], memberFonts.heading[0]);
+    same('project form heading and field size', teamFonts.heading[0], 14);
+    same('overview card heading', memberFonts.heading[0], 16);
     await tab('plans');
     const planFonts = await check('plans', plans, [
       ['heading', 'name'],

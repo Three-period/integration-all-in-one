@@ -2,7 +2,7 @@ import { bugBlank, ensureBugRecords } from '../../store/bugs.js';
 import { openFeedbackDetail } from '../../features/test-feedback.js';
 /** 项目调整 — 缺陷管理（V1.6）。 */
 import { App } from '../../core/app.js';
-import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { setView } from '../../core/navigation.js';
@@ -396,7 +396,7 @@ function openBugDrawer(id, mode) {
   if (state.bugMode === 'create') state.bugDraft = bugBlank();
   var r = bugCurrent();
   if (r.testFeedback) return openFeedbackDetail(r);
-  openDrawer(
+  openDocumentDrawer(
     state.bugMode === 'create' ? '新建缺陷' : '缺陷详情 · ' + r.id,
     bugDrawerBody(r),
     bugDrawerFoot(r),

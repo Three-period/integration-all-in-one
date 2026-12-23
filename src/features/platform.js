@@ -242,7 +242,7 @@ export function initPlatform() {
   bindTeamPickers();
   document.addEventListener('input', (e) => {
     if (isAdmin() && e.target.matches('[data-admin-search]')) filterAdmin(e.target.value);
-    if (e.target.closest('.wf-basic') && e.target.id !== 'team-person') state.basicDirty = true;
+    if (e.target.closest('#appView .wf-basic') && e.target.id !== 'team-person') state.basicDirty = true;
   });
   document.addEventListener('change', ({ target: t }) => {
     if (t.id === 'task-month' && t.value !== '') {

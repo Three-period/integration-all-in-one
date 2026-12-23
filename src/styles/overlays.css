@@ -103,7 +103,11 @@
   justify-content: flex-end;
   gap: 8px;
 }
+body:has(.project-form-actions, .drawer.show.wf-full) .toast-root {
+  bottom: 84px;
+}
 .toast-root {
+  pointer-events: none;
   position: fixed;
   right: 25px;
   bottom: 24px;

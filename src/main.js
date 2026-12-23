@@ -1,3 +1,4 @@
+import { initDocumentView } from './components/document-view.js';
 import { initPreReview } from './features/pre-review.js';
 import { initPlatform } from './features/platform.js';
 
@@ -138,7 +139,7 @@ const bootSequence = [
   initReadonlyReportDrawers, // V54.1 报告抽屉只读
   initDocumentTools,
   initReviewProcess, // V56 检视流程 V5
-  initPreReview,initPlatform,() => App.render(), // 所有模块注册完成后首次渲染
+  initDocumentView,initPreReview,initPlatform,() => App.render(), // 所有模块注册完成后首次渲染
 ];
 
 setBoot(() => bootSequence.forEach((step) => step()));

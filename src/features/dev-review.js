@@ -3,7 +3,7 @@ import { normalizeMockDocument, registerDocumentTools } from '../components/docu
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
 import { getDevPrep, getDevReview, getFlow, getVersionAnchor } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
-import { closeDrawer, openDrawer, openModal } from '../components/overlays.js';
+import { closeDrawer, openDocumentDrawer, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { esc } from '../core/dom.js';
 import {
@@ -150,7 +150,7 @@ export function devPanel(title, body, actions) {
 }
 
 function openDevDrawer(title, body, foot) {
-  openDrawer(
+  openDocumentDrawer(
     title,
     '<div class="v35-root">' + body + '</div>',
     '<div class="v35-drawer-foot">' + (foot || devButton('关闭', 'close')) + '</div>',
@@ -785,7 +785,7 @@ export function initDevReview() {
       const records = Array.from(smoke ? d.smokes : d.selfTests).reverse();
       const prep = smoke ? d.prep?.smoke : d.prep?.self;
       if (prep) records.unshift({ ...prep, commit: '待提交 Commit', owner: d.developer });
-      openDrawer(
+      openDocumentDrawer(
         smoke ? '冒烟测试记录' : '自测报告',
         (smoke ? devPanel('冒烟测试方案', renderSmokePlan()) : '') +
           (records

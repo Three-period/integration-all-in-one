@@ -5,7 +5,7 @@ import {esc as encode} from '../core/dom.js'
 /** 全局事件：data-nav / data-action 点击分发与页面级事件绑定。 */
 import { acknowledgeWorkflowNotice, myTestingTasks } from '../features/testing-tasks.js';
 import { App } from '../core/app.js';
-import { closeDrawer, modalForm, openDrawer, openModal } from '../components/overlays.js';
+import { closeDrawer, closeModal, modalForm, openDocumentDrawer, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { $, $$, tag } from '../core/dom.js';
 import { projectView, setView } from '../core/navigation.js';
@@ -205,25 +205,6 @@ export function bindGlobal() {
       case 'open-notifications':
         if(isAdmin())adminMessages();else openDrawer('通知中心',personalWidgets().notices)
         break
-      case 'new-project':
-        openModal(
-          'project',
-          '新建项目',
-          modalForm('project', [
-            { label: '项目名称', required: true, placeholder: '输入项目名称' },
-            { label: '项目类型', required: true, select: true },
-            { label: '负责人', required: true, placeholder: '选择负责人' },
-            { label: '计划起止时间', required: true, placeholder: '选择日期范围' },
-            { label: '所属部门', select: true },
-            {
-              label: '项目描述',
-              area: true,
-              wide: true,
-              placeholder: '描述项目目标、范围和交付物',
-            },
-          ]),
-        );
-        break;
       case 'edit-project':
         openDrawer(
           '编辑项目',
@@ -299,7 +280,7 @@ export function bindGlobal() {
         );
         break;
       case 'self-test':
-        openDrawer(
+        openDocumentDrawer(
           '自测记录 · 高并发消息队列优化',
           `<div class="notice"><i>✓</i><span>全部自测项通过后，任务才允许流转为“待测试”。</span></div><div class="card table-wrap"><table class="table"><thead><tr><th>测试项</th><th>测试步骤</th><th>预期结果</th><th>实际结果</th><th>结果</th></tr></thead><tbody><tr><td>高并发消息上报</td><td>模拟 1000 台设备</td><td>无丢包</td><td>无丢包</td><td>${tag('通过', 'green')}</td></tr><tr><td>异常重试</td><td>断开网络 30 秒</td><td>自动恢复</td><td>自动恢复</td><td>${tag('通过', 'green')}</td></tr></tbody></table></div>`,
         );
@@ -477,7 +458,7 @@ export function bindGlobal() {
         break;
       case 'open-audit': state.basicTab='log';setView('project-basic');break;
       case 'close-modal':
-        $('#modalRoot').classList.remove('show');
+        closeModal();
         break;
       case 'modal-save':
         $('#modalRoot').classList.remove('show');
@@ -487,7 +468,7 @@ export function bindGlobal() {
         closeDrawer();
         break;
       case 'open-doc':
-        openDrawer(
+        openDocumentDrawer(
           '文档预览 · 软件规格书 V1.3',
           `<div class="doc-preview"><h3>软件规格书</h3><p><b>1. 文档目标</b></p><p>本规格书定义智能温控平台 V2.6 的核心软件能力、设备接入协议与能耗分析要求。</p><p><b>2. 功能范围</b></p><p>支持设备注册、状态上报、<mark>断线自动重连</mark>、能耗数据聚合与按区域筛选。</p><p><b>3. 评审状态</b></p><p>评审通过 · 当前版本 V1.3 · 上一版本 V1.2 可回溯</p></div><div class="detail-section"><h4>版本历史</h4><div class="config-row"><span>V1.3 · 08-08 · 何盈</span><span>${tag('当前', 'green')}</span></div><div class="config-row"><span>V1.2 · 08-06 · 何盈</span><button class="op" data-action="open-version">查看</button></div><div class="config-row"><span>V1.0 · 07-01 · 王凯</span><button class="op" data-action="open-version">查看</button></div></div>`,
         );

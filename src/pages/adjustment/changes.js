@@ -1,6 +1,6 @@
 /** 项目调整 — 变更管理（V1.4）。 */
 import { App } from '../../core/app.js';
-import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { setView } from '../../core/navigation.js';
@@ -548,7 +548,7 @@ function openChangeDrawer(id, mode) {
   state.changeTab = 'detail';
   if (state.changeMode === 'create') state.changeDraft = changeBlank();
   var r = changeCurrent();
-  openDrawer(
+  openDocumentDrawer(
     state.changeMode === 'create' ? '新建变更' : '变更详情 · ' + r.id,
     changeDrawerBody(r),
     changeDrawerFoot(),

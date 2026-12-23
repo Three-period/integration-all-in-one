@@ -1,3 +1,4 @@
+import { fullscreenButton } from '../../components/document-view.js';
 import {members} from './basic.js'
 import {gantt,plans} from './plans.js'
 /** 项目概况：仪表盘、甘特图、成员与文档。 */
@@ -7,7 +8,7 @@ import { renderProjectShell } from './shell.js';
 import { releaseHistory } from '../../domain/release-gate.js';
 import { getVersionAnchor } from '../../store/lifecycle.js';
 import { archivedCommitLink } from '../../features/test-feedback.js';
-import { closeDrawer, openDrawer } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer } from '../../components/overlays.js';
 import { project,state } from '../../store/state.js';
 import { THERMAL_MATERIAL_SAMPLES } from '../../data/project-materials-sample.js';
 
@@ -208,7 +209,7 @@ export function openMaterialPackage(
 ) {
   if (!record) return;
   const groups = archiveDocumentGroups(record).filter(([, docs]) => docs.length);
-  openDrawer(
+  openDocumentDrawer(
     '版本资料 · ' + record.version,
     '<div class="card-pad archived-project-docs material-package"><h3 class="section-title">文档</h3><div class="doc-list">' +
       (groups
@@ -324,9 +325,9 @@ function materialsByType(records, selection) {
   return (
     '<div class="card doc-layout archived-project-docs"><nav class="doc-tree" aria-label="资料目录">' +
     tree +
-    '</nav><section class="doc-main"><h3 class="section-title">' +
+    '</nav><section class="doc-main" data-document-page><div class="document-heading"><h3 class="section-title">' +
     esc(code ? '代码' : type || '文档') +
-    '</h3><div class="doc-list">' +
+    '</h3>' + fullscreenButton() + '</div><div class="doc-list">' +
     (rows || '<p class="mini-note">暂无已归档资料</p>') +
     '</div></section></div>'
   );
