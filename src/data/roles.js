@@ -7,7 +7,7 @@ export const roles = ROLE_LABELS;
 export const widgetMeta = {
   notices: ['项目通知', ''],
   summary: ['数据摘要', '本人参与项目与关键指标'],
-  todo: ['我的待办', '个人备忘与到期提醒'],
+  todo: ['我的待办', '个人待办'],
   activity: ['最近动态', '@我的评论与对象变更'],
   projects: ['我的项目', '本人负责或参与的项目'],
   requirements: ['需求进展', '负责或参与项目的需求状态'],

@@ -22,7 +22,7 @@ export const go = (t, caption = '去办理', style = 'op') =>
   `<button class="${style}" data-wf="go-task" data-stamp="${esc(taskStamp(t))}" data-pid="${esc(t.id)}" data-key="${esc(t.key)}">${caption}</button>`;
 export function personalTodo() {
   const memos = preference('memos', []);
-  return `<div class="wf-wrap"><input class="input" id="memo" aria-label="个人备忘" placeholder="添加个人备忘"><input class="input" id="reminder" type="datetime-local" aria-label="提醒时间">${btn('memo', '添加')}</div>${memos.map((m, i) => `<div class="mini-list-row"><div class="grow">${esc(m.text)}<small>${!m.done && new Date(m.time) <= new Date() ? '到期提醒 · ' : ''}${esc(m.time)}</small></div>${m.done ? '已完成' : btn('memo-done', '完成', i, 'op')}</div>`).join('')}`;
+  return `<div class="wf-wrap"><input class="input" id="memo" aria-label="个人待办" placeholder="添加个人待办"></div>${memos.map((m, i) => `<div class="mini-list-row"><div class="grow">${esc(m.text)}</div>${m.done ? '已完成' : btn('memo-done', '完成', i, 'op')}</div>`).join('')}`;
 }
 
 export function personalWidgets() {

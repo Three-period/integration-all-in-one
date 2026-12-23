@@ -541,3 +541,5 @@
   border-radius: 6px;
   margin-top: 10px;
 }
+
+.change-table :is(th,td), .risk-table :is(th,td), .bug-table :is(th,td), .change-table .cell-title, .risk-table .risk-title, .bug-table .bug-title { font-size: var(--type-compact); }

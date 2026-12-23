@@ -15,7 +15,7 @@ import { project } from '../store/state.js';
 function permitted(el) {
   const a = el.dataset,
     p = project();
-  if (a.wf?.startsWith('settings-')) return isAdmin();
+  if (a.wf?.startsWith('settings-') || a.wf === 'field-add-confirm') return isAdmin();
   if (isAdmin()) return false;
   if (a.v47 === 'create-project') return state.user.role === 'project';
   if (
@@ -80,7 +80,7 @@ const storageKey = 'rd-platform:workflow:v1:' + new URL('.', document.baseURI).p
 // Existing handlers own all decisions and stage transitions. Only commands that
 // commit business data need to enter the cross-tab transaction.
 const commands = {
-  wf: 'settings-people settings-fields settings-tags settings-notices note private generate save-task save-bulk draft preview publish urge go-task finish pre-note pre-resolve download',
+  wf: 'field-add-confirm settings-people settings-fields settings-tags settings-notices note private generate save-task save-bulk draft preview publish urge go-task finish pre-note pre-resolve download',
   action: 'confirm-delete-project open-testing-sample open-testing-task',
   feedback: 'submit close-verified',
   'approval-action': 'submit confirm',
@@ -165,7 +165,7 @@ export function initWorkflowSync() {
     const mark = (sel) => document.querySelectorAll(sel).forEach((e) => staleControls.add(e));
     const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
     if (isAdmin() && changed(previous.records?.configuration, next.records?.configuration))
-      mark('[data-wf^="settings-"]');
+      mark('[data-wf^="settings-"],[data-wf="field-add-confirm"]');
     if (!a || !b) return;
     if (
       changed(a.team, b.team) ||

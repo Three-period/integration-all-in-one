@@ -160,7 +160,7 @@ export function plans() {
         `<span class="tag ${tone}">${status(t)}</span>`,
         `<span class="${day.startsWith('逾期') ? 'down' : ''}">${esc(day)}</span>`,
         `<span class="wf-result" title="${esc(info)}">${esc(info)}</span>`,
-        `<div class="wf-actions">${btn('task-info', '详情', t.key, 'op')}${ops}</div>`,
+        `<div class="wf-actions">${ops}</div>`,
       ],
       { 'data-plan-key': t.key, tabindex: -1 },
     );
@@ -172,7 +172,7 @@ export function plans() {
     empty: `<div class="wf-empty">${rows.length ? '没有匹配的任务' : manage ? '点击“生成计划”，按项目流程安排主责与时间' : '项目经理发布后将显示各阶段任务'}</div>`,
   });
   return `<section class="req-list-panel wf-plans">
-  ${heading(draft ? '计划草稿' : '项目计划', actions, { className: 'wf-plan-head', titleTag: 'strong' })}
+  ${actions ? '<div class="wf-plan-head">' + actions + '</div>' : ''}
   <div class="wf-wrap wf-filters"><input class="input" data-filter="q" aria-label="搜索任务名称" value="${esc(f.q)}" placeholder="搜索任务名称">${filter}${btn('reset-filter', '重置')}<span class="wf-count" aria-live="polite">共 ${filtered.length} 项</span></div>
   <div class="plan-error" role="alert" hidden></div>
   ${table}</section>`;

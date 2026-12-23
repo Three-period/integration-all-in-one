@@ -13,7 +13,7 @@ const schema = {
   plan: '节点 任务名 角色 主责 计划开始 计划截止 实际开始 实际完成 状态 时效 结果摘要',
 };
 export function fields(key) {
-  return schema[key].split(' ').map((label, index) => {
+  const builtin = schema[key].split(' ').map((label, index) => {
     const id = key + '-' + index;
     return {
       label,
@@ -26,6 +26,7 @@ export function fields(key) {
       index,
     };
   });
+  return [...builtin, ...Object.entries(settings().fields).filter(([, f]) => f.custom && f.list === key).map(([id, f], i) => ({ ...f, id, originalLabel: f.originalLabel || f.label, index: builtin.length + i }))];
 }
 function columns(key) {
   const all = fields(key).filter((f) => f.enabled);
@@ -42,17 +43,28 @@ export function applyColumns(root) {
     const body = table.tBodies[0];
     if (!head || !body || head.cells.length !== schema[key].split(' ').length + 1) continue;
     const { picked } = columns(key);
-    const last = head.cells[head.cells.length - 1];
-    last.innerHTML = btn('columns', '表头自定义设置', key, 'req-column-settings');
+    // 设置入口与重置同行；筛选面板未展开时保留在上方工具栏。
+    const panel = table.closest('.req-list-panel') || table.closest('.page');
+    const reset = panel?.querySelector('[data-wf="reset-filter"],[data-wf="clear-projects"],[data-design-page-action="clear-filters"],[data-req-page-action="clear-filters"]');
+    const toolbar = reset?.parentElement || panel?.querySelector('.req-create-row,.toolbar');
+    const control = btn('columns', '表头自定义设置', key, 'btn req-column-settings');
+    if (toolbar) {
+      if (reset) reset.insertAdjacentHTML('afterend', control);
+      else toolbar.insertAdjacentHTML('beforeend', control);
+    }
+    const builtinCount = schema[key].split(' ').length;
+    const keepActions = key === 'portfolio' || (key === 'plan' && [...body.rows].some((row) => row.lastElementChild?.querySelector('[data-wf="edit-task"],[data-wf="urge"]')));
     if (!body.rows.length || !picked.length)
-      body.innerHTML = `<tr><td colspan="${picked.length + 1}">${picked.length ? '没有匹配的记录' : '无可见字段'}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${Math.max(1, picked.length + Number(keepActions))}">${picked.length ? '没有匹配的记录' : '无可见字段'}</td></tr>`;
     for (const row of [head, ...body.rows]) {
       if (row.cells.length === 1) {
-        row.cells[0].colSpan = picked.length + 1;
+        row.cells[0].colSpan = Math.max(1, picked.length + Number(keepActions));
         continue;
       }
-      for (const [i, cell] of [...row.cells].entries()) {
-        if (cell === row.lastElementChild) continue;
+      const original = [...row.cells];
+      const actionCell = original[builtinCount];
+      for (const [i, cell] of original.entries()) {
+        if (i === builtinCount) continue;
         const field = picked.find((f) => f.index === i);
         if (!field) cell.remove();
         else if (row === head) {
@@ -60,6 +72,14 @@ export function applyColumns(root) {
           cell.title = field.description;
         }
       }
+      for (const f of picked.filter((f) => f.custom)) {
+        const cell = document.createElement(row === head ? 'th' : 'td');
+        cell.textContent = row === head ? f.label : '—';
+        if (row === head) cell.title = f.description || '';
+        row.insertBefore(cell, actionCell || null);
+      }
+      if (!keepActions) actionCell?.remove();
+      else if (row === head && actionCell) actionCell.textContent = '操作';
     }
     table.style.tableLayout = 'auto';
   }

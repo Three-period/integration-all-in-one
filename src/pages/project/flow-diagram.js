@@ -415,6 +415,8 @@ function forwardEdges(isTestEnabled) {
     toCoding('detailReviewII', LANES[1]),
     toCoding('detailReviewIII', LANES[2]),
     toCoding('noDesign', LANES[3]),
+    { from: 'testPlan', to: 'coding', via: [[c2(0) + 40, TEST_PLAN_Y], [c2(0) + 40, 57], [c3(0), 57]] },
+    { from: 'testPlan', to: 'smoke', via: [[c2(0) + 54, TEST_PLAN_Y - 12], [c2(0) + 54, 42], [c3(2), 42]] },
     { from: 'coding', to: 'versionHandoff' },
     { from: 'versionHandoff', to: 'smoke' },
     ...(isTestEnabled('single')

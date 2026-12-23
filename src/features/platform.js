@@ -53,16 +53,15 @@ function saveSettings(a) {
     closeDrawer();
     state.adminDept = '';
   }
-  if (a === 'settings-tags')
-    s.tags = [
-      ...new Set(
-        document
-          .querySelector('#tags')
-          .value.split(/[、,，]/)
-          .map((v) => v.trim())
-          .filter(Boolean),
-      ),
-    ];
+  if (a === 'settings-tags') {
+    const existing = [...document.querySelectorAll('[data-config-tag]')].map((el) => ({ label: el.dataset.configTag, enabled: el.checked }));
+    const newLabels = document.querySelector('#tags').value.split(/[、,，]/).map((v) => v.trim()).filter(Boolean);
+    for (const label of new Set(newLabels)) {
+      if (!existing.some((item) => item.label === label)) existing.push({ label, enabled: true });
+    }
+    s.tagOptions = existing;
+    s.tags = existing.filter((item) => item.enabled).map((item) => item.label);
+  }
   if (a === 'settings-fields') {
     const next = {};
     for (const tr of document.querySelectorAll('[data-field-id]')) {
@@ -70,6 +69,7 @@ function saveSettings(a) {
       if (!x.value.trim()) return showToast('显示名不可为空', 'warn');
       if (!fields(state.fieldList).some((f) => f.id === tr.dataset.fieldId)) return;
       next[tr.dataset.fieldId] = {
+        ...s.fields[tr.dataset.fieldId],
         label: x.value.trim(),
         description: y.value,
         enabled: z.checked,
@@ -186,6 +186,20 @@ function act(el) {
     closeDrawer();
     return App.render();
   }
+  if (a === 'field-add' && isAdmin() && state.view === 'settings' && state.configTab === 2)
+    return openModal('field-add', '增加字段 · ' + document.querySelector('#field-list').selectedOptions[0].textContent, '<div class="wf-form"><label>字段名称<input class="input" id="new-field-name" maxlength="40" placeholder="请输入字段名称"></label><label>字段说明<input class="input" id="new-field-description" placeholder="选填"></label></div>', btn('dismiss', '取消') + btn('field-add-confirm', '新增', '', 'btn primary'));
+  if (a === 'field-add-confirm' && isAdmin() && state.view === 'settings' && state.configTab === 2) {
+    const label = document.querySelector('#new-field-name')?.value.trim();
+    if (!label) return showToast('请输入字段名称', 'warn');
+    if (fields(state.fieldList).some((f) => f.label === label)) return showToast('字段名称已存在', 'warn');
+    const s = settings();
+    const id = state.fieldList + '-custom-' + Date.now();
+    s.fields[id] = { list: state.fieldList, custom: true, originalLabel: label, label, description: document.querySelector('#new-field-description')?.value || '', enabled: false, initial: true };
+    s.audit.unshift({ title: '新增列表字段', detail: label + ' · 待启用', by: profile('admin').name, time: new Date().toLocaleString('zh-CN') });
+    closeModal();
+    App.render();
+    return showToast('字段已新增，请启用并保存');
+  }
   if (a.startsWith('settings-')) return saveSettings(a);
   if (isAdmin() && !['memo', 'memo-done', 'month'].includes(a)) return adminAction(a, k, el);
   if (['columns', 'defaults', 'column-save'].includes(a)) return columnAction(a, k);
@@ -206,7 +220,7 @@ function act(el) {
     if (a === 'memo') {
       const text = document.querySelector('#memo').value.trim();
       if (!text) return;
-      arr.unshift({ text, time: document.querySelector('#reminder').value });
+      arr.unshift({ text });
     } else if (arr[k]) arr[k].done = true;
     preference('memos', [], arr);
     return App.render();
@@ -240,6 +254,7 @@ export function initPlatform() {
     if (e.target.closest('#appView .wf-basic') && e.target.id !== 'team-person') state.basicDirty = true;
   });
   document.addEventListener('change', ({ target: t }) => {
+    if (t.hasAttribute('data-doc-tag')) { preference('doc-tag:' + t.dataset.docTag, '', t.value); return App.render(); }
     if (t.id === 'task-month' && t.value !== '') {
       state.calendarShift = Number(t.value);
       return App.render();

@@ -70,19 +70,20 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   align-items: center;
   gap: 8px 3em;
   column-gap: 3ic;
-  font-size: var(--type-body);
+  font-size: var(--type-title);
 }
 .approval-bar h3 {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: var(--type-body);
+  font-size: var(--type-title);
 }
+.approval-bar-main .tag { font-size: var(--type-body); }
 .approval-bar-head p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: var(--type-compact);
+  font-size: var(--type-body);
 }
 .approval-bar-actions {
   display: flex;

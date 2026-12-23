@@ -182,8 +182,8 @@ function dictionary() {
     key = state.fieldList;
   return (
     card(
-      '项目标签',
-      `<div class="mg-tools"><input class="input" id="tags" aria-label="项目标签" value="${esc(s.tags.join('、'))}">${btn('settings-tags', '保存标签')}</div>`,
+      '标签管理',
+      `<div class="mg-tools"><input class="input" id="tags" aria-label="新增标签" placeholder="输入新增标签（多个用逗号分隔）">${btn('settings-tags', '保存标签')}</div>` + table(['标签名称', '启用'], (s.tagOptions || s.tags.map((label) => ({label, enabled: true}))).map((item) => row([esc(item.label), `<input type="checkbox" aria-label="启用${esc(item.label)}" data-config-tag="${esc(item.label)}" ${item.enabled ? 'checked' : ''}>`]))),
     ) +
     card(
       '列表字段',
@@ -205,7 +205,7 @@ function dictionary() {
             ),
           ),
         ),
-      btn('settings-fields', '保存字段', '', 'btn primary'),
+      '<div class="mg-tools">' + btn('field-add', '增加字段') + btn('settings-fields', '保存字段', '', 'btn primary') + '</div>',
     )
   );
 }
@@ -321,8 +321,8 @@ function home() {
     .map((d) => [d, staff().filter((p) => p.department === d).length])
     .sort((a, b) => b[1] - a[1]);
   return wrap(
-    stats +
-      `<div class="mg-grid">${card('管理工作', jobs(), tag('个人检查清单', 'blue'))}${card('常用功能', shortcuts)}${card('部门人员分布', bars.map(([d, n]) => `<div class="mg-bar"><span>${esc(d)}</span><div><i style="width:${(n / staff().length) * 100}%"></i></div><strong>${n} 人</strong></div>`).join(''), jump(0, '查看人员'))}${card('我的待办', personalTodo(), '', 'mg-todo')} </div>` +
+    card('数据摘要', stats, '', 'mg-home-summary') +
+      `<div class="mg-grid">${card('管理工作', jobs(), tag('个人检查清单', 'blue'))}${card('常用功能', shortcuts)}${card('部门人员分布', bars.map(([d, n]) => `<div class="mg-bar"><span>${esc(d)}</span><div><i style="width:${(n / staff().length) * 100}%"></i></div><strong>${n} 人</strong></div>`).join(''), jump(0, '查看人员'))}${card('我的待办', personalTodo(), btn('memo', '添加'), 'mg-todo')} </div>` +
       card('最近配置变更', audit(true), jump(5, '查看全部')),
   );
 }

@@ -43,14 +43,14 @@ const tabs = [
 ];
 const workbenchViews = tabs.map(([view]) => view);
 
-function workbenchTabs() {
-  return `<div class="workbench-tabs" data-navigation-tabs="true" aria-label="工作台页面">${tabs.map(([k, n]) => `<button class="${state.view === k ? 'active' : ''}" data-action="workbench-tab" data-tab="${k}">${n}</button>`).join('')}</div>`;
+function workbenchTabs(actions = '') {
+  return `<div class="workbench-tabs" data-navigation-tabs="true" aria-label="工作台页面">${tabs.map(([k, n]) => `<button class="${state.view === k ? 'active' : ''}" data-action="workbench-tab" data-tab="${k}">${n}</button>`).join('')}${actions ? '<div class="workbench-inline-actions">' + actions + '</div>' : ''}</div>`;
 }
 
 export function commonHead(eyebrow, title, subtitle, actions = '') {
   return (
-    (workbenchViews.includes(state.view) ? workbenchTabs() : '') +
-    (actions
+    (workbenchViews.includes(state.view) ? workbenchTabs(state.view === 'dashboard' ? actions : '') : '') +
+    (actions && state.view !== 'dashboard'
       ? '<div class="compact-page-actions"><div class="head-actions">' + actions + '</div></div>'
       : '')
   );

@@ -1,6 +1,6 @@
-import { visibleEntries, nameOf } from '../../features/scope.js';
+import { visibleEntries, nameOf, settings } from '../../features/scope.js';
 import { personalRows } from '../../features/schedule.js';
-import { personalWidgets, personalTable, go } from './personal.js';
+import { personalWidgets, personalTable, go, preference } from './personal.js';
 /** 个人工作台：仪表盘、任务、流程、日历、联系人与文档。 */
 import { App } from '../../core/app.js';
 import { currentUser } from '../../core/auth.js';
@@ -43,6 +43,7 @@ export function renderWorkbench() {
   const layout = state.editingLayout ? state.draftVisible : currentLayout();
   const allowed = rolePolicy[state.role];
   const ids = layout.filter((id) => allowed.includes(id));
+  if (ids.includes('summary')) ids.splice(ids.indexOf('summary'), 1), ids.unshift('summary');
   const development =
     state.role === 'project'
       ? visibleEntries().flatMap(([, p]) =>
@@ -71,7 +72,7 @@ export function renderWorkbench() {
     widgets[id] = `<div class="wf-widget-content">${body}</div>`;
   const sizes = {
     notices: 'span-4',
-    summary: 'span-4',
+    summary: 'span-12',
     todo: 'span-4',
     activity: 'span-4',
     projects: 'span-4',
@@ -101,7 +102,7 @@ export function renderWorkbench() {
           draggable: state.editingLayout,
         },
         header: { titleTag: 'span', titleClass: 'card-title' },
-        actions: '<span class="widget-grip"> ⋮⋮</span>',
+        actions: (id === 'todo' ? '<button class="btn" data-wf="memo">添加</button>' : '') + '<span class="widget-grip"> ⋮⋮</span>',
       }),
     )
     .join('')}</div></section>`;
@@ -276,7 +277,7 @@ export function renderMyDocs() {
       ([title, project, stage, tone, version, date, label, color, id]) => `
     <tr${id ? ` data-sample-projects="${esc(id)}"` : ''}>
       <td class="link">${esc(title)}</td><td>${esc(project)}</td><td>${tag(stage, tone)}</td>
-      <td>${esc(version)}</td><td>${esc(date)}</td><td>${tag(label, color)}</td>
+      <td>${esc(version)}</td><td>${esc(date)}</td><td>${(() => { const selected = preference('doc-tag:' + title, label); const labels = [...new Set([label, ...settings().tags])]; return '<select class="input" data-doc-tag="' + esc(title) + '" aria-label="文档标签"><option value="">无标签</option>' + labels.map(t => '<option value="' + esc(t) + '"' + (selected === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>'; })()}</td>
       <td><button class="op" data-action="open-doc">打开快照</button><button class="op danger" data-action="remove-doc">取消收藏</button></td>
     </tr>`,
     )
@@ -285,7 +286,7 @@ export function renderMyDocs() {
     <div class="toolbar">
       <input class="input search-input" aria-label="搜索收藏文档" placeholder="搜索收藏文档">
       <select class="input" aria-label="阶段"><option>全部阶段</option><option>需求</option><option>设计</option><option>测试</option></select>
-      <button class="btn push">标签管理</button>
+
     </div>${dataTable(labels, body, { wrapper: 'card table-wrap' })}
   </section>`;
 }

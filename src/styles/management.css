@@ -540,3 +540,6 @@
   line-height: 1.65;
   color: var(--support);
 }
+
+.mg-home-summary .mg-metrics { gap: 0; }
+.mg-home-summary .mg-stat { border: 0; border-radius: 0; box-shadow: none; }

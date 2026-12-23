@@ -412,7 +412,7 @@ export function projectAssignments(root) {
   return {
     team: readTeam(root.querySelector('#team-fields')),
     reviewers: readReviewers(root),
-    tags: [...root.querySelectorAll('[data-tag]:checked')].map((e) => e.dataset.tag),
+    tags: [...new Set([...(!root.hasAttribute('data-creating') ? (project().tags || []).filter((t) => !settings().tags.includes(t)) : []), ...[...root.querySelectorAll('[data-tag]:checked')].map((e) => e.dataset.tag)])],
   };
 }
 
@@ -529,7 +529,7 @@ function projectForm(p, edit, creating = false) {
         `<label><input type="checkbox" data-tag="${esc(t)}" ${p.tags?.includes(t) ? 'checked' : ''}>${esc(t)}</label>`,
     )
     .join('');
-  const fields = renderProjectFormFields(p) + `<div class="wf-wrap">项目标签 ${tags}</div>`;
+  const fields = renderProjectFormFields(p) + (edit ? `<div class="wf-wrap">项目标签 ${tags}</div>` : '');
   const form = card('项目基础信息', fields + teamFields(p, edit));
   return `<fieldset class="wf-basic" ${creating ? 'data-creating' : ''} ${edit ? '' : 'disabled'}>${form}</fieldset>`;
 }

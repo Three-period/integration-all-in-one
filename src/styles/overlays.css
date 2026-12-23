@@ -92,7 +92,7 @@
   margin: 0;
 }
 .drawer-body {
-  padding: 19px var(--overlay-inline-inset);
+  padding: 19px 1em;
   overflow: auto;
   flex: 1;
 }

@@ -535,10 +535,6 @@ button.event:hover {
   grid-column: 1/-1;
   width: 100%;
 }
-#reminder {
-  width: 100%;
-  min-width: 0;
-}
 .mg-todo .mini-list-row,
 .widget .mini-list-row {
   overflow-wrap: anywhere;
@@ -731,3 +727,10 @@ button.event:hover {
     padding-inline: 6px;
   }
 }
+
+.workbench-inline-actions { margin-left: auto; display:flex; align-items:center; }
+.workbench-inline-actions .btn { font-weight: inherit; }
+.dashboard-grid > [data-widget="summary"] { grid-column: 1 / -1; }
+[data-widget="summary"] .compact-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-widget="summary"] .compact-metric { border-right: 1px solid var(--line); }
+[data-widget="summary"] .compact-metric:last-child { border-right: 0; }

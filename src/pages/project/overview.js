@@ -1,4 +1,3 @@
-import { fullscreenButton } from '../../components/document-view.js';
 import {members} from './basic.js'
 import {gantt,plans} from './plans.js'
 /** 项目概况：仪表盘、甘特图、成员与文档。 */
@@ -19,7 +18,7 @@ function overviewDashboard(){
  }
  const done=rows.filter(t=>t.done).length
  const metrics=[['任务完成率',rows.length?Math.round(done*100/rows.length)+'%' : '—'],['已完成任务',done],['已派任务',rows.filter(t=>t.active&&!t.done).length],['项目成员',p.team?.length||0]]
- return `<div class="grid cols-4">${metrics.map(([name,v])=>`<div class="card metric"><div class="metric-label">${name}</div><div class="metric-value">${v}</div></div>`).join('')}</div>${gantt()}`
+ return `<div class="grid cols-4">${metrics.map(([name,v])=>`<div class="card metric"><div class="metric-label">${name}</div><div class="metric-value">${v}</div></div>`).join('')}</div>`
 }
 App.overviewDashboard = overviewDashboard;
 
@@ -167,14 +166,9 @@ function materialSummary(title, className = '') {
   return '<summary class="' + className + '"><span>' + esc(title) + '</span>' + materialCaret + '</summary>';
 }
 
-function documentDetails(title, body) {
-  return (
-    '<details class="archive-doc-item">' +
-    materialSummary(title || '未命名交付物') +
-    '<p>' +
-    esc(body || '暂无正文快照') +
-    '</p></details>'
-  );
+function documentDetails(title, body, drawer = false) {
+  if (drawer) return '<div class="archive-doc-item"><button class="material-doc-link" data-project-material-action="document" data-material-title="' + esc(title || '未命名交付物') + '" data-material-body="' + esc(body || '暂无正文快照') + '">' + esc(title || '未命名交付物') + '</button></div>';
+  return '<details class="archive-doc-item">' + materialSummary(title || '未命名交付物') + '<p>' + esc(body || '暂无正文快照') + '</p></details>';
 }
 
 function codeLink(record) {
@@ -315,11 +309,8 @@ function materialsByType(records, selection) {
     : (stages.get(stage)?.get(type) || [])
         .map(({ record, docs }) =>
           docs.length === 1
-            ? documentDetails(record.version + ' · ' + docs[0][0], docs[0][1])
-            : '<details class="archive-doc-item">' +
-              materialSummary(record.version + ' · ' + type) +
-              docs.map(([title, body]) => documentDetails(title, body)).join('') +
-              '</details>',
+            ? documentDetails(record.version + ' · ' + docs[0][0], docs[0][1], true)
+            : documentDetails(record.version + ' · ' + type, docs.map(([title, body]) => title + '\n' + body).join('\n\n'), true),
         )
         .join('');
   return (
@@ -329,7 +320,7 @@ function materialsByType(records, selection) {
     esc(code ? '代码' : type || '文档') +
     '</h3></div><div class="doc-list">' +
     (rows || '<p class="mini-note">暂无已归档资料</p>') +
-    '</div><div class="document-actions">' + fullscreenButton() + '</div></section></div>'
+    '</div></section></div>'
   );
 }
 
@@ -363,6 +354,7 @@ document.addEventListener('click', (event) => {
   if (!control) return;
   const { projectMaterialAction, materialCommit, materialView, materialStage, materialType } =
     control.dataset;
+  if (projectMaterialAction === 'document') return openDocumentDrawer(control.dataset.materialTitle, '<div class="material-document-body">' + esc(control.dataset.materialBody) + '</div>', undefined, state.projectId);
   if (projectMaterialAction === 'package')
     return openMaterialPackage(materialRecords().find((item) => item.commit === materialCommit));
   if (projectMaterialAction === 'close') return closeDrawer();

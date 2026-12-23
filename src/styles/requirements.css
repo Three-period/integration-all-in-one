@@ -846,3 +846,5 @@
 .req-page-grid-table-only .req-table {
   width: 100%;
 }
+
+.btn.req-column-settings { border: 1px solid var(--line); padding: 0 12px; color: var(--text); font-size: var(--type-body); }
