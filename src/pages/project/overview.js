@@ -1,9 +1,7 @@
-import { heading } from '../../components/ui.js';
 import {members} from './basic.js'
 import {gantt,plans} from './plans.js'
 /** 项目概况：仪表盘、甘特图、成员与文档。 */
 import { App } from '../../core/app.js';
-import { commonHead } from '../../components/shell.js';
 import { esc, tag } from '../../core/dom.js';
 import { renderProjectShell } from './shell.js';
 import { releaseHistory } from '../../domain/release-gate.js';
@@ -20,7 +18,7 @@ function overviewDashboard(){
  }
  const done=rows.filter(t=>t.done).length
  const metrics=[['任务完成率',rows.length?Math.round(done*100/rows.length)+'%' : '—'],['已完成任务',done],['已派任务',rows.filter(t=>t.active&&!t.done).length],['项目成员',p.team?.length||0]]
- return `<div class="grid cols-4">${metrics.map(([name,v])=>`<div class="card metric"><div class="metric-label">${name}</div><div class="metric-value">${v}</div></div>`).join('')}</div><section class="wf-dashboard-plan">${heading('项目计划','<button class="op" data-action="overview-tab" data-tab="plans">查看任务与计划</button>',{titleTag:'strong'})}${gantt()}</section>`
+ return `<div class="grid cols-4">${metrics.map(([name,v])=>`<div class="card metric"><div class="metric-label">${name}</div><div class="metric-value">${v}</div></div>`).join('')}</div>${gantt()}`
 }
 App.overviewDashboard = overviewDashboard;
 
@@ -285,7 +283,7 @@ function materialsByType(records, selection) {
   const code = selection.type === 'code' && !selection.stage;
   const button = (label, active, group) =>
     '<button class="' +
-    (active ? 'active' : '') +
+    (group ? '' : 'material-root ') + (active ? 'active' : '') +
     '" data-project-material-action="type" data-material-stage="' +
     esc(group || '') +
     '" data-material-type="' +
@@ -296,7 +294,7 @@ function materialsByType(records, selection) {
     esc(group ? label : '代码') +
     '</button>';
   const tree =
-    '<div class="req-category-head">文档</div>' +
+    '<div class="material-root">文档</div>' +
     [...stages]
       .map(
         ([group, docs]) =>
@@ -377,7 +375,7 @@ document.addEventListener('click', (event) => {
 });
 
 export function renderProjectOverview() {
-  const content = `${commonHead('项目管理 / 项目概况', '项目概况', '从进度、质量、风险、成员和资料五个维度查看项目健康度。', '<button class="btn" data-action="share">共享</button><button class="btn" data-action="refresh">↻ 刷新数据</button>')}<div class="seg-tabs">${[
+  const content = `<div class="seg-tabs">${[
     ['dashboard', '项目仪表盘'],
     ['plans','任务与计划'],['gantt', '甘特图'],
     ['members', '项目组成员'],

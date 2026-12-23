@@ -154,9 +154,18 @@
 .archived-project-docs {
   font-size: var(--type-compact);
 }
-.archived-project-docs .archive-doc-item > summary {
+.material-package .archive-doc-item > summary {
   font-size: var(--type-body);
   font-weight: 650;
+}
+.doc-main .archive-doc-item > summary {
+  font-size: var(--type-compact);
+  font-weight: 600;
+  color: var(--ink);
+}
+.doc-main .archive-doc-item p {
+  color: var(--support);
+  line-height: 1.7;
 }
 .archived-project-docs .archive-doc-item > .doc-list {
   margin-left: 10px;

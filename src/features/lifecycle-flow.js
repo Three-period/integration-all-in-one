@@ -60,7 +60,6 @@ function renderProjectFormFields(p) {
     ['creator', '创建人', true, p.creator || p.owner || state.user.name, 'text'],
     ['createdAt', '创建日期', true, p.createdAt || new Date().toISOString().slice(0, 10), 'date'],
     ['start','计划开始',true,p.start||new Date().toISOString().slice(0,10),'date'],['end','计划结束',true,p.end||new Date(Date.now()+86400000*90).toISOString().slice(0,10),'date'],['department', '所属部门', true, p.department || '软件一科', 'text'],
-    ['flowStatus', '流程状态', true, p.flowStatus || '立项阶段', 'text'],
     ['product', '所属产品', true, p.product || '', 'text'],
     ['parentProject', '所属项目', true, p.parentProject || '', 'text'],
     ['order', '所属订单', false, p.order || '', 'text'],
@@ -85,7 +84,7 @@ function renderProjectFormFields(p) {
         var id = a[0],
           required = a[2],
           val = esc(a[3]);
-        var locked = ['creator', 'createdAt', 'flowStatus'].includes(id);
+        var locked = ['creator', 'createdAt'].includes(id);
         return (
           (p.code && id === 'product' ? '<h4 class="wf-group">产品与软件</h4>' : '') +
           '<div class="v47-field ' +
@@ -157,7 +156,6 @@ function openProjectModal() {
     App.renderProjectFormFields(
       {
         creator: state.user.name,
-        flowStatus: '立项阶段',
         createdAt: new Date().toISOString().slice(0, 10),
       },
       'new',
@@ -212,6 +210,7 @@ function createProject() { if(state.user.role!=='project')return;
       start: p.createdAt,
       end: '2027-03-31',
       status: '待立项',
+      flowStatus: '立项阶段',
       progress: 0,
       health: '健康',
       goal: p.softwareDescription,

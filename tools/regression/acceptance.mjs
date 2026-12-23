@@ -53,7 +53,10 @@ async function run(steps) {
 }
 try {
   await fresh();
-  await run(scenarios[6].steps.slice(0, 28));
+  const pData = async () => Object.values((await store()).projects).at(-1);
+  await run(scenarios[6].steps.slice(0, 5));
+  assert.equal((await pData()).flowStatus, '立项阶段');
+  await run(scenarios[6].steps.slice(5, 28));
   await shot('plans');
   await nav('project-basic');
   await shot('basic');
@@ -72,12 +75,12 @@ try {
   const check = async (s) => step({ check: s });
   const absent = async (s) => step({ absent: s });
   const work = async (name) => click('[data-action=workbench-tab][data-tab=' + name + ']');
-  const pData = async () => Object.values((await store()).projects).at(-1);
   await nav('project-basic');
   await wf('edit-basic');
   await fill({ '[data-v47-field=order]': 'O-100' });
   await click('[data-v47=save-basic]');
   assert.equal((await pData()).order, 'O-100');
+  assert.equal((await pData()).flowStatus, '需求阶段');
   await login('rdlead');
   await newProject();
   await wf('log');
@@ -567,8 +570,22 @@ try {
   await work('calendar');
   await check('[data-wf=month]');
   await wf('month', '1');
+  const months = await page.$$eval('#task-month option:not([value=""])', (options) =>
+    options.map((o) => o.value),
+  );
+  const calendarTasks = [];
+  for (const shift of months) {
+    await page.select('#task-month', shift);
+    await settle();
+    calendarTasks.push(
+      ...(await page.$$eval('.calendar .event', (nodes) => nodes.map((n) => n.innerText))),
+    );
+  }
   for (const role of ['开发工程师', '产品经理', '测试工程师'])
-    assert.ok((await content()).includes(role));
+    assert.ok(
+      calendarTasks.some((text) => text.includes(role)),
+      role,
+    );
   await work('tasks');
   await check('[data-wf=go-task][data-key=requirements]');
   await shot('multi');

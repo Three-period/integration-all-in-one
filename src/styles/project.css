@@ -390,7 +390,19 @@
 .archived-project-docs details[open] > summary .material-caret-closed {
   display: none;
 }
-.doc-tree button {
+.doc-tree .material-root {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 10px;
+  color: var(--ink);
+  background: transparent;
+  font-size: var(--type-body);
+  font-weight: 650;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.doc-tree details button {
   display: block;
   width: 100%;
   border: 0;
@@ -598,11 +610,5 @@
 .project-content-only .seg-tab {
   white-space: nowrap;
   flex-shrink: 0;
-  font-size: var(--type-body);
-}
-.wf-dashboard-plan > .card-head {
-  padding: 14px 0;
-}
-.wf-dashboard-plan > .card-head .op {
   font-size: var(--type-body);
 }

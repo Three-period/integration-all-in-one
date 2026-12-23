@@ -1,4 +1,4 @@
-import { card, dataTable, heading, row } from '../../components/ui.js';
+import { dataTable, heading, row } from '../../components/ui.js';
 import { project, state } from '../../store/state.js';
 import { projects } from '../../data/projects.js';
 import { documentId } from '../../store/lifecycle.js';
@@ -7,6 +7,7 @@ import { esc } from '../../core/dom.js';
 import { ROLE_LABELS } from '../../domain/permissions.js';
 import { STAGE_LABELS } from '../../domain/stages.js';
 import { currentDesignRecord } from '../../domain/design.js';
+import { timeline } from '../../domain/gantt.js';
 import { timing } from '../../domain/schedule.js';
 import {
   manager,
@@ -58,20 +59,54 @@ const fields = [
   '结果摘要',
 ];
 export function gantt() {
-  const rows = project().plan?.rows.filter((t) => !t.invalid) || [];
-  if (!rows.length) return '<section class="card card-pad">待排期</section>';
-  const a = Math.min(...rows.map((t) => +new Date(t.start))),
-    b = Math.max(...rows.map((t) => +new Date(t.end)));
-  const body = rows
+  const { months, stages } = timeline(project().plan?.rows || []);
+  if (!months.length) return '<section class="card card-pad">待排期</section>';
+  const monthHead = months
     .map(
-      (t) =>
-        `<div class="wf-gantt"><span>${esc(t.title)} · ${nameOf(t.owner)}</span><div class="track" title="${date(t.start)} — ${date(t.end)}"><div style="height:12px;border-radius:5px;background:${t.done ? '#159b7b' : t.active ? '#3478ed' : '#b9cce7'};margin-left:${(100 * (new Date(t.start) - a)) / (b - a || 1)}%;width:${Math.max(1, (100 * (new Date(t.end) - new Date(t.start))) / (b - a || 1))}%"></div></div><span>${status(t)}</span></div>`,
+      ({ year, month }, i) =>
+        `<th scope="colgroup" colspan="4">${!i || month === 1 ? year + '年' : ''}${month}月</th>`,
     )
     .join('');
-  return card('项目甘特图', body, {
-    className: 'card-pad wf-timeline',
-    actions: `${date(a)} — ${date(b)}`,
-  });
+  const weekHead = months
+    .map(({ month, days }) =>
+      [1, 2, 3, 4]
+        .map(
+          (w) =>
+            `<th scope="col" title="${month}月${7 * w - 6}日至${w === 4 ? days : 7 * w}日">${w}周</th>`,
+        )
+        .join(''),
+    )
+    .join('');
+  const short = (v) =>
+    v.slice(months[0].year === months.at(-1).year ? 5 : 2, 10).replaceAll('-', '/');
+  const body = [...stages]
+    .map(([stage, items]) => {
+      const group = `<th class="gantt-stage" scope="rowgroup" rowspan="${items.length}">${esc(label(stage))}</th>`;
+      const lines = items
+        .map(({ task: t, left, width }, index) => {
+          const dates = left == null ? '待排期' : short(t.start) + ' – ' + short(t.end);
+          const detail = esc(
+            [t.title, nameOf(t.owner), date(t.start) + ' — ' + date(t.end), status(t)].join(' · '),
+          );
+          const bar =
+            left == null
+              ? ''
+              : `<span class="gantt-bar" style="left:${left}%;width:${width}%"></span>`;
+          return `<tr class="wf-gantt" data-state="${t.done ? 'done' : t.active ? 'active' : 'waiting'}" title="${detail}">
+        ${index === 0 ? group : ''}
+        <th scope="row" class="gantt-task"><strong>${esc(t.title)}</strong>
+          <span>${esc(dates)} · ${esc(nameOf(t.owner))}</span><small>${status(t)}</small></th>
+        <td colspan="${months.length * 4}"><div class="gantt-track">${bar}</div></td>
+      </tr>`;
+        })
+        .join('');
+      return `<tbody>${lines}</tbody>`;
+    })
+    .join('');
+  return `<section class="card wf-timeline"><div class="gantt-scroll" tabindex="0" aria-label="项目甘特图" style="--months:${months.length}">
+    <table aria-label="项目排期"><colgroup><col class="stage-col"><col class="task-col"></colgroup>${'<colgroup span="4"></colgroup>'.repeat(months.length)}
+    <thead><tr><th class="gantt-stage" rowspan="2" scope="col">阶段</th><th class="gantt-task" rowspan="2" scope="col">任务 / 周期</th>${monthHead}</tr>
+    <tr>${weekHead}</tr></thead>${body}</table></div></section>`;
 }
 export function plans() {
   const p = project(),
@@ -94,10 +129,6 @@ export function plans() {
         `<select class="input" aria-label="${n}" data-filter="${k}"><option value="">全部${n}</option>${options([...new Set(rows.map((t) => value(t, k)))], f[k], (v) => (k === 'owner' ? nameOf(v) : k === 'role' ? ROLE_LABELS[v] : label(v)))}</select>`,
     )
     .join('');
-  const counted = live.filter((t) => !t.invalid);
-  const summary = plan
-    ? `第 ${plan.version} 版 · ${esc(plan.at)} 发布 · 已完成 ${counted.filter((t) => t.done).length} / ${counted.length}`
-    : '待排期';
   const actions =
     manage && p.planDraft && state.showLive
       ? btn('live', '返回草稿', '', 'btn primary')
@@ -141,7 +172,7 @@ export function plans() {
     empty: `<div class="wf-empty">${rows.length ? '没有匹配的任务' : manage ? '点击“生成计划”，按项目流程安排主责与时间' : '项目经理发布后将显示各阶段任务'}</div>`,
   });
   return `<section class="req-list-panel wf-plans">
-  ${heading(draft ? '计划草稿' : '项目计划', actions, { className: 'wf-plan-head', titleTag: 'strong', summary })}
+  ${heading(draft ? '计划草稿' : '项目计划', actions, { className: 'wf-plan-head', titleTag: 'strong' })}
   <div class="wf-wrap wf-filters"><input class="input" data-filter="q" aria-label="搜索任务名称" value="${esc(f.q)}" placeholder="搜索任务名称">${filter}${btn('reset-filter', '重置')}<span class="wf-count" aria-live="polite">共 ${filtered.length} 项</span></div>
   <div class="plan-error" role="alert" hidden></div>
   ${table}</section>`;

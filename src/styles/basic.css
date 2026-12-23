@@ -202,16 +202,6 @@
   margin-bottom: 8px;
 }
 
-.wf-basic .v47-form:has(.wf-group) .v47-field:has([data-v47-field='flowStatus']) {
-  grid-column: 1/-1;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-}
-.wf-basic .v47-field:has([data-v47-field='flowStatus']) input {
-  max-width: 160px;
-}
 .wf-basic .v47-field > label {
   font-weight: 500;
   color: #34445d;

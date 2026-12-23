@@ -1,6 +1,6 @@
 import { visibleEntries, nameOf } from '../../features/scope.js';
 import { personalRows } from '../../features/schedule.js';
-import { personalWidgets, personalTable } from './personal.js';
+import { personalWidgets, personalTable, go } from './personal.js';
 /** 个人工作台：仪表盘、任务、流程、日历、联系人与文档。 */
 import { App } from '../../core/app.js';
 import { currentUser } from '../../core/auth.js';
@@ -163,24 +163,59 @@ export function renderCalendar() {
       String(d.getMonth() + 1).padStart(2, '0'),
       String(d.getDate()).padStart(2, '0'),
     ].join('-');
+  const shiftFor = (date) =>
+    (Number(date.slice(0, 4)) - today.getFullYear()) * 12 +
+    Number(date.slice(5, 7)) -
+    1 -
+    today.getMonth();
+  const shifts = [...new Set(tasks.map((t) => shiftFor(t.end)))].sort((a, b) => a - b);
+  // 首次打开时优先看本月。演示计划与当前月份错开时，定位到最近的任务月。
+  if (state.calendarShift == null) {
+    const current = Object.keys(entries).some((key) => shiftFor(key) === 0);
+    const nearest = [...shifts].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    state.calendarShift = current ? 0 : (nearest ?? 0);
+  }
+  const jump = shifts.length
+    ? `<select class="input" id="task-month" aria-label="定位任务月份"><option value="">任务月份</option>${shifts
+        .map((shift) => {
+          const d = new Date(today.getFullYear(), today.getMonth() + shift, 1);
+          return `<option value="${shift}">${d.getFullYear()} 年 ${d.getMonth() + 1} 月</option>`;
+        })
+        .join('')}</select>`
+    : '';
   const month = new Date(today.getFullYear(), today.getMonth() + (state.calendarShift || 0), 1);
   const cells = Array.from({ length: 42 }, (_, i) => {
     const day = new Date(month);
     day.setDate(1 + i - ((month.getDay() + 6) % 7));
     const key = keyFor(day);
+    const onDate = `<span class="event-date">${day.getMonth() + 1}/${day.getDate()}</span>`;
     const scheduled = tasks
       .filter((t) => t.end.slice(0, 10) === key)
-      .map(
-        (t) =>
-          `<span class="event" title="${esc(t.project)}">${t.done ? '✓ ' : ''}${esc(t.end.slice(11, 16))} ${esc(t.title)}</span>`,
-      )
+      .map((t) => {
+        const content = `${onDate}<strong>${t.done ? '✓ ' : ''}${esc(t.title)}</strong><span>${esc(t.project)}</span><small>${esc(t.end.slice(11, 16))} · ${esc(t.roleText)}</small>`;
+        if (t.active || (t.done && !t.approval))
+          return go(t, content, t.done ? 'event green' : 'event');
+        return `<span class="event waiting">${content}</span>`;
+      })
       .join('');
     const added = (entries[key] || [])
-      .map((e) => `<span class="event">${esc(e.title)} ${esc(e.time || '')}</span>`)
+      .map((e) => `<span class="event">${onDate}${esc(e.title)} ${esc(e.time || '')}</span>`)
       .join('');
-    return `<button type="button" class="day ${key === keyFor(today) ? 'today' : ''}" data-action="calendar-day" data-date="${key}" aria-label="${key} 新建日程"><span class="day-num">${day.getDate()}</span>${scheduled}${added}</button>`;
+    return `<div class="day ${key === keyFor(today) ? 'today' : day.getMonth() !== month.getMonth() ? 'other-month' : ''}"><button type="button" class="day-num" data-action="calendar-day" data-date="${key}" aria-label="${key} 新建日程">${day.getDate()}</button>${scheduled}${added}</div>`;
   });
-  return `<section class="page">${commonHead('个人工作台', '我的日历', '')}<div class="toolbar"><button class="btn" data-wf="month" data-key="-1">‹</button><button class="btn" data-wf="month" data-key="0">今天</button><button class="btn" data-wf="month" data-key="1">›</button><strong>${month.getFullYear()} 年 ${month.getMonth() + 1} 月</strong></div><div class="calendar">${days.map((d) => `<div class="weekday">周${d}</div>`).join('')}${cells.join('')}</div>${personalTable('calendar')}</section>`;
+  const weeks = Array.from(
+    { length: 6 },
+    (_, i) => `<div class="calendar-week">${cells.slice(i * 7, i * 7 + 7).join('')}</div>`,
+  ).join('');
+  return `<section class="page">${commonHead('个人工作台', '我的日历', '')}
+    <div class="toolbar calendar-controls">
+      <button class="btn" aria-label="上个月" data-wf="month" data-key="-1">‹</button>
+      <button class="btn" data-wf="month" data-key="0">今天</button>
+      <button class="btn" aria-label="下个月" data-wf="month" data-key="1">›</button>
+      <strong>${month.getFullYear()} 年 ${month.getMonth() + 1} 月</strong>${jump}
+    </div>
+    <div class="calendar">${days.map((d) => `<div class="weekday">周${d}</div>`).join('')}${weeks}</div>
+  </section>`;
 }
 
 export function renderContacts() {

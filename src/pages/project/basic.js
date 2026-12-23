@@ -171,13 +171,21 @@ function readTeam() {
   return [...result, ...members.values()];
 }
 
+function eligibleRole(id, key, team) {
+  const person = profile(id);
+  if (person.disabled || id === 'admin') return;
+  const allowed = reviewerRoles(key);
+  const assigned = team.find((m) => m.id === id)?.roles || [];
+  const post = person.post || person.role;
+  return (
+    assigned.find((role) => allowed.includes(role)) || (allowed.includes(post) ? post : undefined)
+  );
+}
+
 function reviewerFields(p, type) {
   return ['planning', 'requirements', ...designDocTypes(type), 'testing', 'systemTesting']
     .map((k) => {
-      const allowed = reviewerRoles(k);
-      const ids = (p.team || [])
-        .filter((m) => m.roles.some((r) => allowed.includes(r)) && !profile(m.id).disabled)
-        .map((m) => m.id);
+      const ids = ACCOUNTS.map((a) => a.username).filter((id) => eligibleRole(id, k, p.team || []));
       return `<div class="v47-field"><label for="review-${k}">${labels[k] || k}审核</label><select id="review-${k}" data-reviewer="${k}"><option value="">待补配</option>${opts(ids, p.reviewers?.[k], (id) => nameOf(id) + ' · ' + id)}</select></div>`;
     })
     .join('');
@@ -190,6 +198,37 @@ const readReviewers = () =>
       c.value,
     ]),
   );
+
+// 自动勾选仅在本次草稿内跟随审核节点，不能取消用户手动分配的角色。
+function syncReviewers(form, changed) {
+  const team = readTeam();
+  const required = new Set();
+  for (const field of document.querySelectorAll('#reviewers [data-reviewer]')) {
+    if (!field.value) continue;
+    const role = eligibleRole(field.value, field.dataset.reviewer, team);
+    const input =
+      role && form.querySelector(`[data-assign="${role}"][value="${CSS.escape(field.value)}"]`);
+    if (!input || input === changed) {
+      field.value = '';
+      continue;
+    }
+    required.add(input);
+    if (!input.checked) {
+      input.checked = true;
+      input.dataset.fromReview = '';
+      input.closest('.team-option').querySelector('[data-primary]').disabled = false;
+    }
+  }
+  for (const input of form.querySelectorAll('[data-from-review]')) {
+    if (required.has(input)) continue;
+    delete input.dataset.fromReview;
+    const primary = input.closest('.team-option').querySelector('[data-primary]');
+    if (!primary.checked) {
+      input.checked = false;
+      primary.disabled = true;
+    }
+  }
+}
 
 export function teamAction(t) {
   if (!manager() || !state.editBasic) return;
@@ -205,14 +244,27 @@ export function teamAction(t) {
       for (const c of picker.querySelectorAll('[data-primary]')) if (c !== t) c.checked = false;
     }
   }
+  const assignmentChanged = t.hasAttribute('data-assign');
+  if (assignmentChanged) delete t.dataset.fromReview;
+  const typeChanged = t.hasAttribute('data-project-type');
+  if (typeChanged) {
+    document.querySelector('#reviewers').innerHTML = reviewerFields(
+      { team: readTeam(), reviewers: { ...project().reviewers, ...readReviewers() } },
+      t.value,
+    );
+  }
+  if (assignmentChanged || typeChanged || t.hasAttribute('data-reviewer'))
+    syncReviewers(form, assignmentChanged && !t.checked ? t : null);
   const people = form.querySelector('#team-person');
   const post = form.querySelector('#team-post');
   const retro = form.querySelector('#team-retro');
   const draft = draftFor(form);
   const team = readTeam();
-  if (picker) {
-    const names = assignment(team, picker.dataset.picker);
-    picker.querySelector('summary span').textContent = names || '请选择人员';
+  if (picker || typeChanged || t.hasAttribute('data-reviewer')) {
+    for (const field of form.querySelectorAll('[data-picker]')) {
+      const names = assignment(team, field.dataset.picker);
+      field.querySelector('summary span').textContent = names || '请选择人员';
+    }
     people.innerHTML = memberOptions(team, people.value);
   }
   const member = team.find((m) => m.id === people.value);
@@ -225,7 +277,7 @@ export function teamAction(t) {
     }
   }
   if (t !== people) state.basicDirty = true;
-  if (picker || t.hasAttribute('data-project-type'))
+  if (assignmentChanged)
     document.querySelector('#reviewers').innerHTML = reviewerFields(
       { team, reviewers: { ...project().reviewers, ...readReviewers() } },
       document.querySelector('[data-project-type]').value,
@@ -349,25 +401,13 @@ function journal(p) {
  ${logs.map((j) => `<div class="wf-log"><span class="tag">${esc(j.kind)}</span> <strong>${esc(j.action)}</strong> · ${esc(nameOf(j.actor))} · ${ROLE_LABELS[j.role] || ''} · ${esc(j.version)} <small>${esc(j.at)}</small><p>${esc(j.detail)}</p></div>`).join('') || '<p>暂无项目记录</p>'}</section>`;
 }
 function basicForm(p, edit) {
-  const { steps } = getFlow();
-  const flowStatus =
-    p.flowStatus ||
-    (steps.design
-      ? '开发阶段'
-      : steps.requirements
-        ? '设计阶段'
-        : steps.planning
-          ? '需求阶段'
-          : '立项阶段');
   const tags = settings()
     .tags.map(
       (t) =>
         `<label><input type="checkbox" data-tag="${esc(t)}" ${p.tags?.includes(t) ? 'checked' : ''}>${esc(t)}</label>`,
     )
     .join('');
-  const fields =
-    App.renderProjectFormFields({ ...p, flowStatus }) +
-    `<div class="wf-wrap">项目标签 ${tags}</div>`;
+  const fields = App.renderProjectFormFields(p) + `<div class="wf-wrap">项目标签 ${tags}</div>`;
   const summary = `<span>${esc(p.code)} · 项目经理 ${esc(p.owner)} · 整机测试${p.flowCuts?.['test:system'] ? '已裁剪' : '保留'}</span>`;
   const form = card('项目基础信息', fields + teamFields(p, edit), { actions: summary });
   const foot = edit

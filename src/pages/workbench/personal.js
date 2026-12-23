@@ -18,8 +18,8 @@ export function preference(key, fallback = null, value) {
     return fallback;
   }
 }
-const go = (t, caption = '去办理') =>
-  `<button class="op" data-wf="go-task" data-stamp="${esc(taskStamp(t))}" data-pid="${esc(t.id)}" data-key="${esc(t.key)}">${caption}</button>`;
+export const go = (t, caption = '去办理', style = 'op') =>
+  `<button class="${style}" data-wf="go-task" data-stamp="${esc(taskStamp(t))}" data-pid="${esc(t.id)}" data-key="${esc(t.key)}">${caption}</button>`;
 export function personalTodo() {
   const memos = preference('memos', []);
   return `<div class="wf-wrap"><input class="input" id="memo" aria-label="个人备忘" placeholder="添加个人备忘"><input class="input" id="reminder" type="datetime-local" aria-label="提醒时间">${btn('memo', '添加')}</div>${memos.map((m, i) => `<div class="mini-list-row"><div class="grow">${esc(m.text)}<small>${!m.done && new Date(m.time) <= new Date() ? '到期提醒 · ' : ''}${esc(m.time)}</small></div>${m.done ? '已完成' : btn('memo-done', '完成', i, 'op')}</div>`).join('')}`;
@@ -64,10 +64,9 @@ export function personalWidgets() {
     todo: personalTodo(),
   };
 }
-export function personalTable(mode = 'tasks') {
-  const calendar = mode === 'calendar';
-  const rows = personalRows(calendar),
-    f = calendar ? {} : state.personalFilters || {};
+export function personalTable() {
+  const rows = personalRows(),
+    f = state.personalFilters || {};
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   const monday = new Date(start);
@@ -99,24 +98,13 @@ export function personalTable(mode = 'tasks') {
       f[key],
       (v) => v || list[0],
     )}</select>`;
-  const title = `${calendar ? '个人计划日历' : '我的任务'} · ${filtered.length}`;
-  const selectors = calendar
-    ? ''
-    : [
-        select('filter', [
-          '全览',
-          '今日',
-          '本周',
-          '待开始',
-          '进行中',
-          '即将逾期',
-          '逾期',
-          '已完成',
-        ]),
-        select('role', ['全部角色', ...new Set(rows.map((t) => t.roleText))]),
-        select('type', ['全部类型', '审批', '临时任务', '流程任务']),
-        select('sort', ['未完成优先', '截止时间']),
-      ].join('');
+  const title = `我的任务 · ${filtered.length}`;
+  const selectors = [
+    select('filter', ['全览', '今日', '本周', '待开始', '进行中', '即将逾期', '逾期', '已完成']),
+    select('role', ['全部角色', ...new Set(rows.map((t) => t.roleText))]),
+    select('type', ['全部类型', '审批', '临时任务', '流程任务']),
+    select('sort', ['未完成优先', '截止时间']),
+  ].join('');
   const header =
     '<div class="wf-task-head"><span>任务 / 项目</span><span>办理角色</span><span>进度与时效</span><span>时间与详情</span><span>操作</span></div>';
   const renderRow = (t) => {
@@ -134,12 +122,8 @@ export function personalTable(mode = 'tasks') {
       ${action}
     </div>`;
   };
-  const empty = rows.length
-    ? '没有符合筛选条件的任务'
-    : calendar
-      ? '暂无计划安排'
-      : '暂无已指派任务';
-  const reset = rows.length && !calendar ? btn('reset-personal', '重置筛选', '', 'op') : '';
+  const empty = rows.length ? '没有符合筛选条件的任务' : '暂无已指派任务';
+  const reset = rows.length ? btn('reset-personal', '重置筛选', '', 'op') : '';
   const body = filtered.length
     ? header + filtered.map(renderRow).join('')
     : `<div class="wf-empty">${empty}${reset}</div>`;
@@ -149,5 +133,5 @@ export function personalTable(mode = 'tasks') {
     header: { className: 'wf-wrap', titleTag: 'strong' },
     actions: selectors + '<span class="mini-note">工作日为周一至周五</span>',
   });
-  return `<section class="page">${calendar ? '' : commonHead()}${table}</section>`;
+  return `<section class="page">${commonHead()}${table}</section>`;
 }

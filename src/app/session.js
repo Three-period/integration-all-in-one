@@ -34,7 +34,7 @@ function applySession(user) {
     adminQuery: '',
     fieldList: 'portfolio',
     navGroups: user.role === 'admin' ? { settings: true } : {},
-    calendarShift: 0,
+    calendarShift: null,
     scopeId: null,
     reqDraftRecord: null,
     designDraft: null,

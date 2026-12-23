@@ -5,20 +5,146 @@
   width: max-content;
   min-width: 100%;
 }
-.wf-gantt {
-  display: grid;
-  grid-template-columns: 220px 1fr 70px;
-  gap: 20px;
-  align-items: center;
-  padding: 12px;
-  border-bottom: 1px solid #ebeff6;
+.wf-timeline {
+  --stage: 86px;
+  --task: 238px;
+  max-width: 100%;
+  color: var(--text);
+  line-height: 1.5;
 }
-.wf-gantt .track {
+.gantt-scroll {
+  overflow: auto;
+  max-height: 74vh;
+  border-radius: inherit;
+}
+.grid + .wf-timeline {
+  margin-top: 16px;
+}
+.wf-timeline table {
+  width: 100%;
+  min-width: calc(var(--stage) + var(--task) + 124px * var(--months));
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--type-compact);
+}
+.stage-col {
+  width: var(--stage);
+}
+.task-col {
+  width: var(--task);
+}
+.wf-timeline :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+.wf-timeline th {
+  font-weight: 600;
+  border-right: 1px solid var(--line);
+}
+.wf-timeline thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.wf-timeline thead th {
+  background: #f2f6fc;
+  font-size: var(--type-body);
+  height: 34px;
+}
+.wf-timeline thead tr + tr th {
+  height: 26px;
+  font-size: var(--type-compact);
+  font-weight: 500;
+  background: #f8fafd;
+  color: var(--support);
+}
+.gantt-stage,
+.gantt-task {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+}
+.wf-gantt .gantt-stage {
+  background: #f8fafd;
+  color: #344967;
+}
+.wf-timeline .gantt-task {
+  left: var(--stage);
+  text-align: left;
+  padding: 7px 12px;
+  overflow-wrap: anywhere;
+}
+.wf-gantt .gantt-task {
+  background: #fff;
+  font-weight: 400;
+  color: var(--support);
+}
+.gantt-task strong {
+  display: block;
+  color: var(--text);
+  font-weight: 550;
+  font-size: var(--type-body);
+}
+.gantt-task small {
+  float: right;
+  font-size: inherit;
+  color: var(--status);
+}
+.wf-gantt {
+  --bar: #afc2dc;
+  --status: var(--support);
+}
+.wf-gantt[data-state='done'] {
+  --bar: #189c81;
+  --status: #087963;
+}
+.wf-gantt[data-state='active'] {
+  --bar: #377be7;
+  --status: #195dbd;
+}
+.wf-gantt:hover :is(td, .gantt-task) {
+  background-color: #f3f8ff;
+}
+.wf-gantt td {
+  background-image:
+    linear-gradient(to left, #dbe4f1 1px, transparent 1px),
+    linear-gradient(to left, #eef2f8 1px, transparent 1px);
+  background-size:
+    calc(100% / var(--months)) 100%,
+    calc(25% / var(--months)) 100%;
+}
+.gantt-track {
+  position: relative;
   height: 12px;
-  background: #f0f4fa;
-  border-radius: 6px;
   overflow: hidden;
 }
+.gantt-bar {
+  position: absolute;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--bar);
+}
+@media (max-width: 767px) {
+  .wf-timeline {
+    --stage: 54px;
+    --task: 144px;
+  }
+  .wf-timeline .gantt-task {
+    padding: 6px;
+  }
+  .gantt-stage {
+    overflow-wrap: anywhere;
+  }
+  .gantt-task small {
+    float: none;
+    display: block;
+  }
+}
+
 .wf-plan-head,
 .wf-actions {
   display: flex;
@@ -96,29 +222,12 @@
   min-width: 95px;
   max-width: 165px;
 }
-.wf-timeline .card-head {
-  flex-wrap: wrap;
-  gap: 6px;
-  height: auto;
-  padding: 0 0 12px;
-}
 @media (min-width: 1000px) {
   .wf-plans .req-table tr > :last-child:not([colspan]) {
     position: sticky;
     right: 0;
     box-shadow: -1px 0 #e2e8f0;
     z-index: 1;
-  }
-}
-@media (max-width: 960px) {
-  .wf-gantt {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 12px 0;
-  }
-  .wf-gantt .track {
-    grid-column: 1/-1;
-    grid-row: 2;
   }
 }
 @media (max-width: 767px) {
@@ -163,16 +272,6 @@
 .wf-plans table.req-table time {
   font-size: var(--type-compact);
 }
-.wf-dashboard-plan .card-head strong {
-  font-size: var(--type-title);
-  line-height: 1.5;
-}
-.wf-plan-head small {
-  color: var(--support);
-  font-size: var(--type-compact);
-  display: block;
-  margin-top: 4px;
-}
 .wf-plans .wf-actions .op {
   padding: 0 2px;
   white-space: nowrap;
@@ -189,10 +288,6 @@
 }
 .wf-plans .wf-result {
   color: var(--support);
-}
-.wf-timeline {
-  color: var(--text);
-  line-height: 1.55;
 }
 .wf-count {
   margin-left: auto;

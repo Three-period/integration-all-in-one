@@ -475,13 +475,6 @@ export function bindGlobal() {
         state.selectedRisk = +el.dataset.risk;
         setView('project-adjustment');
         break;
-      case 'share':
-        openDrawer(
-          '共享设置',
-          `<div class="tabs"><button class="tab active">邀请成员</button><button class="tab">公开链接</button></div><div class="field"><label>邀请成员</label><input class="input" style="width:100%" placeholder="搜索姓名或部门"></div><div class="config-row"><span>王凯 · 项目经理</span>${tag('可编辑', 'blue')}</div><div class="config-row"><span>公开链接有效期</span><select class="input"><option>7 天（默认）</option><option>1 天</option><option>30 天</option><option>永久</option></select></div>`,
-          '<button class="btn" data-action="close-drawer">取消</button><button class="btn primary" data-action="save-share">保存共享设置</button>',
-        );
-        break;
       case 'open-audit': state.basicTab='log';setView('project-basic');break;
       case 'close-modal':
         $('#modalRoot').classList.remove('show');
@@ -576,9 +569,6 @@ export function bindGlobal() {
           `<div class="flow-line"><div class="flow-node done"><strong>发起</strong><small>已完成</small></div><span class="flow-arrow"></span><div class="flow-node done"><strong>技术主管</strong><small>已通过</small></div><span class="flow-arrow"></span><div class="flow-node active"><strong>研发总监</strong><small>当前节点</small></div><span class="flow-arrow"></span><div class="flow-node"><strong>完成</strong><small>待处理</small></div></div><div class="detail-section"><h4>审批记录</h4><div class="timeline"><div class="timeline-item">技术主管已通过<small>李明 · 今天 10:22</small></div><div class="timeline-item">流程已发起<small>赵敏 · 今天 09:12</small></div></div></div>`,
         );
         break;
-      case 'refresh':
-        showToast('数据已刷新');
-        break;
       default:
         if (
           [
@@ -606,7 +596,6 @@ export function bindGlobal() {
             'add-label',
             'save-risk',
             'save-task',
-            'save-share',
             'open-version',
             'new-milestone',
             'view-milestone',

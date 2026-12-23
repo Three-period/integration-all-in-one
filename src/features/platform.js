@@ -245,6 +245,10 @@ export function initPlatform() {
     if (e.target.closest('.wf-basic') && e.target.id !== 'team-person') state.basicDirty = true;
   });
   document.addEventListener('change', ({ target: t }) => {
+    if (t.id === 'task-month' && t.value !== '') {
+      state.calendarShift = Number(t.value);
+      return App.render();
+    }
     if (isAdmin() && t.id === 'sample-switch') {
       state.demoIndex = Number(t.value);
       return App.render();
@@ -258,7 +262,7 @@ export function initPlatform() {
       return App.render();
     }
     if (isAdmin() && t.id === 'staff-filter') return adminAction('department', t.value, t);
-    if (t.closest('#team-fields') || t.matches('.wf-basic [data-project-type]'))
+    if (t.closest('#team-fields, #reviewers') || t.matches('.wf-basic [data-project-type]'))
       return teamAction(t);
     if (t.hasAttribute('data-batch')) return updateBatch();
     if (t.id === 'task-role') {
