@@ -415,8 +415,9 @@ function forwardEdges(isTestEnabled) {
     toCoding('detailReviewII', LANES[1]),
     toCoding('detailReviewIII', LANES[2]),
     toCoding('noDesign', LANES[3]),
-    { from: 'testPlan', to: 'coding', via: [[c2(0) + 40, TEST_PLAN_Y], [c2(0) + 40, 57], [c3(0), 57]] },
-    { from: 'testPlan', to: 'smoke', via: [[c2(0) + 54, TEST_PLAN_Y - 12], [c2(0) + 54, 42], [c3(2), 42]] },
+    // 测试总体方案的两个依赖共用分类设计区底部走线，再分别向上接入目标节点。
+    { from: 'testPlan', to: 'coding', via: [[c2(0) + 50, TEST_PLAN_Y], [c2(0) + 50, SECTION_HEIGHT - 10], [c3(0) - 40, SECTION_HEIGHT - 10], [c3(0) - 40, MAIN_Y + 12]] },
+    { from: 'testPlan', to: 'smoke', via: [[c2(0) + 50, TEST_PLAN_Y], [c2(0) + 50, SECTION_HEIGHT - 10], [c3(2) - 36.5, SECTION_HEIGHT - 10], [c3(2) - 36.5, MAIN_Y + 12]] },
     { from: 'coding', to: 'versionHandoff' },
     { from: 'versionHandoff', to: 'smoke' },
     ...(isTestEnabled('single')
