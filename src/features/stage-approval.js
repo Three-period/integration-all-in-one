@@ -1,5 +1,5 @@
 import { preReviewKey, reviewOf, canWorkRequirement } from './requirement-pre-review.js';
-import { send } from './schedule.js';
+import { send, notifyApprovalRequest } from './schedule.js';
 import { returnControl } from './test-feedback.js';
 import {
   uid,
@@ -290,6 +290,7 @@ export function submitStageApproval(stage, deliverable, record) {
     }
   }
   approvalRequests.push(request);
+  notifyApprovalRequest(project(), request);
   logFlowNote(
     APPROVAL_TITLES[stage] +
       '已提交：' +

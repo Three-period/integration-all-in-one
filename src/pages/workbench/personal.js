@@ -2,7 +2,8 @@ import { card } from '../../components/ui.js';
 import { esc } from '../../core/dom.js';
 import { commonHead } from '../../components/shell.js';
 import { state } from '../../store/state.js';
-import { visibleEntries, uid } from '../../features/scope.js';
+import { visibleEntries, uid, mine, settings } from '../../features/scope.js';
+import { approvalRequests } from '../../store/lifecycle.js';
 import { personalRows } from '../../features/schedule.js';
 import { timing } from '../../domain/schedule.js';
 import { options, btn, taskStamp } from '../project/plans.js';
@@ -31,11 +32,21 @@ export function personalWidgets() {
     tasks = all.filter((t) => !t.done);
   const read = preference('read', []);
   const msgs = entries
-    .flatMap(([id, p]) =>
-      Object.values(p.messages || {})
-        .filter((m) => m.to === uid() && !m.failed)
-        .map((m) => ({ ...m, pid: id, project: p.name })),
-    )
+    .flatMap(([id, p]) => {
+      const events = Object.values(p.messages || {});
+      // For saved requests from older builds, show missing pending notices immediately
+      // (the schedule reconciler persists them later). Respect paused deliveries.
+      const missing = settings().pause ? [] : approvalRequests
+        .filter(req => req.projectId === id && mine(req) &&
+          !events.some(m => m.key === req.id && m.to === uid() && m.kind === '审核'))
+        .map(req => ({
+          id: [req.id, uid(), '审核'].join('|'), to:uid(), kind:'审核',
+          title:req.deliverable.title, key:req.id, at:req.submittedAt, version:p.version,
+        }));
+      return [...events, ...missing]
+        .filter(m => m.to === uid() && !m.failed)
+        .map(m => ({ ...m, pid: id, project: p.name }));
+    })
     .reverse();
   const notices = msgs
     .map((m) => {

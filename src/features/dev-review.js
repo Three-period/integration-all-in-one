@@ -465,9 +465,10 @@ function openAiReviewDrawer() {
         ? '<div class="v35-row" style="margin:10px 0"><label><input type="checkbox" data-v45-all ' +
           (allSelection ? 'checked' : '') +
           '> 全选可处理问题</label><span class="v35-mini">勾选需统一处理的问题</span>' +
+          '<div class="v35-batch-actions">' +
           devButton('批量认可整改', 'batch-fix') +
           devButton('批量提交异议', 'batch-dispute', '', 'primary') +
-          '</div>'
+          '</div></div>'
         : '') +
       '<div class="v35-list">' +
       (pending.length

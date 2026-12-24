@@ -1,4 +1,6 @@
 import { state } from '../store/state.js';
+import { mine } from './scope.js';
+import { approvalRequests } from '../store/lifecycle.js';
 import { can } from '../domain/permissions.js';
 import { canExecuteTest } from './test-stage-access.js';
 
@@ -35,7 +37,16 @@ const returnModal = '#modalRoot.show:has([data-feedback="submit"]:not([data-id])
 const returnFormControls =
   '[data-return-field], [data-return-kind], [data-return-target], [data-feedback="submit"]:not([data-id])';
 
+// Only the assigned reviewer may open or act on a pending test approval.
+// Testing execution permissions are intentionally independent of approval permissions.
+export function canAccessTestApproval(id, action) {
+  if (!['goto', 'decide', 'confirm'].includes(action)) return false;
+  const req = approvalRequests.find(r => r.id === id);
+  return !!req && ['testing', 'systemTesting'].includes(req.stage) && mine(req);
+}
 function isAllowed(el) {
+  if (el.hasAttribute('data-approval-action') &&
+      canAccessTestApproval(el.dataset.id, el.dataset.approvalAction)) return true;
   if (canExecuteTest('system')) {
     if (
       el.matches(

@@ -497,6 +497,17 @@
   align-items: center;
   flex-wrap: wrap;
 }
+.v35-batch-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.v35-batch-actions > button {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
 .v35-spacer {
   margin-left: auto;
 }

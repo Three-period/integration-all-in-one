@@ -12,7 +12,7 @@ import {
   workOwner,
 } from './scope.js';
 import { getFlow, approvalRequests, devReviewStore } from '../store/lifecycle.js';
-import { synchronize, seedThermalPlan } from './schedule.js';
+import { synchronize, synchronizeApprovalNotices, seedThermalPlan } from './schedule.js';
 import { project } from '../store/state.js';
 function permitted(el) {
   const a = el.dataset,
@@ -346,7 +346,10 @@ export function initWorkflowSync() {
       if (!currentUser() || isAdmin()) return;
       readLatest();
       const before = JSON.stringify(workflowData());
-      for (const [id, p] of Object.entries(projects)) if (visible(p) && p.plan) synchronize(id);
+      for (const [id, p] of Object.entries(projects)) if (visible(p)) {
+        if (p.plan) synchronize(id);
+        else synchronizeApprovalNotices(id);
+      }
       const next = JSON.stringify(workflowData());
       if (next !== before) {
         localStorage.setItem(storageKey, next);

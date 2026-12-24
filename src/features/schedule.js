@@ -225,6 +225,18 @@ export function send(p, key, to, title, t = {}, kind = '指派') {
   };
   logEvent(p, kind, title + ' · ' + nameOf(to), '通知');
 }
+/** Send a single, recipient-bound notice for each formal approval (idempotent). */
+export function notifyApprovalRequest(p, req) {
+  if (req.status !== '待审核' || !req.recipient || !req.approvers?.length) return;
+  send(p, req.id, req.recipient, req.deliverable.title,
+    { key: req.id, role: req.approvers[0] }, '审核');
+}
+export function synchronizeApprovalNotices(id) {
+  const p = projects[id];
+  if (!p) return;
+  for (const req of approvalRequests.filter(r => r.projectId === id))
+    notifyApprovalRequest(p, req);
+}
 export function synchronize(id) {
   const p = projects[id],
     flow = flowStore[id];
@@ -298,15 +310,7 @@ export function synchronize(id) {
     }
   }
   for (const req of approvalRequests.filter((r) => r.projectId === id)) {
-    if (req.status === '待审核')
-      send(
-        p,
-        req.id,
-        req.recipient,
-        req.deliverable.title,
-        { key: req.id, role: req.approvers[0] },
-        '审核',
-      );
+    notifyApprovalRequest(p, req);
     if (req.status === '已退回')
       send(p, req.id, req.author, '请修订 ' + req.deliverable.title, {}, '退回');
   }
