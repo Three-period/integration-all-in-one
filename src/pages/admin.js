@@ -291,7 +291,7 @@ function settingsBody() {
 }
 export function renderSettings() {
   if (!isAdmin()) return '';
-  return wrap(heading(menus[state.configTab]) + settingsBody(), 'mg-settings');
+  return wrap(settingsBody(), 'mg-settings');
 }
 
 function jobs() {
@@ -352,7 +352,7 @@ function samples(v) {
       ),
     ) + empty;
   if (v === 'portfolio')
-    return wrap(heading('项目集', ribbon) + card('示例项目', list(), search('项目、产品或负责人')));
+    return wrap(card('示例项目', list(), '<div class="mg-tools">' + ribbon + search('项目、产品或负责人') + '</div>'));
   if (v.startsWith('ops-')) {
     const count = (k) => showcases.reduce((n, p) => n + p[k], 0);
     const names = {
@@ -370,10 +370,9 @@ function samples(v) {
             )
           : renderResources();
     if (v === 'ops-resources')
-      return wrap(heading(names[v] + '看板', ribbon) + content, 'ops2-page');
+      return wrap(content, 'ops2-page');
     return wrap(
-      heading(names[v] + '看板', ribbon) +
-        metrics([
+      metrics([
           ['项目总数', showcases.length, '含已结项项目'],
           ['投入人员', count(9), '按项目汇总'],
           ['检视批次', count(10), '全阶段累计'],
