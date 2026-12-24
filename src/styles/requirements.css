@@ -4,9 +4,9 @@
 .req-lifecycle-tabs {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 0 12px;
   margin-bottom: 14px;
   overflow: auto;
@@ -27,14 +27,14 @@
   white-space: nowrap;
 }
 .req-lifecycle-tab:hover {
-  background: #f5f8ff;
+  background: var(--surface-hover);
   color: var(--blue);
 }
 .req-lifecycle-tab.active {
   color: var(--blue);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   border-bottom-color: var(--blue);
-  background: #f7faff;
+  background: var(--surface-hover);
 }
 .requirements-reference {
   min-width: 0;
@@ -45,7 +45,7 @@
   gap: 10px;
   margin: 0 0 12px;
   padding: 0 4px;
-  color: #b42318;
+  color: var(--danger);
   font-size: var(--type-note);
   line-height: 1.55;
 }
@@ -61,9 +61,9 @@
 }
 .req-list-panel,
 .req-detail-panel {
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   min-width: 0;
 }
 .req-list-panel {
@@ -101,7 +101,7 @@
 .req-count {
   padding: 10px 9px;
   text-align: right;
-  border-right: 1px solid #eef1f5;
+  border-right: 1px solid var(--line);
   font-size: var(--type-note);
   color: var(--muted);
 }
@@ -142,16 +142,16 @@
 }
 .req-table th {
   padding: 0 9px;
-  background: #f8fafc;
+  background: var(--bg);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
   height: 40px;
 }
 .req-table td {
   padding: 0 9px;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--line);
   color: var(--text);
   white-space: nowrap;
   height: 42px;
@@ -163,11 +163,11 @@
   padding-inline-end: var(--document-list-inset);
 }
 .req-table tbody tr:first-child {
-  background: #f0f6ff;
+  background: var(--surface-hover);
 }
 .req-table .req-link {
   color: var(--blue);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .req-field-note {
   padding: 12px 14px;
@@ -211,22 +211,22 @@
 }
 .req-detail-tab.active {
   color: var(--blue);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   border-bottom-color: var(--blue);
 }
 .req-editor {
   margin-top: 10px;
-  border: 1px solid #d0d5dd;
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   min-height: 260px;
-  background: #fff;
+  background: var(--white);
 }
 .req-editor-title {
   height: 32px;
   padding: 8px 10px;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--line);
   font-size: var(--type-body);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .req-editor-body {
   padding: 46px 25px;
@@ -265,10 +265,10 @@
   padding: 6px 0;
   font-size: var(--type-note);
   line-height: 1.4;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--line);
 }
 .req-meta-row b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--text);
 }
 .req-meta-row span {
@@ -306,10 +306,10 @@
 .req-reference-note {
   padding: 9px 12px;
   margin-bottom: 12px;
-  border: 1px solid #e1eaff;
-  background: #f8fbff;
-  border-radius: 7px;
-  color: #475467;
+  border: 1px solid var(--line);
+  background: var(--surface-hover);
+  border-radius: var(--radius-control);
+  color: var(--text);
   font-size: var(--type-note);
   line-height: 1.5;
 }
@@ -336,7 +336,7 @@
   flex-wrap: wrap;
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
-  background: #fbfcfe;
+  background: var(--surface-hover);
 }
 .req-filter-panel label {
   font-size: var(--type-compact);
@@ -360,21 +360,23 @@
   cursor: pointer;
 }
 .req-table tbody tr:hover {
-  background: #f5f9ff;
+  background: var(--surface-hover);
 }
 .req-table tbody tr.selected {
-  background: #eaf2ff;
+  background: var(--blue-soft);
 }
 .req-status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  font-size: var(--type-compact);
+  border-radius: var(--radius-control);
 }
 .req-status i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #98a2b3;
+  background: var(--muted);
 }
 .req-status.done i {
   background: var(--green);
@@ -443,23 +445,23 @@
 }
 .req-form-tab.active {
   color: var(--blue);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   border-bottom-color: var(--blue);
 }
 .req-template {
-  border: 1px solid #d0d5dd;
-  border-radius: 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   overflow: hidden;
-  background: #fff;
+  background: var(--white);
 }
 .req-template-head {
   height: 35px;
   padding: 0 11px;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--line);
   font-size: var(--type-note);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .req-form-grid {
   display: grid;
@@ -475,7 +477,7 @@
 }
 .req-form-field label {
   display: block;
-  color: #475467;
+  color: var(--text);
   font-size: var(--type-compact);
   margin-bottom: 5px;
 }
@@ -483,9 +485,9 @@
 .req-form-field select,
 .req-form-field textarea {
   width: 100%;
-  border: 1px solid #d0d5dd;
-  border-radius: 6px;
-  background: #fff;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--white);
   color: var(--text);
   font-size: var(--type-compact);
   padding: 7px 9px;
@@ -503,13 +505,13 @@
 .req-form-field input:focus,
 .req-form-field select:focus,
 .req-form-field textarea:focus {
-  border-color: #84a9ff;
-  box-shadow: 0 0 0 3px #eaf2ff;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
 }
 .req-comment {
   margin-top: 14px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   padding: 12px;
 }
 .req-comment h4 {
@@ -520,9 +522,9 @@
   display: flex;
   gap: 8px;
   padding: 9px 0;
-  border-top: 1px solid #eef1f5;
+  border-top: 1px solid var(--line);
   font-size: var(--type-note);
-  color: #475467;
+  color: var(--text);
 }
 .req-comment-row:first-of-type {
   border-top: 0;
@@ -542,15 +544,15 @@
   flex: 1;
   height: 46px;
   resize: none;
-  border: 1px solid #d0d5dd;
-  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   padding: 7px 9px;
   font-size: var(--type-compact);
 }
 .req-meta-pane {
   border-left: 1px solid var(--line);
   padding: 18px 14px;
-  background: #fbfcfe;
+  background: var(--surface-hover);
 }
 .req-meta-pane h4 {
   margin: 0 0 13px;
@@ -562,9 +564,9 @@
 .req-meta-row select {
   width: 100%;
   height: 26px;
-  border: 1px solid #d0d5dd;
-  border-radius: 5px;
-  background: #fff;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--white);
   color: var(--muted);
   font-size: var(--type-note);
 }
@@ -594,7 +596,7 @@
   align-items: center;
   gap: 9px;
   padding: 10px 0;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--line);
   font-size: var(--type-note);
 }
 .req-subrow:last-child {
@@ -619,7 +621,7 @@
 .req-foot-link {
   border: 0;
   background: transparent;
-  color: #475467;
+  color: var(--text);
   padding: 0;
   font-size: var(--type-compact);
 }
@@ -627,7 +629,7 @@
   color: var(--blue);
 }
 .req-version-current {
-  background: #f5f9ff;
+  background: var(--surface-hover);
 }
 .req-empty-state {
   padding: 30px 12px;
@@ -642,7 +644,7 @@
 }
 .req-modal-columns label {
   font-size: var(--type-compact);
-  color: #475467;
+  color: var(--text);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -677,16 +679,16 @@
   min-width: 1090px;
 }
 .req-category-nav {
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .req-category-head {
   padding: 12px 10px;
   border-bottom: 1px solid var(--line);
   font-size: var(--type-body);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   color: var(--ink);
 }
 .design-test-documents-head {
@@ -708,21 +710,21 @@
   padding: 0 10px;
   border: 0;
   border-left: 3px solid transparent;
-  background: #fff;
+  background: var(--white);
   color: var(--muted);
   font-size: var(--type-compact);
   text-align: left;
   cursor: pointer;
 }
 .req-category-nav button:hover {
-  background: #f5f8ff;
+  background: var(--surface-hover);
   color: var(--blue);
 }
 .req-category-nav button.active {
   border-left-color: var(--blue);
-  background: #f0f6ff;
+  background: var(--surface-hover);
   color: var(--blue);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .req-category-count {
   color: var(--light);
@@ -733,7 +735,7 @@
 }
 .req-page-grid .req-list-panel,
 .req-page-grid .req-inline-detail-panel {
-  border-radius: 3px;
+  border-radius: var(--radius-card);
 }
 .req-page-grid .req-list-panel {
   min-width: 0;
@@ -751,7 +753,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 205px;
   min-height: 450px;
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--line);
 }
 .req-inline-detail-panel .req-detail-main {
@@ -761,7 +763,7 @@
 .req-inline-detail-panel .req-meta-pane {
   border-left: 1px solid var(--line);
   padding: 13px 12px;
-  background: #fff;
+  background: var(--white);
 }
 .req-inline-actions {
   display: flex;
@@ -779,7 +781,7 @@
   color: var(--muted);
 }
 .req-inline-actions .btn.ghost:hover {
-  background: #f5f8ff;
+  background: var(--surface-hover);
   color: var(--blue);
 }
 .req-inline-empty {
@@ -795,15 +797,15 @@
   min-width: 76px;
   padding: 0 4px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
   font-size: var(--type-note);
 }
 .req-inline-select:hover,
 .req-inline-select:focus {
-  border-color: #b6c9ed;
-  background: #fff;
+  border-color: var(--blue);
+  background: var(--white);
   outline: none;
 }
 .req-page-grid .req-field-note {

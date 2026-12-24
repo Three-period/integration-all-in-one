@@ -1,3 +1,4 @@
+import { icon as lineIcon } from './icons.js';
 import { operationBoards } from '../data/operations.js';
 import { adminMenus } from '../data/admin.js';
 /** 应用外壳：侧边栏导航、面包屑、页头与工作台子导航。 */
@@ -7,7 +8,7 @@ import { $, esc } from '../core/dom.js';
 import { project, state } from '../store/state.js';
 
 export function navItem(label, icon, view, active, badge = '') {
-  return `<button class="nav-item ${active ? 'active' : ''}" data-nav="${view}"><span class="nav-icon">${icon}</span><span>${label}</span>${badge ? `<span class="nav-badge">${badge}</span>` : ''}</button>`;
+  return `<button class="nav-item ${active ? 'active' : ''}" data-nav="${view}"><span class="nav-icon">${lineIcon(icon)}</span><span>${label}</span>${badge ? `<span class="nav-badge">${badge}</span>` : ''}</button>`;
 }
 
 function crumb() {
@@ -69,11 +70,11 @@ function navGroup(label, icon, group, active, children) {
     '" aria-expanded="' +
     open +
     '"><span class="nav-icon">' +
-    icon +
+    lineIcon(icon) +
     '</span><span>' +
     label +
     '</span><span class="nav-chevron">' +
-    (open ? '⌃' : '⌄') +
+    lineIcon('chevron') +
     '</span></button>' +
     (open ? '<div class="subnav nav-group-children">' + children + '</div>' : '') +
     '</div>'
@@ -108,23 +109,23 @@ function renderSidebar() {
     .join('');
   $('#sidebar').innerHTML =
     '<div class="nav-title">工作台</div>' +
-    navItem('个人工作台', '⌂', 'dashboard', workbenchViews.includes(v)) +
+    navItem('个人工作台', 'home', 'dashboard', workbenchViews.includes(v)) +
     '<div class="nav-title">研发空间</div>' +
-    navItem('项目集', '▦', 'portfolio', v === 'portfolio') +
-    navGroup('项目管理', '▤', 'project', projectActive, projectChildren) +
+    navItem('项目集', 'portfolio', 'portfolio', v === 'portfolio') +
+    navGroup('项目管理', 'project', 'project', projectActive, projectChildren) +
     '<div class="asset-sidebar-entry"><div class="nav-title">业务资产</div>' +
-    navItem('业务资产管理', '▣', 'asset-gallery', v === 'asset-gallery') +
+    navItem('业务资产管理', 'assets', 'asset-gallery', v === 'asset-gallery') +
     '</div>' +
     // 按运营看板权限显示入口。
     (admin || can(state.user.role, 'operations.view')
       ? '<div class="nav-title">运营管理</div>' +
-        navGroup('运营看板', '▥', 'ops', opsActive, opsChildren)
+        navGroup('运营看板', 'chart', 'ops', opsActive, opsChildren)
       : '') +
     (admin
       ? '<div class="nav-title">平台管理</div>' +
         navGroup(
           '系统管理',
-          '⚙',
+          'settings',
           'settings',
           v === 'settings',
           adminMenus
@@ -135,7 +136,7 @@ function renderSidebar() {
             .join(''),
         )
       : '') +
-    '<button class="nav-item" data-wf="guide"><span class="nav-icon">?</span><span>使用指引</span></button>';
+    '<button class="nav-item" data-wf="guide"><span class="nav-icon">' + lineIcon('help') + '</span><span>使用指引</span></button>';
 }
 App.renderSidebar = renderSidebar;
 

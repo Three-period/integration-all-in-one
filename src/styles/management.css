@@ -46,7 +46,7 @@
 .mg-head h3 {
   color: var(--ink);
   margin: 0;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   line-height: 1.5;
 }
 .mg-page small,
@@ -113,31 +113,33 @@
 .mg-stat i {
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   width: 40px;
   height: 40px;
   flex: none;
-  background: #ecf3ff;
-  color: #2664d9;
+  background: var(--surface-hover);
+  color: var(--blue);
 }
 .mg-stat:nth-child(2) i {
-  background: #e9f8f4;
-  color: #07836e;
+  background: var(--success-soft);
+  color: var(--success);
 }
 .mg-stat:nth-child(3) i {
-  background: #f3efff;
-  color: #795dd4;
+  background: var(--surface-neutral);
+  color: var(--brand-secondary);
 }
 .mg-stat:nth-child(4) i {
-  background: #fff5e3;
-  color: #ca790e;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 .mg-stat strong {
-  font-size: var(--type-title);
+  font-size: var(--type-metric);
   display: block;
-  line-height: 1.4;
+  line-height: 32px;
   margin: 3px 0;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-strong);
 }
 .mg-grid {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -149,18 +151,18 @@
 }
 .mg-quick button {
   padding: 13px 14px;
-  border: 1px solid #e6edf7;
-  border-radius: 7px;
-  background: #f8faff;
-  color: #214475;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface-hover);
+  color: var(--brand-deep);
   font-size: var(--type-body);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
 .mg-quick button:hover {
-  border-color: #a7c5ff;
-  background: #eff6ff;
+  border-color: var(--blue);
+  background: var(--surface-hover);
   color: var(--blue);
 }
 .mg-line:last-child {
@@ -170,7 +172,7 @@
   flex: 1;
 }
 .mg-line b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--ink);
 }
 .mg-line small,
@@ -192,18 +194,18 @@
   height: 7px;
   border-radius: 7px;
   overflow: hidden;
-  background: #eef2f8;
+  background: var(--line);
 }
 .mg-bar strong {
   text-align: right;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .mg-bar i,
 .mg-progress i {
   display: block;
   height: 100%;
   border-radius: 7px;
-  background: #4d83ed;
+  background: var(--brand-secondary);
 }
 .mg-progress {
   display: inline-block;
@@ -234,7 +236,7 @@
   width: 100%;
   font-size: var(--type-body);
   color: var(--text);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: pointer;
   text-align: left;
 }
@@ -247,10 +249,10 @@
   color: var(--blue);
 }
 .mg-departments button.selected {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .mg-departments button b {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   font-size: var(--type-compact);
 }
 .mg-people {
@@ -269,7 +271,7 @@
 .mg-table td,
 .mg-table th {
   padding: 12px 14px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--line);
   line-height: 1.5;
   text-align: left;
 }
@@ -277,15 +279,15 @@
   color: var(--text);
 }
 .mg-table th {
-  background: #f5f7fb;
-  font-weight: 600;
-  color: #475570;
+  background: var(--surface-hover);
+  font-weight: var(--weight-strong);
+  color: var(--text);
 }
 .mg-table tr:last-child td {
   border: 0;
 }
 .mg-table tr:hover td {
-  background: #f8fbff;
+  background: var(--surface-hover);
 }
 .mg-table td .input {
   min-width: 135px;
@@ -301,7 +303,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .mg-person i {
   font-size: var(--type-body);
@@ -311,8 +313,8 @@
   border-radius: 50%;
   width: 32px;
   height: 32px;
-  background: #eaf1ff;
-  color: #275abd;
+  background: var(--surface-selected);
+  color: var(--blue);
 }
 .mg-editor {
   display: grid;
@@ -330,7 +332,7 @@
 .mg-empty {
   padding: 25px 0;
   text-align: center;
-  color: #697993;
+  color: var(--muted);
   font-size: var(--type-body);
 }
 .mg-options {
@@ -354,13 +356,13 @@
   border-radius: 50%;
   place-items: center;
   margin: 0 auto 8px;
-  background: #f2f5fb;
-  color: #53698b;
+  background: var(--surface-hover);
+  color: var(--muted);
   font-style: normal;
 }
 .mg-path i.done {
-  background: #def7ee;
-  color: #007c58;
+  background: var(--success-soft);
+  color: var(--success);
 }
 .mg-path i.current {
   background: var(--blue);
@@ -474,7 +476,7 @@
   }
   .mg-table td::before {
     content: attr(data-label);
-    color: #62718a;
+    color: var(--muted);
     font-size: var(--type-compact);
     flex: 0 0 75px;
   }
@@ -483,7 +485,7 @@
     min-width: 0;
   }
   .mg-page .mg-table td:first-child {
-    font-weight: 600;
+    font-weight: var(--weight-strong);
   }
   .mg-page .mg-table tr:has(.mg-person) td:first-child::before {
     display: none;
@@ -533,7 +535,7 @@
   padding: 24px;
 }
 #drawer .mg-editor label {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 #drawer .mg-editor p {
   font-size: var(--type-body);

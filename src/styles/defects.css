@@ -31,13 +31,13 @@
   cursor: pointer;
 }
 .bug-table tbody tr:hover {
-  background: #f7f9fc;
+  background: var(--surface-hover);
 }
 .bug-table select {
-  border: 1px solid #d7deea;
-  border-radius: 4px;
-  background: #fff;
-  color: #27364d;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  color: var(--text);
   padding: 4px 22px 4px 7px;
   font-size: var(--type-compact);
 }
@@ -49,14 +49,14 @@
   gap: 8px;
   align-items: center;
   padding: 10px 12px;
-  background: #f7f9fc;
-  border: 1px solid #e4e9f1;
-  border-radius: 6px;
+  background: var(--surface-nav);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   margin-bottom: 12px;
 }
 .bug-filter-panel label {
   font-size: var(--type-compact);
-  color: #68758a;
+  color: var(--muted);
 }
 .bug-filter-panel select {
   min-width: 120px;
@@ -64,7 +64,7 @@
 .bug-empty {
   padding: 42px;
   text-align: center;
-  color: #8b97a8;
+  color: var(--muted);
 }
 .bug-drawer-head {
   display: flex;
@@ -76,10 +76,10 @@
 .bug-drawer-head h3 {
   margin: 0 0 5px;
   font-size: var(--type-title);
-  color: #15233a;
+  color: var(--ink);
 }
 .bug-drawer-head small {
-  color: #7b8798;
+  color: var(--muted);
 }
 .bug-drawer-status {
   display: flex;
@@ -90,10 +90,10 @@
 .bug-detail-note {
   margin: 0 0 14px;
   padding: 10px 12px;
-  background: #f6f8fb;
-  border: 1px solid #e5eaf1;
-  border-radius: 6px;
-  color: #68758a;
+  background: var(--surface-hover);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
   font-size: var(--type-compact);
 }
 .bug-relation-list {
@@ -105,8 +105,8 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid #e3e8f0;
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
 }
 .bug-relation-row .bug-link-kind {
   width: 28px;
@@ -114,20 +114,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
-  background: #edf3ff;
-  color: #043491;
+  border-radius: var(--radius-control);
+  background: var(--surface-hover);
+  color: var(--blue);
   font-size: var(--type-compact);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 .bug-relation-row strong {
   display: block;
-  color: #26364e;
+  color: var(--text);
   font-size: var(--type-body);
 }
 .bug-relation-row small {
   display: block;
-  color: #7e899a;
+  color: var(--muted);
   margin-top: 3px;
 }
 .bug-version-list {
@@ -139,13 +139,13 @@
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #e3e8f0;
-  border-radius: 6px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--white);
 }
 .bug-version-row.current {
-  border-color: #b8ccef;
-  background: #f7faff;
+  border-color: var(--line);
+  background: var(--surface-hover);
 }
 .bug-version-row .version-mark {
   width: 34px;
@@ -154,17 +154,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #edf3ff;
-  color: #043491;
-  font-weight: 700;
+  background: var(--surface-hover);
+  color: var(--blue);
+  font-weight: var(--weight-strong);
   font-size: var(--type-compact);
 }
 .bug-version-row strong {
-  color: #26364e;
+  color: var(--text);
 }
 .bug-version-row small {
   display: block;
-  color: #7d8999;
+  color: var(--muted);
   margin-top: 4px;
 }
 .bug-version-row .op {
@@ -177,35 +177,35 @@
 }
 .bug-comment {
   padding: 10px 12px;
-  background: #f7f9fc;
-  border-radius: 6px;
+  background: var(--surface-nav);
+  border-radius: var(--radius-control);
 }
 .bug-comment b {
   font-size: var(--type-compact);
-  color: #26364e;
+  color: var(--text);
 }
 .bug-comment span {
   float: right;
-  color: #8a95a4;
+  color: var(--muted);
   font-size: var(--type-note);
 }
 .bug-comment p {
   margin: 6px 0 0;
-  color: #58667b;
+  color: var(--muted);
   font-size: var(--type-compact);
   line-height: 1.55;
 }
 .bug-version-snapshot {
   line-height: 1.7;
-  color: #4f5f76;
+  color: var(--text);
 }
 .bug-version-snapshot h4 {
   margin: 0 0 8px;
-  color: #26364e;
+  color: var(--text);
 }
 .bug-version-snapshot .snapshot-block {
   padding: 10px 12px;
-  background: #f7f9fc;
-  border-radius: 6px;
+  background: var(--surface-nav);
+  border-radius: var(--radius-control);
   margin-top: 10px;
 }

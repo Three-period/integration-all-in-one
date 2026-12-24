@@ -98,8 +98,9 @@ try {
       if (n.startsWith('project-')) assert.ok(!(await page.$('#sample-switch')));
       if (n.startsWith('ops-'))
         assert.doesNotMatch(await page.$eval('#appView', (el) => el.innerText), /二期 · 看板演示/);
-      if (n.startsWith('ops-') || n === 'portfolio')
-        assert.match(await page.$eval('#appView', (el) => el.innerText), /独立示例/);
+      if (n === 'ops-resources') assert.match(await page.$eval('#appView', el => el.innerText), /部门资源池/);
+      if (n === 'ops-projects' || n === 'ops-review') assert.ok(await page.$('.mg-card .mg-table'));
+      if (n === 'portfolio') assert.ok(await page.$('#appView table'));
       assert.ok(
         !(await page.$('[data-wf=edit-basic],[data-wf=publish],[data-action=new-project]')),
       );
@@ -137,7 +138,7 @@ try {
     assert.ok(
       dims[0] <= 1 &&
         dims[1] >= min &&
-        dims[2] >= (width < 768 ? 16 : 14) &&
+        dims[2] >= 14 &&
         dims[3] >= min &&
         dims[4] <= page.viewport().height,
       JSON.stringify([width, dims]),

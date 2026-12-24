@@ -507,7 +507,7 @@ function decisionButtons(req) {
     id +
     '">' +
     (TEST_APPROVAL_STAGES.includes(req.stage) ? '审核退回' : '驳回') +
-    '</button><button class="btn primary" data-approval-action="decide" data-decision="approve" data-id="' +
+    '</button><button class="btn" data-approval-action="decide" data-decision="approve" data-id="' +
     id +
     '">通过</button>' +
     (req.stage === 'testing' &&

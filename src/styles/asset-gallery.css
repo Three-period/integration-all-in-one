@@ -28,21 +28,21 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 9px;
-  font-weight: 750;
+  border-radius: var(--radius-control);
+  font-weight: var(--weight-strong);
   font-size: var(--type-title);
 }
 .asset-gallery-symbol.blue {
-  background: #eaf2ff;
-  color: #043491;
+  background: var(--blue-soft);
+  color: var(--blue);
 }
 .asset-gallery-symbol.purple {
-  background: #f0ecff;
-  color: #6938ef;
+  background: var(--surface-neutral);
+  color: var(--brand-secondary);
 }
 .asset-gallery-symbol.green {
-  background: #e9f9f0;
-  color: #027a48;
+  background: var(--success-soft);
+  color: var(--success);
 }
 .asset-gallery-grid {
   display: grid;
@@ -52,21 +52,21 @@
 .asset-gallery-tile {
   padding: 0;
   text-align: left;
-  background: #fff;
-  border: 1px solid #e6eaf0;
-  border-radius: 10px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   overflow: hidden;
   min-width: 0;
   transition:
-    box-shadow 0.16s,
-    border-color 0.16s,
-    transform 0.16s;
+    box-shadow var(--motion-hover),
+    border-color var(--motion-hover),
+    transform var(--motion-hover);
 }
 .asset-gallery-tile:hover,
 .asset-gallery-tile:focus-visible {
-  border-color: #9bbcff;
-  box-shadow: 0 8px 22px rgba(4, 52, 145, 0.09);
-  transform: translateY(-2px);
+  border-color: var(--line);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--blue) 9%, transparent);
+  transform: none;
   outline: none;
 }
 .asset-gallery-art {
@@ -78,35 +78,35 @@
 }
 .asset-gallery-art span {
   font-size: var(--type-title);
-  font-weight: 750;
+  font-weight: var(--weight-strong);
   opacity: 0.7;
 }
 .asset-gallery-art small {
   font-size: var(--type-compact);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .asset-gallery-art.blue {
-  background: linear-gradient(115deg, #eaf2ff, #f6f9ff);
-  color: #043491;
+  background: linear-gradient(115deg, var(--blue-soft), var(--surface-hover));
+  color: var(--blue);
 }
 .asset-gallery-art.purple {
-  background: linear-gradient(115deg, #f0ecff, #faf8ff);
-  color: #6938ef;
+  background: linear-gradient(115deg, var(--surface-neutral), var(--surface-neutral));
+  color: var(--brand-secondary);
 }
 .asset-gallery-art.green {
-  background: linear-gradient(115deg, #e9f9f0, #f8fefa);
-  color: #027a48;
+  background: linear-gradient(115deg, var(--success-soft), var(--success-soft));
+  color: var(--success);
 }
 .asset-gallery-tile-body {
   padding: 14px 15px 13px;
 }
 .asset-gallery-tile-title {
   font-size: var(--type-body);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   color: var(--ink);
 }
 .asset-gallery-tile-meta {
-  color: #98a2b3;
+  color: var(--muted);
   font-size: var(--type-note);
   margin-top: 5px;
 }

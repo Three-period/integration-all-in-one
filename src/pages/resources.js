@@ -48,8 +48,8 @@ function trend(summary) {
   const line = points.map((p) => p.join(',')).join(' ');
   return `<div class="resource-metrics"><div>任务完成率<strong>${summary.weeks[3].completion}%</strong></div><div>平均交付周期<strong>${summary.cycle} 天</strong></div><div>缺陷引入率<strong>${summary.defects}%</strong></div></div>
     <div class="resource-trend"><svg viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true">
-      <polygon points="8,47 ${line} 92,47" fill="#eff5ff"/>
-      <polyline points="${line}" fill="none" stroke="#2563cf" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      <polygon points="8,47 ${line} 92,47" fill="var(--muted)"/>
+      <polyline points="${line}" fill="none" stroke="var(--brand-secondary)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
     </svg>${points.map(([x, y], i) => `<span style="left:${x}%;top:${(y / 48) * 100}%"><b>${summary.weeks[i].completion}%</b><i></i></span><small style="left:${x}%">${['3 周前', '2 周前', '上周', '本周'][i]}</small>`).join('')}</div>`;
 }
 function panels(people, history, readonly, limit) {

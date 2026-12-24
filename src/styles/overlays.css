@@ -1,7 +1,7 @@
 .modal-mask {
   position: fixed;
   inset: 0;
-  background: rgba(16, 24, 40, 0.42);
+  background: var(--mask-modal);
   z-index: 40;
   display: none;
   align-items: center;
@@ -15,9 +15,9 @@
   width: min(680px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
   overflow: auto;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(16, 24, 40, 0.2);
+  background: var(--white);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
 }
 .modal.wide {
   width: min(900px, calc(100vw - 48px));
@@ -33,6 +33,7 @@
 .modal-head h3 {
   font-size: var(--type-title);
   margin: 0;
+  font-weight: var(--weight-strong);
 }
 .modal-close {
   border: 0;
@@ -56,7 +57,7 @@
 .drawer-mask {
   position: fixed;
   inset: 0;
-  background: rgba(16, 24, 40, 0.22);
+  background: var(--mask-drawer);
   z-index: 24;
   display: none;
 }
@@ -69,10 +70,10 @@
   right: -520px;
   bottom: 0;
   width: 500px;
-  background: #fff;
+  background: var(--white);
   z-index: 30;
-  box-shadow: -18px 0 40px rgba(16, 24, 40, 0.13);
-  transition: right 0.22s;
+  box-shadow: var(--shadow-overlay);
+  transition: right var(--motion-drawer);
   display: flex;
   flex-direction: column;
 }
@@ -90,9 +91,10 @@
 .drawer-head h3 {
   font-size: var(--type-title);
   margin: 0;
+  font-weight: var(--weight-strong);
 }
 .drawer-body {
-  padding: 19px 1em;
+  padding: var(--space-4);
   overflow: auto;
   flex: 1;
 }
@@ -116,19 +118,19 @@ body:has(.project-form-actions, .drawer.show.wf-full) .toast-root {
   gap: 8px;
 }
 .toast {
-  background: #17233d;
-  color: #fff;
-  border-radius: 8px;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: var(--radius-control);
   padding: 11px 14px;
   font-size: var(--type-compact);
-  box-shadow: 0 8px 25px rgba(16, 24, 40, 0.18);
+  box-shadow: 0 8px 25px color-mix(in srgb, var(--ink) 18%, transparent);
   animation: toast-in 0.2s ease;
 }
 .toast.warn {
-  background: #93370d;
+  background: var(--danger);
 }
 .toast.success {
-  background: #027a48;
+  background: var(--success);
 }
 @keyframes toast-in {
   from {

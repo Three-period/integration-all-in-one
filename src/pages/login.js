@@ -1,3 +1,4 @@
+import { icon } from '../components/icons.js';
 /** 登录页：输入账号密码登录；下方列出演示账号，点击即可填入。 */
 import { ACCOUNTS, DEMO_PASSWORD } from '../data/accounts.js';
 import { ROLE_LABELS } from '../domain/permissions.js';
@@ -17,9 +18,9 @@ export function renderLogin(onLogin) {
         <h2 id="loginIntroTitle">研发全流程在线化<br />AI赋能研发与质量协同</h2>
         <p class="login-intro-sub">统一研发入口，贯通流程、数据、工具与业务资产。</p>
         <div class="login-capabilities">
-          <div class="login-capability"><span class="login-capability-icon" aria-hidden="true">▤</span><div><strong>研发全生命周期管理</strong><p>贯通立项、需求、设计、开发、测试、发布与结项。</p></div></div>
-          <div class="login-capability"><span class="login-capability-icon login-capability-ai" aria-hidden="true">✧</span><div><strong>AI 智能研发与代码检视</strong><p>AI嵌入工作流，构建人机协同闭环。</p></div></div>
-          <div class="login-capability"><span class="login-capability-icon login-capability-data" aria-hidden="true">▥</span><div><strong>研发运营与业务资产沉淀</strong><p>统一研发数据，支撑运营分析与经验复用。</p></div></div>
+          <div class="login-capability"><span class="login-capability-icon" aria-hidden="true">${icon('project')}</span><div><strong>研发全生命周期管理</strong><p>贯通立项、需求、设计、开发、测试、发布与结项。</p></div></div>
+          <div class="login-capability"><span class="login-capability-icon login-capability-ai" aria-hidden="true">${icon('ai')}</span><div><strong>AI 智能研发与代码检视</strong><p>AI嵌入工作流，构建人机协同闭环。</p></div></div>
+          <div class="login-capability"><span class="login-capability-icon login-capability-data" aria-hidden="true">${icon('chart')}</span><div><strong>研发运营与业务资产沉淀</strong><p>统一研发数据，支撑运营分析与经验复用。</p></div></div>
         </div>
       </div>
       <p class="login-intro-foot">统一研发协同 · 全流程质量管理</p>

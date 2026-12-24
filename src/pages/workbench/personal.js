@@ -22,7 +22,7 @@ export const go = (t, caption = '去办理', style = 'op') =>
   `<button class="${style}" data-wf="go-task" data-stamp="${esc(taskStamp(t))}" data-pid="${esc(t.id)}" data-key="${esc(t.key)}">${caption}</button>`;
 export function personalTodo() {
   const memos = preference('memos', []);
-  return `${!memos.length ? '<div class="wf-empty">暂无个人待办</div>' : ''}${memos.map((m, i) => `<div class="mini-list-row"><div class="grow" style="${m.done ? 'text-decoration:line-through;color:#718096' : ''}">${esc(m.text)}</div>${m.done ? '已完成' : btn('memo-done', '完成', i, 'op')}</div>`).join('')}`;
+  return `${!memos.length ? '<div class="wf-empty">暂无个人待办</div>' : ''}${memos.map((m, i) => `<div class="mini-list-row"><div class="grow" style="${m.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(m.text)}</div>${m.done ? '已完成' : btn('memo-done', '完成', i, 'op')}</div>`).join('')}`;
 }
 
 export function personalWidgets() {

@@ -25,12 +25,12 @@
 }
 .wf-log {
   padding: 13px 0;
-  border-bottom: 1px solid #e6ebf3;
+  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 .wf-log summary,
 .wf-log p {
-  color: #617189;
+  color: var(--muted);
   font-size: var(--type-body);
 }
 .wf-log p {
@@ -41,7 +41,7 @@
 }
 .wf-empty {
   padding: 30px 0;
-  color: #66758d;
+  color: var(--muted);
   text-align: center;
   font-size: var(--type-body);
   line-height: 1.6;

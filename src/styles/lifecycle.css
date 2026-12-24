@@ -12,39 +12,39 @@
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: #c4cad4;
+  background: var(--chart-muted);
 }
 .stage-tab.is-done .stage-tab-dot {
   background: var(--green);
 }
 .stage-tab.is-current .stage-tab-dot {
   background: var(--blue);
-  box-shadow: 0 0 0 3px rgba(4, 52, 145, 0.14);
+  box-shadow: none;
 }
 .stage-tab.is-pending {
-  color: #98a2b3;
+  color: var(--muted);
 }
 .stage-tab.is-pending.active {
-  color: #667085;
-  border-bottom-color: #98a2b3;
-  background: #f8fafc;
+  color: var(--muted);
+  border-bottom-color: var(--muted);
+  background: var(--bg);
 }
 
 /* 未开始阶段：内容只读 */
 .stage-readonly-note {
   margin-bottom: 12px;
   padding: 11px 14px;
-  border: 1px solid #e3e7ee;
-  border-radius: 10px;
-  background: #f8fafc;
-  color: #667085;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--muted);
   font-size: var(--type-body);
 }
 .stage-block[data-readonly] :is(input, textarea, select, [contenteditable='true']) {
-  opacity: 0.7;
+  opacity: 1;
 }
 body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable='true']) {
-  opacity: 0.7;
+  opacity: 1;
 }
 
 /* 阶段审核栏 */
@@ -54,7 +54,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   background: var(--white);
   border: 1px solid var(--line);
   border-left: 3px solid var(--blue);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
 }
 .approval-bar-head {
   display: flex;
@@ -79,7 +79,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   margin: 0;
   font-size: var(--type-title);
 }
-.approval-bar-main .tag { font-size: var(--type-body); }
+.approval-bar-main .tag { font-size: var(--type-compact); }
 .approval-bar-head p {
   margin: 4px 0 0;
   color: var(--muted);
@@ -112,24 +112,24 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .approval-checks > span {
   padding: 4px 9px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #f8fafc;
+  border-radius: var(--radius-control);
+  background: var(--bg);
   color: var(--text);
   font-size: var(--type-compact);
   white-space: nowrap;
 }
 .approval-checks .is-ok {
-  color: #027a48;
-  background: #ecfdf3;
-  border-color: #b7e7c8;
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: var(--success);
 }
 .approval-checks .is-pending {
-  color: #b54708;
-  background: #fffaeb;
-  border-color: #fcdca7;
+  color: var(--danger);
+  background: var(--warning-soft);
+  border-color: var(--brand-accent);
 }
 .approval-checks .is-skipped {
-  color: #98a2b3;
+  color: var(--muted);
 }
 .approval-inline-field {
   display: inline-flex;
@@ -164,9 +164,9 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   justify-content: space-between;
   gap: 8px 14px;
   padding: 10px 12px;
-  border: 1px solid #fcdca7;
-  border-radius: 8px;
-  background: #fffcf5;
+  border: 1px solid var(--brand-accent);
+  border-radius: var(--radius-control);
+  background: var(--warning-soft);
 }
 .approval-row > div:first-child {
   display: grid;
@@ -192,7 +192,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .approval-widget .approval-row {
   border-color: var(--line);
-  background: #fafbfc;
+  background: var(--surface-hover);
 }
 .approval-last {
   margin: 10px 0 0;
@@ -201,7 +201,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   line-height: 1.6;
 }
 .approval-last.is-rejected {
-  color: #b42318;
+  color: var(--danger);
 }
 .approval-decision dl {
   display: grid;
@@ -249,11 +249,11 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .approver-table thead th {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .approver-table tbody th {
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .approver-table input {
   width: 16px;
@@ -275,7 +275,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   padding: 16px 18px;
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .lc-flow-head h2 {
   margin: 0;
@@ -301,8 +301,8 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid #d0d5dd;
-  background: #f2f4f7;
+  border: 2px solid var(--line);
+  background: var(--surface-neutral);
 }
 .lc-legend .is-done::before {
   border-color: var(--blue);
@@ -311,7 +311,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .lc-legend .is-current::before {
   border-color: var(--blue);
   background: var(--white);
-  box-shadow: 0 0 0 3px rgba(4, 52, 145, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent);
 }
 .lc-legend .is-skipped::before {
   border-style: dashed;
@@ -321,7 +321,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   padding: 16px 18px 12px;
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .lc-row-head {
   display: flex;
@@ -336,7 +336,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .lc-row-index {
   color: var(--blue);
   font-size: var(--type-compact);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .lc-track {
@@ -359,8 +359,8 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   left: calc(-50% + 24px);
   right: calc(50% + 24px);
   height: 2px;
-  border-radius: 2px;
-  background: #d9dee6;
+  border-radius: var(--radius-control);
+  background: var(--chart-muted);
 }
 .lc-node.link-done::before {
   background: var(--blue);
@@ -381,7 +381,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .lc-node button:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 .lc-node-dot {
   display: grid;
@@ -389,21 +389,21 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 2px solid #d0d5dd;
-  background: #f2f4f7;
-  color: #98a2b3;
+  border: 2px solid var(--line);
+  background: var(--surface-neutral);
+  color: var(--control-border);
   font-size: var(--type-body);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+    transform var(--motion-hover) ease,
+    box-shadow var(--motion-hover) ease;
 }
 .lc-node button:hover .lc-node-dot {
-  transform: scale(1.06);
+  transform: none;
 }
 .lc-node-label {
   font-size: var(--type-compact);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.35;
 }
 .lc-node small {
@@ -419,37 +419,37 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   border-color: var(--blue);
   background: var(--white);
   color: var(--blue);
-  box-shadow: 0 0 0 5px rgba(4, 52, 145, 0.12);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .lc-node.is-current small {
   color: var(--blue);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .lc-node.kind-approval.is-current .lc-node-dot {
-  border-color: #d92d20;
-  color: #d92d20;
-  box-shadow: 0 0 0 5px rgba(217, 45, 32, 0.12);
+  border-color: var(--danger);
+  color: var(--danger);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .lc-node.kind-approval.is-current small {
-  color: #d92d20;
+  color: var(--danger);
 }
 .lc-node.is-pending .lc-node-label {
-  color: #667085;
+  color: var(--muted);
 }
 .lc-node.is-skipped .lc-node-dot {
   border-style: dashed;
   background: transparent;
-  color: #c4cad4;
+  color: var(--brand-secondary);
 }
 .lc-node.is-skipped .lc-node-label,
 .lc-node.is-skipped small {
-  color: #b0b7c3;
+  color: var(--brand-secondary);
 }
 .lc-row-back {
   margin: 10px 0 0;
   padding-top: 10px;
   border-top: 1px dashed var(--line);
-  color: #b66f22;
+  color: var(--warning);
   font-size: var(--type-compact);
 }
 
@@ -509,7 +509,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   padding: 16px;
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
 }
 .lc-diagram {
   overflow-x: auto;
@@ -531,18 +531,18 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   font-family: inherit;
 }
 .fd-section {
-  fill: #fafcff;
-  stroke: #e3ebf6;
+  fill: var(--muted);
+  stroke: var(--muted);
   stroke-width: 1.2;
 }
 .fd-section-title {
   font-size: var(--type-body);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   fill: var(--blue);
 }
 .fd-edge {
   fill: none;
-  stroke: #c9d2de;
+  stroke: var(--chart-muted);
   stroke-width: 1.8;
   marker-end: url(#fd-arrow-grey);
 }
@@ -551,36 +551,36 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   marker-end: url(#fd-arrow-done);
 }
 .fd-edge.is-skipped {
-  stroke: #dfe4eb;
+  stroke: var(--chart-muted);
   stroke-dasharray: 4 4;
 }
 .fd-edge.is-special {
-  stroke: #a18bd2;
+  stroke: var(--brand-secondary);
   stroke-dasharray: 6 5;
   marker-end: url(#fd-arrow-special);
 }
 .fd-back {
   fill: none;
-  stroke: #df9243;
+  stroke: var(--warning);
   stroke-width: 1.5;
   stroke-dasharray: 6 5;
   marker-end: url(#fd-arrow-back);
 }
 .fd-arrow-grey {
-  fill: #c9d2de;
+  fill: var(--chart-muted);
 }
 .fd-arrow-done {
   fill: var(--blue);
 }
 .fd-arrow-back {
-  fill: #df9243;
+  fill: var(--warning);
 }
 .fd-arrow-special {
-  fill: #a18bd2;
+  fill: var(--brand-secondary);
 }
 .fd-edge-label {
   font-size: var(--type-compact);
-  fill: #70829b;
+  fill: var(--muted);
   text-anchor: middle;
 }
 .fd-edge-label.is-start {
@@ -588,27 +588,27 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .fd-back-label {
   font-size: var(--type-compact);
-  fill: #b66f22;
+  fill: var(--warning);
   text-anchor: middle;
 }
 .fd-lane {
   font-size: var(--type-compact);
-  fill: #8a96a8;
+  fill: var(--muted);
 }
 .fd-lane.is-active {
   fill: var(--blue);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
-/* 节点：阶段节点蓝色系，审核节点红色系 */
+/* 节点颜色表达状态；审核节点通过标记区分 */
 .fd-node {
   cursor: pointer;
   outline: none;
 }
 .fd-circle {
-  fill: #f2f4f7;
-  stroke: #cfd6e0;
+  fill: var(--muted);
+  stroke: var(--chart-muted);
   stroke-width: 2;
-  transition: stroke-width 0.15s ease;
+  transition: stroke-width var(--motion-hover) ease;
 }
 .fd-node:hover .fd-circle,
 .fd-node:focus-visible .fd-circle {
@@ -628,89 +628,89 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .fd-label {
   font-size: var(--type-compact);
-  font-weight: 600;
-  fill: #344054;
+  font-weight: var(--weight-strong);
+  fill: var(--text);
   text-anchor: middle;
 }
 .fd-mark {
   font-size: var(--type-title);
-  font-weight: 700;
-  fill: #fff;
+  font-weight: var(--weight-strong);
+  fill: var(--white);
   text-anchor: middle;
   pointer-events: none;
 }
 .fd-mark-sm {
   font-size: var(--type-note);
-  fill: #b9c1cd;
+  fill: var(--brand-secondary);
 }
 .fd-dot {
   fill: var(--blue);
 }
 .fd-halo {
-  fill: rgba(4, 52, 145, 0.12);
+  fill: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .fd-node.is-done .fd-circle {
-  fill: var(--blue);
-  stroke: var(--blue);
+  fill: var(--success);
+  stroke: var(--success);
 }
 .fd-node.is-current .fd-circle {
-  fill: #fff;
+  fill: var(--white);
   stroke: var(--blue);
   stroke-width: 2.5;
 }
 .fd-node.is-pending .fd-label {
-  fill: #8a96a8;
+  fill: var(--muted);
 }
 .fd-node.is-skipped .fd-circle {
   fill: none;
-  stroke: #d5dbe4;
+  stroke: var(--chart-muted);
   stroke-dasharray: 4 3;
 }
 .fd-node.is-skipped .fd-label,
 .fd-node.is-skipped .fd-mark {
-  fill: #b8c0cc;
+  fill: var(--brand-secondary);
 }
 .fd-node.kind-approval .fd-circle {
-  stroke: #ecc3bf;
-  fill: #fbf3f2;
+  stroke: var(--chart-muted);
+  fill: var(--surface-neutral);
 }
 .fd-node.kind-approval.is-done .fd-circle {
-  fill: #d92d20;
-  stroke: #d92d20;
+  fill: var(--success);
+  stroke: var(--success);
 }
 .fd-node.kind-approval.is-current .fd-circle {
-  fill: #fff;
-  stroke: #d92d20;
+  fill: var(--white);
+  stroke: var(--blue);
 }
 .fd-node.kind-approval.is-current .fd-halo {
-  fill: rgba(217, 45, 32, 0.12);
+  fill: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .fd-node.kind-approval.is-current .fd-mark-sm {
-  fill: #d92d20;
+  fill: var(--blue);
 }
 .fd-node.kind-approval.is-pending .fd-circle {
-  fill: #f6f3f3;
-  stroke: #e3cfcd;
+  fill: var(--muted);
+  stroke: var(--chart-muted);
 }
 .fd-node.kind-approval.is-skipped .fd-circle {
   fill: none;
-  stroke: #e6d6d4;
+  stroke: var(--chart-muted);
 }
 .fd-node.kind-special .fd-circle {
-  fill: #f3efff;
-  stroke: #9880ca;
+  fill: var(--surface-neutral);
+  stroke: var(--brand-secondary);
 }
 .fd-node.kind-end.is-done .fd-circle {
-  fill: var(--blue);
+  fill: var(--success);
 }
 .fd-tip {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.14s ease;
+  transition: opacity var(--motion-hover) ease;
 }
 .fd-tip rect {
-  fill: #fff;
-  stroke: #b8c7db;
+  fill: var(--white);
+  stroke: var(--brand-secondary);
 }
 .fd-node.has-tip:hover .fd-tip,
 .fd-node.has-tip:focus .fd-tip {
@@ -718,36 +718,36 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 }
 .fd-tip-k {
   font-size: var(--type-note);
-  fill: #61758e;
+  fill: var(--muted);
 }
 .fd-tip-v {
   font-size: var(--type-compact);
-  font-weight: 600;
-  fill: #25364b;
+  font-weight: var(--weight-strong);
+  fill: var(--ink);
 }
 
 /* 图例补充：审核节点、退回路径、特殊流程 */
 .lc-legend .is-approval::before {
-  border-color: #d92d20;
-  background: #d92d20;
+  border-color: var(--danger);
+  background: var(--danger);
 }
 .lc-legend .is-back::before {
   width: 16px;
   height: 0;
   border-radius: 0;
   border: 0;
-  border-top: 2px dashed #df9243;
+  border-top: 2px dashed var(--brand-accent);
   background: none;
 }
 .lc-legend .is-special::before {
-  border-color: #9880ca;
-  background: #f3efff;
+  border-color: var(--brand-secondary);
+  background: var(--surface-neutral);
 }
 
 /* 手机列表中的审核节点与流程图一致使用红色 */
 .lc-node.kind-approval.is-done .lc-node-dot {
-  border-color: #d92d20;
-  background: #d92d20;
+  border-color: var(--danger);
+  background: var(--danger);
 }
 
 .development-feedback {
@@ -767,10 +767,10 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   min-width: 0;
 }
 button[data-feedback='open-return']:not([data-id]) {
-  background: #a93322;
+  background: var(--danger);
   color: white;
-  border-color: #a93322;
-  font-weight: 600;
+  border-color: var(--danger);
+  font-weight: var(--weight-strong);
 }
 .development-feedback .v5-row {
   padding-block: 2px;

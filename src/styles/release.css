@@ -9,9 +9,9 @@
   min-width: 0;
 }
 .release-subnav {
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .release-subnav-head {
@@ -21,7 +21,7 @@
   padding: 0 10px;
   border-bottom: 1px solid var(--line);
   font-size: var(--type-body);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   color: var(--ink);
 }
 .release-subnav button {
@@ -32,38 +32,38 @@
   padding: 0 10px;
   border: 0;
   border-left: 3px solid transparent;
-  background: #fff;
+  background: var(--white);
   color: var(--muted);
   font-size: var(--type-compact);
   text-align: left;
 }
 .release-subnav button:hover {
-  background: #f5f8ff;
+  background: var(--surface-hover);
   color: var(--blue);
 }
 .release-subnav button.active {
   border-left-color: var(--blue);
-  background: #f0f6ff;
+  background: var(--surface-hover);
   color: var(--blue);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .release-subnav .release-create {
   background: var(--blue);
   border-left-color: var(--blue);
-  color: #fff;
-  font-weight: 650;
+  color: var(--white);
+  font-weight: var(--weight-strong);
 }
 .release-subnav .release-create:hover {
   background: var(--blue2);
-  color: #fff;
+  color: var(--white);
 }
 .release-main {
   min-width: 0;
 }
 .release-panel {
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: var(--radius-card);
   min-height: 410px;
 }
 .release-panel-head {
@@ -116,7 +116,7 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  background: #fbfcfe;
+  background: var(--surface-hover);
   border-bottom: 1px solid var(--line);
 }
 .release-table-wrap {
@@ -131,9 +131,9 @@
 .release-table th {
   height: 36px;
   padding: 0 10px;
-  background: #f8fafc;
+  background: var(--bg);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-align: left;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
@@ -141,7 +141,7 @@
 .release-table td {
   height: 43px;
   padding: 0 10px;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--line);
   color: var(--text);
   white-space: nowrap;
 }
@@ -149,7 +149,7 @@
   cursor: pointer;
 }
 .release-table tbody tr:hover {
-  background: #f5f9ff;
+  background: var(--surface-hover);
 }
 .release-link {
   border: 0;
@@ -157,7 +157,7 @@
   padding: 0;
   color: var(--blue);
   font-size: var(--type-compact);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .release-link:hover {
@@ -173,8 +173,8 @@
   padding: 15px;
 }
 .release-review-editor {
-  border: 1px solid #d0d5dd;
-  border-radius: 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .release-review-title {
@@ -183,9 +183,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--line);
   font-size: var(--type-body);
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 .release-review-body {
   padding: 14px;
@@ -207,7 +207,7 @@
   gap: 8px;
   margin-top: 14px;
   padding-top: 13px;
-  border-top: 1px solid #eef1f5;
+  border-top: 1px solid var(--line);
 }
 @media (max-width: 800px) {
   .release-stage-layout {

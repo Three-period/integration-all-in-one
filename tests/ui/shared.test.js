@@ -30,7 +30,7 @@ describe('shared interface', () => {
     expect(dataTable(['A'], editor, { bodyId: 'rows' })).toContain('<tbody id="rows">' + editor);
   });
 
-  it('defines the six tiers once and keeps module styles on the shared scale', () => {
+  it('defines the approved type tiers once and keeps module styles on the shared scale', () => {
     const main = source('main.js');
     const tiers = [];
     for (const file of styles) {
@@ -46,17 +46,20 @@ describe('shared interface', () => {
         if (!['font-size', 'font', '--control-text'].includes(prop)) return;
         expect(decl.important, decl.toString()).toBeFalsy();
         expect(value, decl.toString()).toMatch(
-          /^(inherit|var\(--(?:type-(?:title|body|compact|note|badge|micro)|control-text)\))$/,
+          /^(inherit|var\(--(?:type-(?:title|body|compact|note|badge|micro|annotation|display|metric)|control-text)\))$/,
         );
       });
     }
     expect(tiers.sort()).toEqual(
       Object.entries({
-        badge: '10px',
+        annotation: '10px',
+        badge: 'var(--type-compact)',
         body: '14px',
         compact: '12px',
+        display: '32px',
+        metric: '24px',
         micro: '9px',
-        note: '11px',
+        note: 'var(--type-compact)',
         title: '16px',
       }),
     );

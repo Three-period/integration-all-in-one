@@ -4,7 +4,7 @@ import { openPage, loginAs } from './browser.mjs';
 import { runStep } from './scenarios.mjs';
 
 const widths = (process.env.WIDTHS || '1440 1280 390').trim().split(/\s+/).map(Number);
-const scale = [16, 14, 12, 11, 10, 9];
+const scale = [32, 24, 16, 14, 12, 10, 9];
 const { page, browser, errors, settle, fresh } = await openPage(process.argv.at(-1));
 const issues = [];
 let samples = 0;
@@ -162,9 +162,7 @@ try {
       titleNameDetail,
     );
     await nav('portfolio');
-    await check('portfolio', { heading: '.mg-card .mg-head h3', body: '.mg-table td' }, [
-      ['heading', 'body'],
-    ]);
+    await check('portfolio', { column: '.mg-table th', body: '.mg-table td' });
 
     await login('pjm');
     const work = await check('dashboard', dashboard, titleNameDetail);

@@ -1,7 +1,7 @@
 .resource-board {
-  --resource-ok: #087a62;
-  --resource-hot: #b54708;
-  --resource-blue: #2766c8;
+  --resource-ok: var(--success);
+  --resource-hot: var(--danger);
+  --resource-blue: var(--blue);
   margin-bottom: 16px;
   min-width: 0;
 }
@@ -95,8 +95,8 @@
 }
 .resource-bar {
   flex: 1;
-  background: #eaf0f8;
-  border-radius: 8px;
+  background: var(--line);
+  border-radius: var(--radius-control);
   height: 8px;
   color: var(--resource-blue);
 }
@@ -125,15 +125,15 @@
   display: inline-block;
   min-width: 52px;
   padding: 4px;
-  background: #eef4ff;
+  background: var(--surface-hover);
   text-align: center;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
 }
 .resource-time.free {
-  background: #e4f7f2;
+  background: var(--success-soft);
 }
 .resource-time.over {
-  background: #fff1e6;
+  background: var(--warning-soft);
 }
 .resource-metrics {
   margin: 16px;
@@ -153,7 +153,7 @@
   position: relative;
   height: 165px;
   margin: 0 18px 42px;
-  background: repeating-linear-gradient(0deg, #ebf0f6 0 1px, transparent 1px 25%);
+  background: repeating-linear-gradient(0deg, var(--surface-selected) 0 1px, transparent 1px 25%);
 }
 .resource-trend svg {
   width: 100%;

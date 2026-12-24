@@ -615,7 +615,7 @@ function renderNode(n, specTip, control) {
       .slice(0, 3)
       .map(
         (v, i) =>
-          `<text x="${n.x}" y="${n.y + spacingRadius + 16 + lines.length * 18 + i * 15}" text-anchor="middle" fill="${n.state === 'current' ? '#1767c7' : '#586d85'}" class="fd-node-meta">${esc(v?.length > 6 ? v.slice(0, 5) + '…' : v)}</text>`,
+          `<text x="${n.x}" y="${n.y + spacingRadius + 16 + lines.length * 18 + i * 15}" text-anchor="middle" fill="${n.state === 'current' ? 'var(--brand-secondary)' : 'var(--muted)'}" class="fd-node-meta">${esc(v?.length > 6 ? v.slice(0, 5) + '…' : v)}</text>`,
       )
       .join('') +
     tip +

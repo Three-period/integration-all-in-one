@@ -13,7 +13,7 @@
 }
 .v41-bar-track {
   height: 14px;
-  background: #eef2f6;
+  background: var(--line);
   border-radius: 5px;
   position: relative;
   overflow: hidden;
@@ -27,12 +27,12 @@
 .v41-bar-track i {
   top: 0;
   height: 100%;
-  background: #a7c8fa;
+  background: var(--chart-muted);
 }
 .v41-bar-track b {
   height: 7px;
   top: 3.5px;
-  background: #043491;
+  background: var(--blue);
 }
 .v41-quality {
   display: grid;
@@ -41,12 +41,12 @@
 }
 .v41-quality > div {
   padding: 12px;
-  background: #f7f9fc;
-  border-radius: 5px;
+  background: var(--surface-nav);
+  border-radius: var(--radius-control);
 }
 .v41-quality span {
   font-size: var(--type-badge);
-  color: #667085;
+  color: var(--muted);
   display: block;
 }
 .v41-quality b {

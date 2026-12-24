@@ -4,7 +4,7 @@
   align-items: center;
   flex-wrap: wrap;
   padding: 13px 16px;
-  border-bottom: 1px solid #e6eaf0;
+  border-bottom: 1px solid var(--line);
 }
 .v54-report-tools .search {
   max-width: 290px;
@@ -18,15 +18,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 14px;
-  background: #f8fafc;
-  border: 1px solid #e6eaf0;
-  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   margin-bottom: 15px;
 }
 .v54-report-drawer .v54-drawer-meta label {
   font-size: var(--type-compact);
-  font-weight: 600;
-  color: #475467;
+  font-weight: var(--weight-strong);
+  color: var(--text);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -42,28 +42,28 @@
   max-width: 450px;
 }
 .v54-checks span {
-  border: 1px solid #e6eaf0;
-  background: #f8fafc;
-  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: var(--radius-control);
   padding: 5px 8px;
   font-size: var(--type-note);
   white-space: nowrap;
 }
 .v54-checks .v54-ok {
-  color: #027a48;
-  background: #ecfdf3;
-  border-color: #b7e7c8;
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: var(--success);
 }
 .v54-checks .v54-pending {
-  color: #b54708;
-  background: #fffaeb;
-  border-color: #fcdca7;
+  color: var(--danger);
+  background: var(--warning-soft);
+  border-color: var(--brand-accent);
 }
 .v54-flow-note {
   display: block;
   width: 100%;
   font-size: var(--type-note);
-  color: #b54708;
+  color: var(--danger);
 }
 @media (max-width: 700px) {
   .v54-report-drawer .v54-drawer-meta {
