@@ -320,7 +320,7 @@ function openSmokeDrawer() {
     '冒烟测试 · 执行记录',
     devPanel(
       '冒烟测试方案',
-      renderSmokePlan() +
+      renderSmokePlan(true,record?.cases||[]) +
         '<div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
         ((record ? record.result : d.smokeResult) === '通过' ? 'selected' : '') +
         '>通过</option><option ' +
@@ -937,7 +937,9 @@ export function initDevReview() {
       let p = getDevPrep(),
         res = document.querySelector('#v35SmokeResult').value,
         txt = document.querySelector('#v35SmokeText').value.trim();
-      p.smoke = { result: res, text: txt, at: nowStamp() };
+      const cases=[...document.querySelectorAll('[data-smoke-case]')];
+      if(res==='通过'&&cases.length&&!cases.every(e=>e.checked))return showToast('请完成全部冒烟用例后提交通过','warn');
+      p.smoke = { result: res, text: txt, at: nowStamp(), cases:cases.filter(e=>e.checked).map(e=>e.dataset.smokeCase) };
       p.self = null;
       logDevEvent('提交冒烟测试记录：' + res + '（等待自测）');
       closeDrawer();

@@ -1,3 +1,4 @@
+import { preReviewCard, startPreReview, checkPreReview, finishPreReview, canEditRequirement, reviewOf, saveOfflineDraft } from '../../features/requirement-pre-review.js';
 import {assigned} from '../../features/scope.js'
 /** 需求阶段：需求列表、筛选、详情与抽屉。 */
 import { documentId, getFlow } from '../../store/lifecycle.js';
@@ -112,7 +113,9 @@ export function reqInit() {
 
 /** 提交需求：发起需求审核，推送给项目配置的审核角色。成功返回 true。 */
 function submitRequirement(record) {
-  return submitStageApproval('requirements', { recordId: record.id, title: record.title }, record);
+  if (!canEditRequirement(record)||!checkPreReview(record)) return false;
+  const ok=submitStageApproval('requirements', { recordId: record.id, title: record.title }, record);
+  if(ok)finishPreReview(record.id);return ok;
 }
 
 export function reqRecord(id) {
@@ -344,6 +347,7 @@ function reqDrawerBody(r) {
       .join('') +
     '</div>' +
     App.reqDetailTabBody(r) +
+    (state.reqDetailTab==='detail'||!state.reqDetailTab ? preReviewCard(r.id,{editable:canEditRequirement(r)}) : '') +
     '</div><aside class="req-meta-pane"><h4>基础信息</h4>' +
     reqMetaRow('状态', reqSelect('status', ['未开始', '进行中', '已完成'], r.status)) +
     reqMetaRow(
@@ -393,8 +397,8 @@ function collectInlineRequirement() {
   });
 }
 
-function reqDrawerFoot() {if(!assigned('requirements','product')||['待评审','已完成'].includes(reqRecord(state.reqSelected)?.status))return '<button class="btn" data-action="close-drawer">关闭</button>'
-  return '<button class="btn" data-req-action="cancel">取消</button><button class="btn" data-req-action="save">保存草稿</button><button class="btn primary" data-req-action="submit">提交评审</button>';
+function reqDrawerFoot() {if(!canEditRequirement(reqRecord(state.reqSelected)))return '<button class="btn" data-action="close-drawer">关闭</button>'
+  return '<button class="btn" data-req-action="cancel">取消</button><button class="btn" data-req-action="save">保存草稿</button><button class="btn" data-req-action="pre-review">预评审</button><button class="btn primary" data-req-action="submit">提交审核</button>';
 }
 
 function renderRequirements() {
@@ -481,8 +485,10 @@ function renderRequirements() {
 App.renderRequirements = renderRequirements;
 
 function openRequirementDrawer(id, mode) {
-  if (mode !== 'create' && openDeliverableApproval('requirements', id)) return;
   reqInit();
+  const target=state.reqRecords.find(r=>r.id===id);
+  const ownReview=canEditRequirement(target)&&['预评审中','待线下评审'].includes(reviewOf(id)?.status);
+  if (mode !== 'create' && !ownReview && openDeliverableApproval('requirements', id)) return;
   if (mode === 'create' && id === '1000xxx') {
     state.reqDraftRecord = { ...reqTemplate(),creator:state.user.name, id: documentId('REQ') };
     id = state.reqDraftRecord.id;
@@ -491,12 +497,13 @@ function openRequirementDrawer(id, mode) {
   state.reqDrawerMode = mode || 'edit';
   var r = reqRecord(state.reqSelected);
   openDocumentDrawer(
-    (state.reqDrawerMode === 'create' ? '创建需求 · ' : '需求填写 · ') + r.title,
+    '需求规格书',
     reqDrawerBody(r),
     reqDrawerFoot(),
   );
   $('#drawer').classList.add('req-drawer-large');
 }
+App.openRequirementDrawer = (id) => {state.reqDetailTab='detail';openRequirementDrawer(id,'edit');};
 
 /** 需求抽屉事件 */
 export function bindRequirementDrawerEvents() {
@@ -545,11 +552,17 @@ export function bindRequirementDrawerEvents() {
       closeDrawer();
       return;
     }
+    if(action==='pre-review'){
+      collectRequirement();const record=reqRecord(state.reqSelected);if(!startPreReview(record))return;
+      if(record===state.reqDraftRecord){state.reqRecords.unshift(record);state.reqDraftRecord=null;}closeDrawer();App.render();showToast('预评审已发起');return;
+    }
     if (action === 'save' || action === 'submit') {
       collectRequirement();
       var isSubmit = action === 'submit';
       const record = reqRecord(state.reqSelected);
+      if (!canEditRequirement(record)) return;
       if (isSubmit && !submitRequirement(record)) return;
+      if (!isSubmit && !saveOfflineDraft(record))return;
       if (record === state.reqDraftRecord) {
         state.reqRecords.unshift(record);
         state.reqDraftRecord = null;

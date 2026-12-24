@@ -47,7 +47,7 @@ export function applyColumns(root, { addControl = true } = {}) {
     const panel = table.closest('.req-list-panel') || table.closest('.page');
     const reset = panel?.querySelector('[data-wf="reset-filter"],[data-wf="clear-projects"],[data-design-page-action="clear-filters"],[data-req-page-action="clear-filters"]');
     const toolbar = reset?.parentElement || panel?.querySelector('.req-create-row,.toolbar');
-    const control = btn('columns', '表头自定义设置', key, 'btn req-column-settings');
+    const control = btn('columns', '自定义表头', key, 'btn req-column-settings');
     if (toolbar && addControl) {
       if (reset) reset.insertAdjacentHTML('afterend', control);
       else toolbar.insertAdjacentHTML('beforeend', control);

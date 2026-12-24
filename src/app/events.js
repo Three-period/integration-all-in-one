@@ -467,7 +467,13 @@ export function bindGlobal() {
       case 'close-drawer':
         closeDrawer();
         break;
+      case 'download-favorite': {
+        const title=el.dataset.docTitle,version=el.dataset.docVersion;
+        const contents= title==='软件规格书'?'1. 文档目标\n智能温控平台 V2.6 的核心软件能力、设备接入协议与能耗分析要求。\n2. 功能范围\n设备注册、状态上报、断线自动重连、能耗数据聚合与权限筛选。\n3. 评审状态：评审通过 · V1.3':'测试用例设计规范\n1. 明确测试目标与前置条件\n2. 设置输入、步骤和预期结果\n3. 记录执行结果及缺陷。';
+        const url=URL.createObjectURL(new Blob([title+' '+version+'\n\n'+contents],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=title+'_'+version+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break;
+      }
       case 'open-doc':
+        if(el.dataset.docTitle==='测试用例设计规范') {openDocumentDrawer('测试用例设计规范 V2.0','<div class="doc-preview"><h3>测试用例设计规范</h3><p>1. 明确测试目标与前置条件</p><p>2. 设置输入、步骤和预期结果</p><p>3. 记录执行结果及缺陷。</p></div>');break;}
         openDocumentDrawer(
           '文档预览 · 软件规格书 V1.3',
           `<div class="doc-preview"><h3>软件规格书</h3><p><b>1. 文档目标</b></p><p>本规格书定义智能温控平台 V2.6 的核心软件能力、设备接入协议与能耗分析要求。</p><p><b>2. 功能范围</b></p><p>支持设备注册、状态上报、<mark>断线自动重连</mark>、能耗数据聚合与按区域筛选。</p><p><b>3. 评审状态</b></p><p>评审通过 · 当前版本 V1.3 · 上一版本 V1.2 可回溯</p></div><div class="detail-section"><h4>版本历史</h4><div class="config-row"><span>V1.3 · 08-08 · 何盈</span><span>${tag('当前', 'green')}</span></div><div class="config-row"><span>V1.2 · 08-06 · 何盈</span><button class="op" data-action="open-version">查看</button></div><div class="config-row"><span>V1.0 · 07-01 · 王凯</span><button class="op" data-action="open-version">查看</button></div></div>`,

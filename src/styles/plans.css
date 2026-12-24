@@ -306,3 +306,5 @@
   color: var(--danger);
   border-left: 3px solid var(--danger);
 }
+
+.gantt-draggable{cursor:grab;touch-action:none;pointer-events:auto}.gantt-draggable:active{cursor:grabbing}.gantt-draggable i{position:absolute;top:0;bottom:0;width:7px;background:#ffffff88;cursor:ew-resize}.gantt-draggable i:first-child{left:0}.gantt-draggable i:last-child{right:0}

@@ -7,7 +7,7 @@ import { renderPortfolioResults } from '../pages/portfolio.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import { roles, manager, profile, visible, isAdmin, settings, logEvent } from './scope.js';
 import { bindTeamPickers, teamAction } from '../pages/project/basic.js';
-import { btn, options, goTask, planAction, updateBatch } from '../pages/project/plans.js';
+import { btn, options, goTask, planAction, updateBatch, initGanttDrag } from '../pages/project/plans.js';
 import { preference } from '../pages/workbench/personal.js';
 import { fields, applyColumns, columnAction } from './columns.js';
 
@@ -257,7 +257,7 @@ function act(el) {
     }
     return;
   }
-  if (state.view === 'project-overview' && state.overviewTab === 'plans') planAction(a, k);
+  if (state.view === 'project-overview' && ['plans','gantt'].includes(state.overviewTab)) planAction(a, k);
 }
 function refreshPortfolioSearch() {
   const results = document.querySelector('.wf-portfolio .portfolio-results');
@@ -271,6 +271,7 @@ function refreshPortfolioSearch() {
 }
 export function initPlatform() {
   bindTeamPickers();
+  initGanttDrag();
   document.addEventListener('input', (e) => {
     if (state.view === 'portfolio' && e.target.matches('.wf-portfolio .search-input')) refreshPortfolioSearch();
     if (isAdmin() && e.target.matches('[data-admin-search]')) filterAdmin(e.target.value);
@@ -278,6 +279,15 @@ export function initPlatform() {
   });
   document.addEventListener('change', ({ target: t }) => {
     if (state.view === 'portfolio' && t.matches('.wf-portfolio .search-input')) return refreshPortfolioSearch();
+    if(t.hasAttribute('data-personal-status')){
+      (state.personalFilters??={}).multiStatus=[...document.querySelectorAll('[data-personal-status]:checked')].map(e=>e.dataset.personalStatus);
+      // 筛选即时生效，同时保留菜单展开及焦点，便于连续多选。
+      const selected=t.dataset.personalStatus;
+      App.render();
+      const picker=document.querySelector('.personal-status');
+      if(picker){picker.open=true;[...picker.querySelectorAll('[data-personal-status]')].find(e=>e.dataset.personalStatus===selected)?.focus();}
+      return;
+    }
     if (t.hasAttribute('data-tag')) { const picker = t.closest('details'); if (picker) picker.querySelector('summary span').textContent = [...picker.querySelectorAll('[data-tag]:checked')].map(e => e.dataset.tag).join('、') || '请选择标签'; return; }
     if (t.hasAttribute('data-doc-tag')) { preference('doc-tag:' + t.dataset.docTag, '', t.value); return App.render(); }
     if (t.id === 'task-month' && t.value !== '') {

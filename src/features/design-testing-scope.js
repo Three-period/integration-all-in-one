@@ -4,7 +4,7 @@ import { App } from '../core/app.js';
 import { showToast } from '../components/toast.js';
 import { isTestKindEnabled as isTestKindEnabledRule } from '../domain/testing.js';
 import {
-  isDesignLocked,
+  isDesignDrawerLocked,
   isDesignTypeApplicable,
   isPriorDesignApproved,
 } from '../pages/project/design.js';
@@ -19,13 +19,10 @@ export function initDesignTestingScope() {
   var baseDetail = App.designDetailPanel;
   App.designDetailPanel = function (record) {
     var html = baseDetail(record);
-    if (state.designDrawerMode === 'create' || isDesignLocked(record))
+    if (state.designDrawerMode === 'create' || isDesignDrawerLocked(record))
       html = html.replace(/<select(?=[^>]*data-design-input="docType")/g, '<select disabled');
     if (
-      !can(state.role, 'design.author') ||
-      state.designCategory === '全部' ||
-      !isDesignTypeApplicable(record.docType) ||
-      !isPriorDesignApproved(record.docType)
+      isDesignDrawerLocked(record)
     )
       html = html
         .replace(/<input\b/g, '<input disabled')
@@ -69,13 +66,11 @@ export function initDesignTestingScope() {
       var btn = e.target.closest('[data-design-drawer-action]');
       if (
         btn &&
-        ['save', 'submit', 'comment', 'request-change'].indexOf(btn.dataset.designDrawerAction) >= 0
+        ['save', 'submit', 'comment', 'request-change','pre-review'].indexOf(btn.dataset.designDrawerAction) >= 0
       ) {
         var r = App.designCurrentRecord();
         if (
-          state.designCategory === '全部' ||
-          !isDesignTypeApplicable(r.docType) ||
-          !isPriorDesignApproved(r.docType)
+          isDesignDrawerLocked(r)
         ) {
           e.preventDefault();
           e.stopImmediatePropagation();

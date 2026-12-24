@@ -1,3 +1,4 @@
+import { preReviewCard, startPreReview, checkPreReview, finishPreReview, preReviewKey, reviewOf, saveOfflineDraft } from '../../features/requirement-pre-review.js';
 import { syncDrawerDocument } from '../../components/document-view.js';
 /** 设计阶段：设计文档列表、详情抽屉与变更。 */
 import {canAuthor} from '../../features/scope.js'
@@ -221,15 +222,20 @@ export function isPriorDesignApproved(type) {
   });
 }
 
-export function isDesignLocked(record) {
+export function isDesignLocked(record, category=state.designCategory) {
   return !canAuthor(record?.docType)||record?.status==='待评审' || isDesignLockedRule(record, {
-    category: state.designCategory,
+    category,
     getOrder: requiredDesignDocs,
     getRecords: function () {
       App.designInit();
       return state.designRecords;
     },
   });
+}
+
+// 列表筛选不参与详情权限判断；详情始终按所打开文档的真实类型判定。
+export function isDesignDrawerLocked(record) {
+  return !record || isDesignLocked(record,record.docType);
 }
 
 function designStatusType(status) {
@@ -441,6 +447,7 @@ function designDrawerBody(record) {
       .join('') +
     '</div>' +
     body +
+    (state.designTab==='detail' ? preReviewCard(record.id,{stage:'design',docType:record.docType,editable: !isDesignDrawerLocked(record)}) : '') +
     '</div>' +
     designContextPanel(record) +
     '</div>'
@@ -450,15 +457,14 @@ function designDrawerBody(record) {
 function baseDesignDrawerFoot() {
   var record = App.designCurrentRecord();
   if (!canAuthor(App.designCurrentRecord()?.docType)) return '<button class="btn" data-design-drawer-action="close">关闭</button>';
-  if (state.designDrawerMode !== 'create' && isDesignLocked(record))
+  if (state.designDrawerMode !== 'create' && isDesignDrawerLocked(record))
     return '<button class="btn" data-design-drawer-action="close">关闭</button><button class="btn warning" data-design-drawer-action="request-change">发起变更</button>';
-  return '<button class="btn" data-design-drawer-action="cancel">取消</button><button class="btn" data-design-drawer-action="save">保存草稿</button><button class="btn primary" data-design-drawer-action="submit">提交评审</button>';
+  return '<button class="btn" data-design-drawer-action="cancel">取消</button><button class="btn" data-design-drawer-action="save">保存草稿</button><button class="btn" data-design-drawer-action="pre-review">预评审</button><button class="btn primary" data-design-drawer-action="submit">提交审核</button>';
 }
 /** 只读的分类或文档只提供「关闭」。 */
 function designDrawerFoot() {
   var r = App.designCurrentRecord();
   if (
-    state.designCategory === '全部' ||
     !isDesignTypeApplicable(r.docType) ||
     !isPriorDesignApproved(r.docType)
   )
@@ -485,8 +491,10 @@ function designUpdateDrawer() {
 
 function openDesignDrawer(id, mode) {
   if (mode === 'create' && !canAuthor(state.designCategory)) return;
-  if (mode !== 'create' && openDeliverableApproval('design', id)) return;
   App.designInit();
+  const target=state.designRecords.find(r=>r.id===id);
+  const ownReview=target&&!isDesignDrawerLocked(target)&&['预评审中','待线下评审'].includes(reviewOf(preReviewKey(id,'design'))?.status);
+  if (mode !== 'create' && !ownReview && openDeliverableApproval('design', id)) return;
   state.designSelected = id || (state.designRecords[0] && state.designRecords[0].id) || '';
   state.designDrawerMode = mode || 'edit';
   state.designTab = 'detail';
@@ -502,6 +510,8 @@ function openDesignDrawer(id, mode) {
   $('#drawer').classList.add('req-drawer-large');
 }
 
+App.openDesignDrawer = openDesignDrawer;
+
 export function collectDesign() {
   if (!canAuthor(App.designCurrentRecord()?.docType)) return;
   var record = App.designCurrentRecord();
@@ -515,7 +525,8 @@ export function collectDesign() {
 
 /** 提交设计文档：发起设计文档审核，每份文档单独审核。成功返回 true。 */
 export function submitDesignRecord(record) {
-  return submitStageApproval(
+  if(isDesignDrawerLocked(record)||!checkPreReview(record,'design')) return false;
+  const ok=submitStageApproval(
     'design',
     {
       recordId: record.id,
@@ -525,6 +536,8 @@ export function submitDesignRecord(record) {
     },
     record,
   );
+  if(ok)finishPreReview(record.id,'design');
+  return ok;
 }
 
 function baseSaveDesign(mode) {
@@ -532,14 +545,16 @@ function baseSaveDesign(mode) {
   var record = App.designCurrentRecord();
   if (mode === 'submit') {
     if (!submitDesignRecord(record)) return;
-  }
+  } else if(mode==='pre-review'&&!startPreReview(record,'design'))return;
+  else if(mode==='save'&&!saveOfflineDraft(record,'design'))return;
   closeDrawer();
   App.render();
-  if (mode !== 'submit') showToast('设计文档草稿已保存');
+  if(mode==='pre-review')showToast('预评审已发起');
+  else if (mode !== 'submit') showToast('设计文档草稿已保存');
 }
 /** 新建抽屉保存 / 提交时插入新文档；前置文档未通过审核的分类不能新建。 */
 function saveDesign(mode) {
-  if (!canAuthor(App.designCurrentRecord()?.docType)) return;
+  if (isDesignDrawerLocked(App.designCurrentRecord())) return;
   if (state.designDrawerMode !== 'create') return baseSaveDesign(mode);
   if (
     state.designCategory === '全部' ||
@@ -556,6 +571,7 @@ function saveDesign(mode) {
   r.version = nextDesignVersion(r.docType);
   if (!r.title || r.title === '新建设计文档') r.title = r.docType;
   if (mode === 'submit' && !submitDesignRecord(r)) return;
+  if (mode === 'pre-review' && !startPreReview(r,'design'))return;
   if (mode !== 'submit') r.status = '待开始';
   state.designRecords.unshift(Object.assign({}, r, { comments: (r.comments || []).slice() }));
   state.designSelected = r.id;
@@ -563,7 +579,8 @@ function saveDesign(mode) {
   state.designDrawerMode = 'edit';
   closeDrawer();
   App.render();
-  if (mode !== 'submit') showToast('已新建' + r.docType + '草稿');
+  if(mode==='pre-review')showToast('预评审已发起');
+  else if (mode !== 'submit') showToast('已新建' + r.docType + '草稿');
 }
 App.saveDesign = saveDesign;
 
@@ -849,6 +866,10 @@ export function bindDesignEvents() {
     }
     if (action === 'save') {
       App.saveDesign('save');
+      return;
+    }
+    if (action === 'pre-review') {
+      App.saveDesign('pre-review');
       return;
     }
     if (action === 'submit') {

@@ -42,7 +42,7 @@ const VERSION_HANDOFF_NODE = {
   label: '版本提测',
   stage: 'development',
   target: 'version-handoff',
-  kind: 'approval',
+  kind: 'content',
   stateOf() {
     return getHandoffCommit() ? 'done' : 'pending';
   },

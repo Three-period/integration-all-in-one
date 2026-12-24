@@ -421,3 +421,23 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* V60 business fusion — member table, status selector and shared document review layout */
+.team-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px}
+.team-member-name{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.project-members .tag{margin:2px;white-space:nowrap}.project-members .table-progress{min-width:100px}.project-members .op{margin-right:8px}
+.personal-status{min-width:125px;position:relative}.smoke-checklist{display:grid;gap:10px;padding:12px;background:var(--surface-subtle, #f6f9fc);border:1px solid var(--border, #dce5f0);border-radius:6px}.smoke-checklist label{display:flex;gap:8px;align-items:center}
+
+/* Shared document review block: align both textareas with the rich-text content column. */
+.pre-review-card { margin-top:14px; min-width:0; padding:14px 0 !important; border-left:0; border-right:0; border-radius:0; box-shadow:none; }
+.pre-review-label { display:block; font-weight:500; margin:0 0 7px; }
+.pre-review-field { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; margin-top:14px; }
+.pre-review-field > label { display:block; font-weight:500; margin:0; }
+.pre-review-field textarea.input { box-sizing:border-box; display:block; width:100%; max-width:none; min-height:112px; height:auto; padding:10px 12px; resize:vertical; line-height:1.5; }
+.pre-review-field #pre-opinion { min-height:88px; }
+.pre-review-field > button { justify-self:start; }
+.pre-review-card .team-picker { width:100%; }
+.pre-review-card .mini-list-row > span:last-child { white-space:pre-wrap; overflow-wrap:anywhere; }
+.personal-status .team-choices { display:flex; flex-direction:column; gap:6px; padding:9px; min-width:160px; }
+.personal-status .team-choices label { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.todo-tasks-heading { font-weight:600; margin:8px 0 4px; color:var(--muted); }

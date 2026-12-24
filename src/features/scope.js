@@ -3,7 +3,7 @@ import { ACCOUNTS } from '../data/accounts.js';
 import { projects } from '../data/projects.js';
 import { state, project } from '../store/state.js';
 import { approvalRequests, flowStore } from '../store/lifecycle.js';
-import { designDocTypes } from '../domain/stages.js';
+import { designDocTypes, requiredReviewerKeys } from '../domain/stages.js';
 import { isCut } from '../domain/flow-cuts.js';
 
 export const uid = () => state.user?.username;
@@ -21,7 +21,7 @@ export const profile = (id) => ({ ...personById(id), ...settings().people[id] })
 export const isAdmin = () => state.user?.role === 'admin';
 export const now = () => new Date().toLocaleString('zh-CN', { hour12: false });
 export const standardTeam = () =>
-  ACCOUNTS.filter((a) => !['admin', 'multi', 'dev2'].includes(a.username)).map((a) => ({
+  ACCOUNTS.filter((a) => !['admin', 'multi', 'dev2', 'qa2'].includes(a.username)).map((a) => ({
     id: a.username,
     post: profile(a.username).post || a.role,
     roles: [a.role],
@@ -123,13 +123,7 @@ export function reviewer(p, k) {
   return reviewerRoles(k).some((r) => roles(p, id || '').includes(r)) ? id : '';
 }
 export function missingReviewer(p, type) {
-  return [
-    'planning',
-    'requirements',
-    ...designDocTypes(type).filter((k) => !isCut(p.flowCuts, 'design:' + k)),
-    'testing',
-    ...(isCut(p.flowCuts, 'systemTesting') ? [] : ['systemTesting']),
-  ].find((k) => !reviewer(p, k));
+  return requiredReviewerKeys(type, p.flowCuts).find(k => !reviewer(p,k));
 }
 export const approvalKey = (req) => (req.stage === 'design' ? req.deliverable.docType : req.stage);
 export function approvalRole(req) {

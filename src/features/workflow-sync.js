@@ -1,3 +1,5 @@
+import { canPreComment, canEditRequirement } from './requirement-pre-review.js';
+import { editableRoles } from './team-management.js';
 import {
   initSamples,
   visible,
@@ -26,15 +28,14 @@ function permitted(el) {
   )
     return true;
   if (!visible(p)) return false;
+  if (a.preAction === 'comment') return canPreComment(a.preKey);
+  if (a.teamAction === 'confirm') return editableRoles(p).length > 0;
   if (a.v47 === 'save-basic' || a.flowCut || el.hasAttribute('data-flow-cut')) return manager();
-  if (a.wf && 'generate save-task save-bulk draft publish urge'.split(' ').includes(a.wf))
+  if (a.wf && 'generate save-task save-bulk draft publish urge gantt-save preview'.split(' ').includes(a.wf))
     return manager();
   if (a.reqAction || a.reqPageAction || a.reqInlineField || a.reqInlineInput)
     return (
-      assigned('requirements', 'product') &&
-      !['待评审', '已完成'].includes(
-        state.reqRecords?.find((x) => x.id === state.reqSelected)?.status,
-      )
+      canEditRequirement(state.reqDraftRecord?.id===state.reqSelected?state.reqDraftRecord:state.reqRecords?.find(x=>x.id===state.reqSelected)) || (a.reqPageAction&&state.reqSelected==='1000xxx'&&assigned('requirements','product'))
     );
   if (a.designDrawerAction || a.designInlineField)
     return (
@@ -80,15 +81,17 @@ const storageKey = 'rd-platform:workflow:v1:' + new URL('.', document.baseURI).p
 // Existing handlers own all decisions and stage transitions. Only commands that
 // commit business data need to enter the cross-tab transaction.
 const commands = {
-  wf: 'field-add-confirm settings-people settings-fields settings-tags settings-notices note private generate save-task save-bulk draft preview publish urge go-task finish download',
+  'team-action': 'confirm',
+  wf: 'field-add-confirm settings-people settings-fields settings-tags settings-notices note private generate save-task save-bulk draft preview publish urge gantt-save go-task finish download',
   action: 'confirm-delete-project open-testing-sample open-testing-task',
   feedback: 'submit close-verified',
   'approval-action': 'submit confirm',
   v47: 'create-project save-basic',
-  'req-action': 'save submit comment',
+  'req-action': 'save submit comment pre-review',
+  'pre-action': 'comment',
   'design-page-action': 'save-test-plan',
   'req-page-action': 'save submit create-and-continue',
-  'design-drawer-action': 'save submit comment request-change',
+  'design-drawer-action': 'save submit comment request-change pre-review',
   v35: 'save-repo save-self submit-self submit-smoke request-ai request-formal batch-fix confirm-fix mark-fix confirm-dispute-batch confirm-dispute verdict offline-save save-manual approve handoff',
   v5: 'dev-submit batch-feedback-save batch-noissue-save batch-meeting meeting-cancel meeting-save manual-save feedback-save approve',
   'v54-report': 'save submit',
@@ -333,6 +336,7 @@ export function initWorkflowSync() {
       initSamples();
       getFlow();
       seedThermalPlan();
+      synchronize('thermal');
     }
   } catch {
     showToast('共享记录暂不可读取，请检查此站点的浏览器存储。', 'warn');

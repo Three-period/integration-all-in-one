@@ -77,6 +77,7 @@ export function personalTable() {
   const typeOf = (t) => (t.approval ? '审批' : t.custom ? '临时任务' : '流程任务');
   const filtered = rows.filter(
     (t) =>
+      (!f.multiStatus?.length || f.multiStatus.some(v=>v===status(t)||timing(t).startsWith(v))) &&
       (!f.role || f.role === t.roleText) &&
       (!f.type || f.type === typeOf(t)) &&
       (!f.filter ||
@@ -93,17 +94,17 @@ export function personalTable() {
       deadline(a) - deadline(b),
   );
   const select = (key, list) =>
-    `<select class="input" aria-label="${{ filter: '任务状态或时间', role: '角色', type: '任务类型', sort: '排序方式' }[key]}" data-personal="${key}">${options(
+    `<select class="input" aria-label="${{ filter: '任务时间', role: '角色', type: '任务类型', sort: '排序方式' }[key]}" data-personal="${key}">${options(
       list.map((v, i) => (i ? v : '')),
       f[key],
       (v) => v || list[0],
     )}</select>`;
   const title = `我的任务 · ${filtered.length}`;
   const selectors = [
-    select('filter', ['全览', '今日', '本周', '待开始', '进行中', '即将逾期', '逾期', '已完成']),
+    select('filter', ['全部时间', '今日', '本周']),
     select('role', ['全部角色', ...new Set(rows.map((t) => t.roleText))]),
     select('type', ['全部类型', '审批', '临时任务', '流程任务']),
-    select('sort', ['未完成优先', '截止时间']),
+     `<details class="team-picker personal-status"><summary>${f.multiStatus?.length?esc(f.multiStatus.join('、')):'全部状态'}</summary><div class="team-choices">${['待开始','进行中','即将逾期','已完成','逾期'].map(v=>`<label><input type="checkbox" data-personal-status="${v}" ${f.multiStatus?.includes(v)?'checked':''}>${v}</label>`).join('')}</div></details>`,
   ].join('');
   const header =
     '<div class="wf-task-head"><span>任务 / 项目</span><span>办理角色</span><span>进度与时效</span><span>时间与详情</span><span>操作</span></div>';

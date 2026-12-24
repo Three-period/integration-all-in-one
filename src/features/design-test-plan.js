@@ -111,7 +111,11 @@ export function saveTestPlan(root) {
   return true;
 }
 
-export function renderSmokePlan() {
+export function renderSmokePlan(checklist=false, selected=[]) {
+  if(checklist&&!isCut(project().flowCuts, 'testPlan')) {
+    const cases=['设备上电与启动','核心功能基本操作','数据采集与通信','异常恢复与告警','关键接口响应'];
+    return `<div class="smoke-checklist"><label><input type="checkbox" data-smoke-all ${cases.every((_,i)=>selected.includes(String(i)))?'checked':''}> 全选冒烟测试用例</label>${cases.map((v,i)=>`<label><input type="checkbox" data-smoke-case="${i}" ${selected.includes(String(i))?'checked':''}> SMK-0${i+1} · ${v}</label>`).join('')}</div>`;
+  }
   if (isCut(project().flowCuts, 'testPlan')) return '<p class="mini-note">测试总体方案已裁剪</p>';
   const html = getFlow().docs.testPlan?.smoke;
   return (
@@ -127,3 +131,7 @@ export function testingReference() {
   if (!plan || state.testingSection === 'system' || state.testingSection === 'defects') return '';
   return `<details class="wf-log"><summary>测试总体方案 · ${esc(plan.version || project().version)} · 第 ${plan.revision || 1} 版</summary>${plan.overview || ''}${renderSmokePlan()}</details>`;
 }
+document.addEventListener('change',e=>{
+  if(e.target.matches('[data-smoke-all]'))document.querySelectorAll('[data-smoke-case]').forEach(el=>el.checked=e.target.checked);
+  if(e.target.matches('[data-smoke-case]')){const all=document.querySelector('[data-smoke-all]');if(all)all.checked=[...document.querySelectorAll('[data-smoke-case]')].every(el=>el.checked);}
+});

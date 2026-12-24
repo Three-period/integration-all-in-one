@@ -1,3 +1,4 @@
+import { preReviewTasks } from './requirement-pre-review.js';
 import { designDocTypes } from '../domain/stages.js';
 import { isTestKindEnabled } from '../domain/testing.js';
 import { isCut } from '../domain/flow-cuts.js';
@@ -15,6 +16,7 @@ import {
   settings,
   logEvent,
   designated,
+  candidates,
   nameOf,
   now,
   reviewer,
@@ -279,7 +281,11 @@ export function synchronize(id) {
   for (const t of rows) {
     const k = [t.key, t.round || 1, t.revision || 1].join('/');
     if (t.invalid || t.done || !t.owner) continue;
-    if (t.active && !['release', 'closing'].includes(t.key)) send(p, k, t.owner, t.title, t);
+    if (t.active && !['release', 'closing'].includes(t.key)) {
+      if(['developer','tester','systemTester'].includes(t.role)) t.collab=[...new Set([...(t.collab||[]),...candidates(p,t.role).filter(id=>id!==t.owner)])];
+      send(p, k, t.owner, t.title, t);
+      for(const id of t.collab||[]) if(id!==t.owner && roles(p,id).includes(t.role)) send(p,k,id,t.title,t,'协作任务');
+    }
     const time = timing(t);
     if (t.reschedule) send(p, k, p.manager, t.title + ' · 请重新排期', t, '改期');
     if (!settings().reminders) continue;
@@ -353,11 +359,11 @@ export function personalRows(calendar = false) {
     for (const t of rows)
       if (
         !t.invalid &&
-        t.owner === uid() &&
-        roles(p).includes(t.role) &&
+        (t.owner === uid() && roles(p).includes(t.role) || t.collab?.includes(uid()) && roles(p).includes(t.role)) &&
         (calendar || t.active || t.done)
       )
-        add(t);
+        add(t.owner===uid()?t:{...t,role:roles(p).includes(t.role)?t.role:roles(p)[0],collaborator:true,title:t.title+' · 协作'});
+    for(const t of preReviewTasks(p,uid())) if(t.active||t.done)add(t);
     for (const req of approvalRequests.filter(
       (r) =>
         r.projectId === id && approvalRole(r) && ['已通过', '已退回', '待审核'].includes(r.status),

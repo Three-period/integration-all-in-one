@@ -1,7 +1,7 @@
 import { dataTable, heading, row } from '../../components/ui.js';
 import { project, state } from '../../store/state.js';
 import { projects } from '../../data/projects.js';
-import { documentId } from '../../store/lifecycle.js';
+import { documentId, getVersionAnchor } from '../../store/lifecycle.js';
 import { App } from '../../core/app.js';
 import { esc } from '../../core/dom.js';
 import { ROLE_LABELS } from '../../domain/permissions.js';
@@ -67,7 +67,8 @@ function designPlanLast(rows) {
   return ordered;
 }
 export function gantt() {
-  const { months, stages } = timeline(designPlanLast(project().plan?.rows || []));
+  const p=project(), edit=manager();
+  const { months, stages } = timeline(designPlanLast((edit&&p.planDraft)||p.plan?.rows||[]));
   if (!months.length) return '<section class="card card-pad">待排期</section>';
   const monthHead = months
     .map(
@@ -96,10 +97,11 @@ export function gantt() {
           const detail = esc(
             [t.title, nameOf(t.owner), date(t.start) + ' — ' + date(t.end), status(t)].join(' · '),
           );
+          const draggable=edit&&!t.done&&!t.invalid;
           const bar =
             left == null
               ? ''
-              : `<span class="gantt-bar" style="left:${left}%;width:${width}%"></span>`;
+              : `<span class="gantt-bar ${draggable?'gantt-draggable':''}" style="left:${left}%;width:${width}%" ${draggable?'data-gantt-key="'+esc(t.key)+'" data-start="'+esc(t.start)+'" data-end="'+esc(t.end)+'" data-months="'+months.length+'"':''}>${draggable?'<i data-gantt-edge="start"></i><i data-gantt-edge="end"></i>':''}</span>`;
           return `<tr class="wf-gantt" data-state="${t.done ? 'done' : t.active ? 'active' : 'waiting'}" title="${detail}">
         ${index === 0 ? group : ''}
         <th scope="row" class="gantt-task"><strong>${esc(t.title)}</strong>
@@ -111,7 +113,7 @@ export function gantt() {
       return `<tbody>${lines}</tbody>`;
     })
     .join('');
-  return `<section class="card wf-timeline"><div class="gantt-scroll" tabindex="0" aria-label="项目甘特图" style="--months:${months.length}">
+  return `<section class="card wf-timeline">${edit?'<div class="team-toolbar" style="padding:12px"><span class="mini-note">拖动任务条或两端调整日期；发布后通知主责。</span>'+(p.planDraft?'<span class="tag orange">未发布调整</span>':'')+btn('preview','检查与发布','','btn primary')+'<button hidden id="gantt-save" data-wf="gantt-save"></button></div>':''}<div class="gantt-scroll" tabindex="0" aria-label="项目甘特图" style="--months:${months.length}">
     <table aria-label="项目排期"><colgroup><col class="stage-col"><col class="task-col"></colgroup>${'<colgroup span="4"></colgroup>'.repeat(months.length)}
     <thead><tr><th class="gantt-stage" rowspan="2" scope="col">阶段</th><th class="gantt-task" rowspan="2" scope="col">任务 / 周期</th>${monthHead}</tr>
     <tr>${weekHead}</tr></thead>${body}</table></div></section>`;
@@ -344,7 +346,8 @@ export function planAction(a, k) {
   const val = (id) => document.getElementById('task-' + id)?.value?.trim() || '';
   const checked = (key) =>
     [...document.querySelectorAll('#modalRoot [data-' + key + ']:checked')].map((e) => e.dataset[key]);
-  if (state.showLive && p.planDraft && a !== 'live') return warn('请返回草稿后再调整或发布');
+  if (state.showLive && p.planDraft && !['live','gantt-save'].includes(a)) return warn('请返回草稿后再调整或发布');
+  if(a==='gantt-save'){const el=document.querySelector('#gantt-save'), item=draft(p).find(x=>x.key===el?.dataset.key);if(!item||item.done||item.invalid)return;item.start=el.dataset.start;item.end=el.dataset.end;showToast('计划草稿已调整，发布后生效');return App.render();}
   if (a === 'generate') {
     const old = draft(p),
       facts = factsFor(state.projectId);
@@ -475,7 +478,8 @@ export function planAction(a, k) {
         if (old.end !== x.end) x.reschedule = false;
         (x.history ??= []).push(now() + ' ' + change);
       }
-      if (!x.done) send(p, x.key + version, x.owner, x.title, x, old ? '计划调整' : '计划发布');
+      if (!x.done) { send(p, x.key + version, x.owner, x.title, x, old ? '计划调整' : '计划发布');
+        for(const id of x.collab||[]) if(id!==x.owner)send(p,x.key+version,id,x.title,x,old?'协作计划调整':'协作计划发布'); }
     }
     p.plan = { version, at: now(), rows: list };
     p.initialPlan ??= structuredClone(p.plan);
@@ -495,6 +499,11 @@ export function goTask(el) {
   const p = projects[pid];
   if (!visible(p) || !roles(p).includes(t.role)) return warn('当前任务已转交或失效');
   const row = p.plan?.rows.find((r) => r.key === key);
+  if(t.preReview){state.projectId=pid;state.scopeId=pid;state.roleChoice=t.role;state.lifecycleStage=t.stage;state.view='project-lifecycle';if(t.stage==='design'){App.designInit();state.designCategory=t.docType;state.designQuery='';state.designStatusFilter='全部';state.designTestPlanOpen=false;}App.render();if(t.stage==='design')App.openDesignDrawer(t.recordId,'edit');else App.openRequirementDrawer(t.recordId,'edit');return;}
+  if (t.collaborator) {
+    state.projectId=pid;state.scopeId=pid;state.roleChoice=t.role;state.lifecycleStage=t.stage;state.view='project-lifecycle';App.render();
+    return showToast('协作任务已打开；正式交付由主责提交');
+  }
   if (t.custom) {
     if (wf === 'finish' && row.active && !row.done) {
       const result = document.querySelector('#task-result')?.value.trim(),
@@ -573,6 +582,15 @@ export function goTask(el) {
   if (t.key === 'plan') document.querySelector('[data-design-page-action=open-test-plan]')?.click();
   if (t.key === 'system' || t.key === 'testing')
     document
-      .querySelector('[data-testing-section="' + (t.key === 'system' ? 'system' : 'smoke') + '"]')
+      .querySelector('[data-testing-section="' + (t.key === 'system' ? 'system' : (getVersionAnchor(pid).testReview?.source?.kind || getVersionAnchor(pid).testReview?.returnedKind || 'smoke')) + '"]')
       ?.click();
+}
+
+export function initGanttDrag(){
+ let drag;
+ document.addEventListener('pointerdown',e=>{const bar=e.target.closest('[data-gantt-key]');if(!bar||!manager())return;const rect=bar.closest('.gantt-track').getBoundingClientRect();drag={bar,x:e.clientX,w:rect.width,edge:e.target.dataset.ganttEdge||'move',start:bar.dataset.start,end:bar.dataset.end,left:parseFloat(bar.style.left),width:parseFloat(bar.style.width),months:+bar.dataset.months};e.preventDefault();bar.setPointerCapture?.(e.pointerId);});
+ document.addEventListener('pointermove',e=>{if(!drag)return;const d=drag,pct=(e.clientX-d.x)/d.w*100;if(d.edge==='move')d.bar.style.left=d.left+pct+'%';else if(d.edge==='start'){d.bar.style.left=Math.min(d.left+d.width-.3,d.left+pct)+'%';d.bar.style.width=Math.max(.3,d.width-pct)+'%';}else d.bar.style.width=Math.max(.3,d.width+pct)+'%';});
+ const shift=(v,n)=>{const date=new Date(v);date.setDate(date.getDate()+n);return date.toLocaleDateString('sv-SE')+'T'+date.toTimeString().slice(0,5);};
+ document.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;const days=Math.round((e.clientX-d.x)/d.w*d.months*30);const start=d.edge==='end'?d.start:shift(d.start,days),end=d.edge==='start'?d.end:shift(d.end,days);d.bar.style.left=d.left+'%';d.bar.style.width=d.width+'%';if(!days)return;if(start>end)return warn('计划开始不能晚于截止日期');const save=document.querySelector('#gantt-save');if(save){Object.assign(save.dataset,{key:d.bar.dataset.ganttKey,start,end});save.click();}});
+ document.addEventListener('pointercancel',()=>{if(drag){drag=null;App.render();}});
 }

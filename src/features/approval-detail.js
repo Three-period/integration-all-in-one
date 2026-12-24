@@ -1,3 +1,4 @@
+import { preReviewCard } from './requirement-pre-review.js';
 /** Read-only view of the exact material submitted with an approval. */
 import { esc, tag } from '../core/dom.js';
 import { TEST_KIND_NAMES } from '../domain/testing.js';
@@ -91,7 +92,7 @@ function documentBody(doc) {
     ]) +
     '<div class="v491-doc"><div class="v491-editor">' +
     readOnlyBody(doc.html, doc.summary) + (doc.notes||[]).map(n=>'<p>预评审 · '+esc(n.by+' '+n.at+' '+n.text+' → '+n.handler+' '+n.handled+' '+n.result)+'</p>').join('')+
-    '</div></div>'
+    '</div></div>' + (doc.preReview?preReviewCard(doc.id,{stage:doc.docType?'design':'requirements',docType:doc.docType,editable:false,snapshot:doc.preReview}):'')
   );
 }
 

@@ -46,10 +46,11 @@ describe('T02 流程路径', () => {
     for (const key of [
       ...REQUIRED_NODES,
       'requirements-delivery',
-      'design-delivery:概要设计',
-      'testPlan',
     ])
       expect(isCut({ [key]: true }, key)).toBe(false);
+    // Configured optional design delivery and test-plan cuts remain valid.
+    expect(isCut({'design-delivery:概要设计':true},'design-delivery:概要设计')).toBe(true);
+    expect(isCut({testPlan:true},'testPlan')).toBe(true);
   });
 });
 describe('T03 排期', () => {

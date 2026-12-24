@@ -1,3 +1,5 @@
+import { preReviewKey, reviewOf, canWorkRequirement } from './requirement-pre-review.js';
+import { send } from './schedule.js';
 import { returnControl } from './test-feedback.js';
 import {
   uid,
@@ -168,7 +170,7 @@ function submitBlocker(stage, deliverable) {
     const missing = missingReviewer(project(), effectiveType());
     if (missing) return '请先补配审核人';
   }
-  if (stage === 'requirements' && !assigned('requirements', 'product')) return '仅需求主责可提交';
+  if (stage === 'requirements' && !canWorkRequirement(deliverable.recordId)) return '仅需求主责可提交';
   if (stage === 'design' && !canAuthor(deliverable.docType)) return '当前角色仅可查看设计文档';
   const testStage = TEST_APPROVAL_STAGES.includes(stage);
   const cuts = project().flowCuts;
@@ -328,7 +330,11 @@ const EFFECTS = {
   requirements(req, approved, p, f, _by, record) {
     const rec = record || findRequirement(req.deliverable.recordId);
     if (rec) rec.status = approved ? '已完成' : '进行中';
-    if (!approved) return;
+    if (!approved) {
+      const pre = p.preReviews?.[req.deliverable.recordId];
+      if (pre) pre.status = '待线下评审';
+      return;
+    }
     if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
       req.runId = deliveryRun().id;
     recordDeliveryDocument(req, rec);
@@ -348,6 +354,7 @@ const EFFECTS = {
         ? '按项目配置免审'
         : (approved ? '评审通过' : '评审退回') + (last.comment ? '：' + last.comment : '');
     }
+    if(!approved){const pre=reviewOf(preReviewKey(req.deliverable.recordId,'design'),p);if(pre)pre.status='待线下评审';}
     if (approved) {
       if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
         req.runId = deliveryRun().id;
@@ -388,7 +395,15 @@ function applyTestDecision(req, approved, p, f, by) {
   if (req.stage === 'systemTesting') f.steps.testing = approved;
   if (!approved) {
     // Gate remains closed, but prior submitted reports and the handoff Commit remain intact.
-    p.flowStatus = req.stage === 'systemTesting' ? '整机测试' : '测试阶段';
+    p.flowStatus = TEST_KIND_NAMES[source?.kind] || (req.stage === 'systemTesting' ? '整机测试' : '测试阶段');
+    const task = p.plan?.rows.find(x => x.key === (req.stage === 'systemTesting' ? 'system' : 'testing') && !x.invalid);
+    if (task) {
+      task.done = task.result = task.started = null;
+      task.active = true;
+      task.round = (task.round || 1) + 1;
+      send(p, 'test-return:' + req.id, task.owner, p.flowStatus + ' · 审核退回', task, '退回');
+      for (const id of task.collab || []) if (id !== task.owner) send(p, 'test-return:' + req.id, id, p.flowStatus + ' · 审核退回', task, '协作任务');
+    }
     if (req.stage === 'systemTesting') syncSystemTestingTask();
     return;
   }
@@ -791,7 +806,8 @@ function approvalMaterial(req, record) {
   const doc = record || (design ? findDesign : findRequirement)(req.deliverable.recordId);
   if (!doc) return null;
   const key = (design ? 'design' : 'requirement') + ':' + doc.id;
-  return { document: { ...doc, html: stageDocs[req.projectId + ':' + key]?.html } };
+  const pre=reviewOf(preReviewKey(doc.id,req.stage));
+  return { document: { ...doc, html: stageDocs[req.projectId + ':' + key]?.html, preReview: pre ? {...structuredClone(pre),status:'已提交审核'} : undefined } };
 }
 
 function showApprovalDetail(req, selectedReport) {
