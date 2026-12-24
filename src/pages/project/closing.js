@@ -1,4 +1,4 @@
-import { roles, member, manager } from '../../features/scope.js';
+import { canEditRetro, manager } from '../../features/scope.js';
 /** 结项阶段：每个正式发布版本分别保存一份项目结项与复盘。 */
 import { getReleaseGate } from '../../features/version-anchor.js';
 import { App } from '../../core/app.js';
@@ -22,7 +22,7 @@ function creationBlocker(part, gate) {
   if (project().status === '已结项') return '项目已结项';
   if (part === 'retro') {
     if (!getFlow().steps.planning) return '立项后开放复盘';
-    if (!manager() && !(roles().length && member(project())?.retro)) return '未获复盘编辑权限';
+    if (!canEditRetro()) return '未获复盘编辑权限';
     return project().retro?.submittedAt ? '复盘已提交' : '';
   }
   if (!manager() || !gate.published) return '正式发布后由项目经理办理';
@@ -218,7 +218,7 @@ function renderClosing() {
 }
 App.renderClosing = renderClosing;
 
-function drawerActions(part, commit, editable) {
+export function drawerActions(part, commit, editable) {
   const data = ' data-release-commit="' + esc(commit) + '"';
   const button = (key, label, css = '') =>
     '<button class="btn ' +
@@ -232,8 +232,8 @@ function drawerActions(part, commit, editable) {
     '</button>';
   const close = button('cancel', '关闭');
   return editable
-    ? button(part === 'retro' ? 'review-save' : 'save', '保存草稿') +
-        close +
+    ? close +
+        button(part === 'retro' ? 'review-save' : 'save', '保存草稿') +
         button(
           part === 'retro' ? 'review-submit' : 'submit',
           part === 'retro' ? '提交' : '提交结项',

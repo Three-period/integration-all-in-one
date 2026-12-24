@@ -100,6 +100,13 @@ export const visibleEntries = () => Object.entries(projects).filter(([, p]) => v
 export function manager(p = project()) {
   return roles(p).includes('project');
 }
+// Role defaults are evaluated against project membership, including existing projects
+// saved before rdManager had retrospective access. Explicit grants remain valid.
+export const defaultRetroAccess = (projectRoles = []) => projectRoles.some(r => can(r, 'retro.manage'));
+export function canEditRetro(p = project(), id = uid()) {
+  const rs = roles(p, id);
+  return defaultRetroAccess(rs) || (rs.length > 0 && !!member(p, id)?.retro);
+}
 export function candidates(p, r) {
   return (p?.team || []).filter((m) => roles(p, m.id).includes(r)).map((m) => m.id);
 }

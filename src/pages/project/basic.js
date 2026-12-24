@@ -14,6 +14,7 @@ import {
   defaultApprovers,
   effectiveType,
   manager,
+  defaultRetroAccess,
   profile,
   uid,
   nameOf,
@@ -206,12 +207,13 @@ function teamFields(p, edit, heading = true) {
   const team = p.team || (edit ? [{ id: uid(), roles: ['project'], post: 'project' }] : []);
   const fields = orderedRoles.map((k) => roleField(k, team, edit)).join('');
   const selected = team[0];
+  const roleDefault = defaultRetroAccess(selected?.roles);
   const settings = edit
     ? `<details class="team-settings"><summary>岗位与复盘编辑权限</summary>
     <div class="v47-form">
       <div class="v47-field"><label for="team-person">成员</label><select id="team-person">${memberOptions(team)}</select></div>
       <div class="v47-field"><label for="team-post">岗位</label><select id="team-post">${opts(keys, selected?.post, (k) => ROLE_LABELS[k])}</select></div>
-      <div class="v47-field"><label for="team-retro">复盘编辑</label><select id="team-retro">${opts(['0', '1'], selected?.retro ? '1' : '0', (v) => (v === '1' ? '允许' : '不允许'))}</select></div>
+      <div class="v47-field"><label for="team-retro">复盘编辑</label><select id="team-retro" ${roleDefault ? 'disabled title="项目经理与研发主管默认具有复盘权限"' : ''}>${opts(['0', '1'], roleDefault || selected?.retro ? '1' : '0', (v) => (v === '1' ? '允许' : '不允许'))}</select></div>
     </div></details>`
     : '';
   return `${heading ? '<h3 class="wf-group" id="member-heading">项目组成员</h3>' : ''}<div class="v47-form" id="team-fields">${fields}${settings}</div>
@@ -376,12 +378,19 @@ export function teamAction(t) {
   }
   const member = team.find((m) => m.id === people.value);
   if (member) {
-    if (t === post || t === retro) {
-      draft.set(member.id, { ...member, post: post.value, retro: retro.value === '1' });
+    const roleDefault = defaultRetroAccess(member.roles);
+    if (t === post || (t === retro && !roleDefault)) {
+      draft.set(member.id, {
+        ...member, post: post.value,
+        retro: t === retro && !roleDefault ? retro.value === '1' : member.retro,
+      });
     } else {
       post.value = member.post;
-      retro.value = member.retro ? '1' : '0';
     }
+    // Display inherited permissions without persisting them as separate manual grants.
+    retro.disabled = roleDefault;
+    retro.title = roleDefault ? '项目经理与研发主管默认具有复盘权限' : '';
+    retro.value = roleDefault || draft.get(member.id)?.retro ? '1' : '0';
   }
   if (!creating && t !== people) state.basicDirty = true;
   if (assignmentChanged)

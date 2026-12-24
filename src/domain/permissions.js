@@ -29,6 +29,8 @@ const PERMISSIONS = {
   'testing.returnToDevelopment': ['tester', 'testManager', 'systemTester'],
   'release.manage': ['project', 'rdManager'],
   'closing.manage': ['project'],
+  /** 项目复盘默认由项目经理与项目内研发主管办理，可另行授权成员。 */
+  'retro.manage': ['project', 'rdManager'],
   /** 冒烟、自测、提交 Commit、申请检视、提测 */
   'dev.submit': ['developer'],
   /** 专业检视、问题裁定、检视准出 */
