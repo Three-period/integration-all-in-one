@@ -2,7 +2,7 @@ import { card, dataTable, row } from '../../components/ui.js';
 import { App } from '../../core/app.js';
 import { esc } from '../../core/dom.js';
 import { project, state } from '../../store/state.js';
-import { approvalRequests, getFlow } from '../../store/lifecycle.js';
+import { approvalRequests, getFlow, getVersionAnchor } from '../../store/lifecycle.js';
 import { assignmentField, renderProjectShell } from './shell.js';
 import { renderApprovalBar } from '../../features/stage-approval.js';
 import { ACCOUNTS } from '../../data/accounts.js';
@@ -24,6 +24,7 @@ import {
   approvalKey,
   reviewer,
 } from '../../features/scope.js';
+import { getHandoffCommit } from '../../features/version-anchor.js';
 import { showToast } from '../../components/toast.js';
 
 const keys = Object.keys(ROLE_LABELS).filter((k) => !['admin', 'observer'].includes(k));
@@ -39,7 +40,13 @@ const labels = {
   testing: '测试',
   systemTesting: '整机测试',
 };
-function renderProjectFormFields(p) {
+function projectTagField(p, edit) {
+  const selected = p.tags || [];
+  const names = [...new Set([...settings().tags, ...selected])];
+  const choices = names.map(t => `<label class="team-option"><input type="checkbox" data-tag="${esc(t)}" ${selected.includes(t) ? 'checked' : ''} ${!settings().tags.includes(t) ? 'disabled' : ''}>${esc(t)}</label>`).join('');
+  return `<div class="v47-field"><label>项目标签</label>${edit ? `<details class="team-picker"><summary><span>${esc(selected.join('、') || '请选择标签')}</span></summary><div class="team-choices">${choices}</div></details>` : `<input value="${esc(selected.join('、'))}" readonly>`}</div>`;
+}
+function renderProjectFormFields(p, edit) {
   var options = [
     ['name', '项目名称', true, p.name || '', 'text'],
     ['creator', '创建人', true, p.creator || p.owner || state.user.name, 'text'],
@@ -62,7 +69,7 @@ function renderProjectFormFields(p) {
     ['softwareDescription', '软件描述', true, p.softwareDescription || p.goal || '', 'textarea'],
     ['upgradeVersion', '归档或升级版本', true, p.upgradeVersion || '', 'text'],
     ['repo', '仓库路径（GitLab）', true, p.repo || '', 'text'],
-    ['version', '版本号（进入测试时必填）', false, p.version || '', 'text'],
+    ['version', '版本号', false, p.code && getHandoffCommit() ? getVersionAnchor().handoffVersion : '', 'text'],
   ];
   return (
     '<div class="v47-form">' +
@@ -71,9 +78,9 @@ function renderProjectFormFields(p) {
         var id = a[0],
           required = a[2],
           val = esc(a[3]);
-        var locked = ['creator', 'createdAt'].includes(id);
+        var locked = ['creator', 'createdAt', 'version'].includes(id);
         return (
-          (id === 'product' ? '<h4 class="wf-group">产品与软件</h4>' : '') +
+          (id === 'product' ? projectTagField(p, edit) + '<h4 class="wf-group">产品与软件</h4>' : '') +
           '<div class="v47-field ' +
           (id === 'softwareDescription' ? 'full' : '') +
           '"><label>' +
@@ -97,7 +104,7 @@ function renderProjectFormFields(p) {
               '" ' +
               (required ? 'required' : '') +
               ' ' +
-              (locked ? 'readonly' : '') +
+              (id === 'version' ? 'disabled' : locked ? 'readonly' : '') +
               '>') +
           '</div>'
         );
@@ -130,7 +137,7 @@ function testPathField(key, label, value) {
 
 export function readProjectForm(root) {
   const p = {};
-  for (const e of root.querySelectorAll('[data-v47-field]')) p[e.dataset.v47Field] = e.value.trim();
+  for (const e of root.querySelectorAll('[data-v47-field]')) if (e.dataset.v47Field !== 'version') p[e.dataset.v47Field] = e.value.trim();
   return p;
 }
 
@@ -152,8 +159,10 @@ export function members() {
   const table = dataTable(['姓名 / 工号 · 部门', '岗位', '项目角色', '分工', '复盘编辑'], rows, {
     bodyId: 'team-body',
   });
-  const actions = manager() ? '<button class="btn" data-wf="edit-basic">维护分工</button>' : '';
-  return card('项目组成员', table, { className: 'card-pad project-members', actions });
+  if (!manager()) return card('', table, { className: 'card-pad project-members' });
+  const p = project();
+  return `<div class="wf-basic" data-member-editor><select data-project-type hidden><option value="${esc(effectiveType())}" selected></option></select>${card('', teamFields(p, true, false), {className:'card-pad project-members'})}<div class="form-foot"><button class="btn" data-wf="members-cancel">取消</button><button class="btn primary" data-v47="save-basic">保存分工</button></div></div>`;
+
 }
 
 const orderedRoles = ['project', ...keys.filter((k) => k !== 'project')];
@@ -205,7 +214,7 @@ function memberOptions(team, selected) {
   );
 }
 
-function teamFields(p, edit) {
+function teamFields(p, edit, heading = true) {
   const team = p.team || (edit ? [{ id: uid(), roles: ['project'], post: 'project' }] : []);
   const fields = orderedRoles.map((k) => roleField(k, team, edit)).join('');
   const selected = team[0];
@@ -217,7 +226,7 @@ function teamFields(p, edit) {
       <div class="v47-field"><label for="team-retro">复盘编辑</label><select id="team-retro">${opts(['0', '1'], selected?.retro ? '1' : '0', (v) => (v === '1' ? '允许' : '不允许'))}</select></div>
     </div></details>`
     : '';
-  return `<h3 class="wf-group" id="member-heading">项目组成员</h3><div class="v47-form" id="team-fields">${fields}${settings}</div>
+  return `${heading ? '<h3 class="wf-group" id="member-heading">项目组成员</h3>' : ''}<div class="v47-form" id="team-fields">${fields}${settings}</div>
     <h3 class="wf-group">审核人配置</h3><div class="v47-form" id="reviewers">${reviewerFields(p, p.code ? effectiveType() : 'II')}</div>`;
 }
 
@@ -339,7 +348,7 @@ export function teamAction(t) {
   const root = t.closest('.wf-basic');
   if (!root) return;
   const creating = root.hasAttribute('data-creating');
-  if (creating ? state.user.role !== 'project' : !manager() || !state.editBasic) return;
+  if (creating ? state.user.role !== 'project' : !manager() || (!state.editBasic && !root.hasAttribute('data-member-editor'))) return;
   const form = root.querySelector('#team-fields');
   const defaults = creating ? defaultApprovers() : project().reviewers;
   if (!form) return;
@@ -417,14 +426,16 @@ export function projectAssignments(root) {
 }
 
 export function saveBasic() {
-  if (!manager() || !state.editBasic) return;
+  if (!manager()) return;
   const root = document.querySelector('#appView .wf-basic');
-  const values = readProjectForm(root);
+  const memberEditor = root?.hasAttribute('data-member-editor');
+  if (!root || (!state.editBasic && !memberEditor)) return;
+  const values = memberEditor ? {} : readProjectForm(root);
   const { team, reviewers, tags } = projectAssignments(root);
   const p = project(),
     type = root.querySelector('[data-project-type]').value;
   const warn = (s) => showToast(s, 'warn');
-  if (!values.start || !values.end || values.start > values.end) return warn('请检查起止日期');
+  if (!memberEditor && (!values.start || !values.end || values.start > values.end)) return warn('请检查起止日期');
   if (
     root.querySelector(':required:invalid') ||
     Object.keys(values).some((k) => !values[k] && !['order', 'version'].includes(k))
@@ -492,9 +503,7 @@ export function saveBasic() {
     t.active = false;
   }
   Object.assign(p, next, {
-    period: values.start + ' — ' + values.end,
-    goal: values.softwareDescription,
-    tags,
+    ...(memberEditor ? {} : { period: values.start + ' — ' + values.end, goal: values.softwareDescription, tags }),
   });
   getFlow().designType = type;
   reassignApprovals(p);
@@ -511,7 +520,7 @@ export function saveBasic() {
   );
   state.editBasic = state.basicDirty = false;
   App.render();
-  showToast('项目基础信息已保存');
+  showToast(memberEditor ? '项目分工已保存' : '项目基础信息已保存');
 }
 function journal(p) {
   const logs = (p.journal || []).filter((j) => j.kind !== '个人标记' || j.actor === uid());
@@ -523,13 +532,7 @@ export function newProjectForm() {
   return projectForm({ team: standardTeam(), reviewers: defaultApprovers() }, true, true);
 }
 function projectForm(p, edit, creating = false) {
-  const tags = settings()
-    .tags.map(
-      (t) =>
-        `<label><input type="checkbox" data-tag="${esc(t)}" ${p.tags?.includes(t) ? 'checked' : ''}>${esc(t)}</label>`,
-    )
-    .join('');
-  const fields = renderProjectFormFields(p) + (edit ? `<div class="wf-wrap">项目标签 ${tags}</div>` : '');
+  const fields = renderProjectFormFields(p, edit);
   const form = card('项目基础信息', fields + teamFields(p, edit));
   return `<fieldset class="wf-basic" ${creating ? 'data-creating' : ''} ${edit ? '' : 'disabled'}>${form}</fieldset>`;
 }

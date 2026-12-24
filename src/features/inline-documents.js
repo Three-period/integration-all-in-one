@@ -8,7 +8,6 @@ import {
 /** 需求 / 设计抽屉内联文档（V47）。 */
 import { getFlow, stageDocs } from '../store/lifecycle.js';
 import {assigned,canAuthor} from './scope.js'
-import {documentPanel} from './pre-review.js'
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
 import { logFlowNote } from './lifecycle-flow.js';
@@ -51,7 +50,7 @@ function renderInlineDoc(kind) {
   return (
     '<section class="v47-doc" data-document-tools="inline" data-v47-rich="' +
     esc(key) +
-    '"><div class="v47-doc-bar"><b style="margin-right:auto">在线富文本正文</b>' +
+    '" data-document="' + esc(key) + '"><div class="v47-doc-bar"><b style="margin-right:auto">在线富文本正文</b>' +
     [
       ['P', '正文'],
       ['H1', '一级标题'],
@@ -82,7 +81,7 @@ function renderInlineDoc(kind) {
     '</div>' +
     documentToolsPanel() +
     '</section>' +
-    (readonly ? '' : documentUploadControl())+documentPanel(key,d,readonly)
+    (readonly ? '' : documentUploadControl())
   );
 }
 

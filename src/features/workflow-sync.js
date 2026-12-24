@@ -80,7 +80,7 @@ const storageKey = 'rd-platform:workflow:v1:' + new URL('.', document.baseURI).p
 // Existing handlers own all decisions and stage transitions. Only commands that
 // commit business data need to enter the cross-tab transaction.
 const commands = {
-  wf: 'field-add-confirm settings-people settings-fields settings-tags settings-notices note private generate save-task save-bulk draft preview publish urge go-task finish pre-note pre-resolve download',
+  wf: 'field-add-confirm settings-people settings-fields settings-tags settings-notices note private generate save-task save-bulk draft preview publish urge go-task finish download',
   action: 'confirm-delete-project open-testing-sample open-testing-task',
   feedback: 'submit close-verified',
   'approval-action': 'submit confirm',
@@ -180,7 +180,7 @@ export function initWorkflowSync() {
     const key = document.querySelector('#drawer.show [data-document]')?.dataset.document;
     if (key && changed(previous.stageDocs?.[id + ':' + key], next.stageDocs?.[id + ':' + key]))
       mark(
-        '[data-design-drawer-action=save],[data-design-drawer-action=submit],[data-req-action=save],[data-req-action=submit],[data-wf=pre-resolve],[data-wf=pre-note]',
+        '[data-design-drawer-action=save],[data-design-drawer-action=submit],[data-req-action=save],[data-req-action=submit]',
       );
     if (changed(a.retro, b.retro)) mark('[data-release-drawer-action^=review-]');
   }

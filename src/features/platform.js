@@ -201,7 +201,7 @@ function act(el) {
     return showToast('字段已新增，请启用并保存');
   }
   if (a.startsWith('settings-')) return saveSettings(a);
-  if (isAdmin() && !['memo', 'memo-done', 'month'].includes(a)) return adminAction(a, k, el);
+  if (isAdmin() && !['memo', 'memo-confirm', 'memo-done', 'month'].includes(a)) return adminAction(a, k, el);
   if (['columns', 'defaults', 'column-save'].includes(a)) return columnAction(a, k);
   if (a === 'clear-projects') {
     state.portfolioFilters = {};
@@ -215,12 +215,14 @@ function act(el) {
     state.calendarShift = Number(k) ? (state.calendarShift || 0) + Number(k) : 0;
     return App.render();
   }
-  if (a === 'memo' || a === 'memo-done') {
+  if (a === 'memo') return openModal('memo', '添加待办', '<label>待办内容<input class="input" id="memo" maxlength="200" placeholder="请输入待办内容"></label>', btn('dismiss', '取消') + btn('memo-confirm', '确认添加', '', 'btn primary'));
+  if (a === 'memo-confirm' || a === 'memo-done') {
     const arr = preference('memos', []);
-    if (a === 'memo') {
-      const text = document.querySelector('#memo').value.trim();
-      if (!text) return;
+    if (a === 'memo-confirm') {
+      const text = document.querySelector('#memo')?.value.trim();
+      if (!text) return showToast('请输入待办内容', 'warn');
       arr.unshift({ text });
+      closeModal();
     } else if (arr[k]) arr[k].done = true;
     preference('memos', [], arr);
     return App.render();
@@ -230,6 +232,7 @@ function act(el) {
     return goTask(el);
   }
   if (!visible(project())) return;
+  if (a === 'members-cancel' && manager()) { state.basicDirty = false; return App.render(); }
   if (['basic', 'edit-basic', 'log'].includes(a)) {
     state.view = 'project-basic';
     state.basicTab = a;
@@ -254,6 +257,7 @@ export function initPlatform() {
     if (e.target.closest('#appView .wf-basic') && e.target.id !== 'team-person') state.basicDirty = true;
   });
   document.addEventListener('change', ({ target: t }) => {
+    if (t.hasAttribute('data-tag')) { const picker = t.closest('details'); if (picker) picker.querySelector('summary span').textContent = [...picker.querySelectorAll('[data-tag]:checked')].map(e => e.dataset.tag).join('、') || '请选择标签'; return; }
     if (t.hasAttribute('data-doc-tag')) { preference('doc-tag:' + t.dataset.docTag, '', t.value); return App.render(); }
     if (t.id === 'task-month' && t.value !== '') {
       state.calendarShift = Number(t.value);

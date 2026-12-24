@@ -331,7 +331,7 @@ function samples(v) {
   const i = state.demoIndex;
   const p = showcases[i];
   const jumpSample = (j) => btn('sample', '查看概况', j, 'op');
-  const ribbon = tag('独立示例 · 只读', 'blue');
+
   const bar = (n) => `<span class="mg-progress"><i style="width:${n}%"></i></span>${n}%`;
   const list = () =>
     table(
@@ -352,7 +352,7 @@ function samples(v) {
       ),
     ) + empty;
   if (v === 'portfolio')
-    return wrap(card('示例项目', list(), '<div class="mg-tools">' + ribbon + search('项目、产品或负责人') + '</div>'));
+    return wrap(card('', '<div class="mg-tools" style="justify-content:flex-end;margin-bottom:12px">' + search('项目、产品或负责人') + '</div>' + list()));
   if (v.startsWith('ops-')) {
     const count = (k) => showcases.reduce((n, p) => n + p[k], 0);
     const names = {

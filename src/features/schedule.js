@@ -55,12 +55,12 @@ export function definitions(id) {
     return key;
   }
   const req = add('requirements', 'product', 'requirements');
-  if (!isCut(cuts, 'testPlan')) add('plan', 'tester', 'design', [req]);
   let prev = req;
   for (const type of designDocTypes(flow?.designType || 'II')) {
     if (!isCut(cuts, 'design-delivery:' + type))
       prev = add('design:' + type, 'developer', 'design', [prev], type);
   }
+  if (!isCut(cuts, 'testPlan')) add('plan', 'tester', 'design', [req]);
   add('coding', 'developer', 'development', [prev]);
   add('review', 'reviewer', 'development', ['coding']);
   add(
@@ -234,6 +234,20 @@ export function synchronize(id) {
     const release = rows.find((t) => t.key === 'release');
     if (release)
       release.deps = [...new Set(release.deps.map((d) => (d === 'system' ? 'testing' : d)))];
+  }
+  // Reconcile removed and restored standard dependencies in both published and draft plans.
+  const baseKeys = new Set([...rows, ...(p.planDraft || [])].filter(t => !t.custom).map(t => t.key));
+  const enabled = new Set(defs.map(d => d.key));
+  for (const list of [rows, p.planDraft || []]) {
+    for (const t of list) {
+      if (t.done) continue;
+      const def = defs.find(d => d.key === t.key);
+      if (!t.custom && !def) { t.invalid = true; t.active = false; continue; }
+      if (!t.custom && def) t.invalid = false;
+      const deps = t.deps || [];
+      const lost = deps.some(k => baseKeys.has(k) && !enabled.has(k));
+      if (lost || (def && def.deps.some(k => !deps.includes(k)))) t.deps = [...new Set([...deps.filter(k => !baseKeys.has(k) || enabled.has(k)), ...(def?.deps || [])])];
+    }
   }
   const dev = devReviewStore[id],
     commit = dev?.commit;

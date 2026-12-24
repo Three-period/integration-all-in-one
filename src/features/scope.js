@@ -21,7 +21,7 @@ export const profile = (id) => ({ ...personById(id), ...settings().people[id] })
 export const isAdmin = () => state.user?.role === 'admin';
 export const now = () => new Date().toLocaleString('zh-CN', { hour12: false });
 export const standardTeam = () =>
-  ACCOUNTS.filter((a) => !['admin', 'multi', 'dev2', 'lead2'].includes(a.username)).map((a) => ({
+  ACCOUNTS.filter((a) => !['admin', 'multi', 'dev2'].includes(a.username)).map((a) => ({
     id: a.username,
     post: profile(a.username).post || a.role,
     roles: [a.role],

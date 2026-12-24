@@ -58,8 +58,16 @@ const fields = [
   '时效',
   '结果摘要',
 ];
+function designPlanLast(rows) {
+  const ordered = [...rows], index = ordered.findIndex(t => t.key === 'plan');
+  if (index < 0) return ordered;
+  const [plan] = ordered.splice(index, 1);
+  const lastDesign = ordered.findLastIndex(t => t.stage === 'design');
+  ordered.splice(lastDesign < 0 ? index : lastDesign + 1, 0, plan);
+  return ordered;
+}
 export function gantt() {
-  const { months, stages } = timeline(project().plan?.rows || []);
+  const { months, stages } = timeline(designPlanLast(project().plan?.rows || []));
   if (!months.length) return '<section class="card card-pad">待排期</section>';
   const monthHead = months
     .map(
@@ -114,7 +122,7 @@ export function plans() {
     plan = p.plan,
     live = plan?.rows || [],
     draft = manage && !state.showLive && p.planDraft,
-    rows = draft || live;
+    rows = designPlanLast(draft || live);
   const f = state.taskFilters || {};
   const props = { stage: '阶段', role: '角色', owner: '主责', status: '状态', time: '时效' };
   const value = (t, k) => (k === 'time' ? timing(t) : k === 'status' ? status(t) : t[k]);
@@ -315,8 +323,8 @@ function preview(p, list) {
         `<section><h4>${esc(nameOf(id))}<small>${tasks.length} 项</small></h4>${tasks
           .map((x) => {
             const old = p.plan?.rows.find((r) => r.key === x.key);
-            const diff = old ? changes(p, x) : '';
-            return `<div><strong>${esc(x.title)}</strong> · ${ROLE_LABELS[x.role]} <span class="tag ${!old ? 'green' : diff ? 'blue' : 'gray'}">${!old ? '新增' : diff ? '调整' : '不变'}</span><p>${dateText(x.start)} 至 ${dateText(x.end)} · 前置 ${esc(names(x.deps, list))}</p>${diff ? `<p class="wf-diff">${esc(diff)}</p>` : ''}</div>`;
+            const diff = changes(p, x);
+            return `<div><strong>${esc(x.title)}</strong> · ${ROLE_LABELS[x.role]} <span class="tag ${!old ? 'green' : diff ? 'blue' : 'gray'}">${!old ? '新增' : diff ? '调整' : '不变'}</span><p>${dateText(x.start)} 至 ${dateText(x.end)} · 前置 ${esc(names(x.deps, list))} · 协作人：${esc(x.collab?.map(id => nameOf(id) + '（' + id + '）').join('、') || '无')}</p>${diff ? `<p class="wf-diff">${esc(diff)}</p>` : ''}</div>`;
           })
           .join('')}</section>`,
     ).join('') || '<p>暂无待分配任务</p>'
@@ -335,7 +343,7 @@ export function planAction(a, k) {
   if (!manager()) return warn('仅本项目经理可管理计划');
   const val = (id) => document.getElementById('task-' + id)?.value?.trim() || '';
   const checked = (key) =>
-    [...document.querySelectorAll('[data-' + key + ']:checked')].map((e) => e.dataset[key]);
+    [...document.querySelectorAll('#modalRoot [data-' + key + ']:checked')].map((e) => e.dataset[key]);
   if (state.showLive && p.planDraft && a !== 'live') return warn('请返回草稿后再调整或发布');
   if (a === 'generate') {
     const old = draft(p),

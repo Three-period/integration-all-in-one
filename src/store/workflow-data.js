@@ -126,6 +126,23 @@ export function restoreWorkflow(data, rollback = false) {
     }
     for (const key of stateFields) if (!(key in data.records)) delete state[key];
   }
+  for (const p of Object.values(data.projects)) {
+    const old = p.team?.find(m => m.id === 'lead2');
+    if (old) {
+      const canonical = p.team.find(m => m.id === 'rdlead');
+      if (canonical) {
+        canonical.roles = [...new Set([...canonical.roles, ...old.roles])];
+        canonical.primary = [...new Set([...(canonical.primary || []), ...(old.primary || [])])];
+        p.team = p.team.filter(m => m !== old);
+      } else old.id = 'rdlead';
+    }
+    for (const key of Object.keys(p.reviewers || {})) if (p.reviewers[key] === 'lead2') p.reviewers[key] = 'rdlead';
+    for (const t of [...(p.plan?.rows || []), ...(p.planDraft || [])]) if (!t.done) {
+      if (t.owner === 'lead2') t.owner = 'rdlead';
+      if (t.collab) t.collab = [...new Set(t.collab.map(id => id === 'lead2' ? 'rdlead' : id))];
+    }
+  }
+  for (const r of data.approvalRequests || []) if (r.status === '待审核' && r.recipient === 'lead2') r.recipient = 'rdlead';
   Object.assign(projects, data.projects);
   Object.assign(projectRecords, data.projectRecords);
   Object.assign(flowStore, data.flowStore);

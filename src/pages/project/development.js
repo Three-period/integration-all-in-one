@@ -224,7 +224,7 @@ function renderDevelopment() {
   return (
     root +
     feedbackList('测试退回整改') +
-    '<div class="v35-dev-layout"><section class="v35-ide"><div class="v35-ide-top"><strong>开发工作区 · 在线 IDE / AI 编程工具</strong></div><div class="v35-ide-area"><div class="v35-ide-empty"><div class="v35-ide-symbol" aria-hidden="true">⌘</div><h3>在线 IDE / AI 编程工作区</h3><p>原型预留开发主空间。真实编程服务待后续接入；当前以右侧四张卡片完成代码检视业务演示。</p></div></div></section><aside class="v35-side">' +
+    '<div class="v35-dev-layout"><section class="v35-ide"><div class="v35-ide-top"><strong>开发工作区</strong></div><div class="v35-ide-area"><div class="v35-ide-empty"><div class="v35-ide-symbol" aria-hidden="true">⌘</div><h3>在线 IDE / AI 编程工作区</h3></div></div></section><aside class="v35-side">' +
     App.renderDevSummaryCard(
       '冒烟测试',
       ready.stageSmoke

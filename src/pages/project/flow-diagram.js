@@ -578,7 +578,7 @@ function renderNode(n, specTip, control) {
     )
     .join('');
   const target = n.target || n.stage;
-  const tip = n.tip && specTip ? renderTip(n, specTip) : '';
+  const tip = '';
   return (
     '<g class="fd-node kind-' +
     n.kind +
@@ -590,9 +590,7 @@ function renderNode(n, specTip, control) {
     target +
     '" role="button" tabindex="0" aria-label="' +
     esc(n.label + ' · ' + STATE_LABELS[n.state] + '，点击进入对应阶段') +
-    '"><title>' +
-    esc(n.label + ' · ' + info.join(' · ')) +
-    '</title>' +
+    '">' +
     (n.state === 'current'
       ? '<circle class="fd-halo" cx="' +
         n.x +
