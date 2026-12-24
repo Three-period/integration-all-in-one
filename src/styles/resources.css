@@ -20,6 +20,7 @@
 .resource-filters {
   flex-wrap: wrap;
   margin: 0 0 16px;
+  padding: var(--card-inline-inset);
   gap: 10px 20px;
 }
 .resource-filters label {

@@ -11,6 +11,7 @@ import { closeModal, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { deleteProject } from '../store/workflow-data.js';
 import { state } from '../store/state.js';
+import { PROJECT_STATUS_FILTERS, matchesProjectStatus, matchesProjectPeriod } from '../domain/portfolio-filters.js';
 
 function projectAction(id, view) {
   if (!manager(projects[id]))
@@ -91,7 +92,9 @@ function projectToolbar(entries, cards) {
       : '';
   return `<div class="toolbar">
     <input class="input search-input" aria-label="项目名称或编号" placeholder="搜索项目名称 / 编号">
-    <select class="input" aria-label="项目状态"><option>全部项目状态</option>${choices('status')}</select>
+    <button type="button" class="btn project-period" data-wf="portfolio-period" data-key="week" aria-pressed="${state.portfolioFilters?.period === 'week'}" title="计划截止日期在本周">本周</button>
+    <button type="button" class="btn project-period" data-wf="portfolio-period" data-key="month" aria-pressed="${state.portfolioFilters?.period === 'month'}" title="计划截止日期在本月">本月</button>
+    <select class="input" aria-label="项目状态">${PROJECT_STATUS_FILTERS.map(v => '<option>' + v + '</option>').join('')}</select>
     <select class="input" aria-label="负责人"><option>全部负责人</option>${choices('owner')}</select>
     <input class="input" type="date" aria-label="计划开始日期下限"><span class="muted">至</span>
     <input class="input" type="date" aria-label="计划截止日期上限">
@@ -102,22 +105,27 @@ function projectToolbar(entries, cards) {
   </div>`;
 }
 
-export function renderPortfolio() {
+export function renderPortfolioResults(entries = visibleEntries(), cards = state.projectListMode === 'card') {
   const [q, status, owner, start, end] = state.portfolioFilters?.values || [];
-  const entries = visibleEntries();
+  const now = new Date();
   const list = entries.filter(
     ([, p]) =>
       (!q || (p.name + ' ' + p.code).includes(q)) &&
-      (!status || status === '全部项目状态' || p.status === status) &&
+      matchesProjectStatus(p, status, now) &&
+      matchesProjectPeriod(p, state.portfolioFilters?.period, now) &&
       (!owner || owner === '全部负责人' || p.owner === owner) &&
       (!start || p.start >= start) &&
       (!end || p.end <= end),
   );
-  const cards = state.projectListMode === 'card';
-  const body = !entries.length
+  return !entries.length
     ? '<div class="card card-pad">暂无项目</div>'
     : cards
       ? `<div class="grid portfolio-cards cols-3">${list.map(projectCard).join('') || '<div class="card wf-empty wf-wide">没有匹配的项目</div>'}</div>`
       : projectList(list);
-  return `<section class="page wf-portfolio">${commonHead()}${projectToolbar(entries, cards)}${body}</section>`;
+}
+
+export function renderPortfolio() {
+  const entries = visibleEntries();
+  const cards = state.projectListMode === 'card';
+  return `<section class="page wf-portfolio">${commonHead()}${projectToolbar(entries, cards)}<div class="portfolio-results">${renderPortfolioResults(entries, cards)}</div></section>`;
 }

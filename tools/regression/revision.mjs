@@ -87,7 +87,7 @@ try {
     if (managers.includes(username)) {
       await nav('ops-projects');
       assert.deepEqual(await items('#sidebar [data-nav^=ops-]'), tabs);
-      if (username !== 'admin') assert.deepEqual(await items('.ops2-tabs button'), tabs);
+      assert.equal(await page.$('.ops2-tabs'), null);
       await nav('ops-resources');
       await board();
       assert.equal(!!(await page.$('[data-resource=request]')), username !== 'admin');

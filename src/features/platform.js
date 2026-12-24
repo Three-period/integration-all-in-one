@@ -3,6 +3,7 @@ import { closeModal, openModal, closeDrawer } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { state, project } from '../store/state.js';
 import { projects } from '../data/projects.js';
+import { renderPortfolioResults } from '../pages/portfolio.js';
 import { ACCOUNTS } from '../data/accounts.js';
 import { roles, manager, profile, visible, isAdmin, settings, logEvent } from './scope.js';
 import { bindTeamPickers, teamAction } from '../pages/project/basic.js';
@@ -203,6 +204,14 @@ function act(el) {
   if (a.startsWith('settings-')) return saveSettings(a);
   if (isAdmin() && !['memo', 'memo-confirm', 'memo-done', 'month'].includes(a)) return adminAction(a, k, el);
   if (['columns', 'defaults', 'column-save'].includes(a)) return columnAction(a, k);
+  if (a === 'portfolio-period' && state.view === 'portfolio' && ['week', 'month'].includes(k)) {
+    const period = state.portfolioFilters?.period === k ? '' : k;
+    state.portfolioFilters = {
+      period,
+      values: [...document.querySelectorAll('#appView .toolbar input,#appView .toolbar select')].map(x => x.value),
+    };
+    return App.render();
+  }
   if (a === 'clear-projects') {
     state.portfolioFilters = {};
     return App.render();
@@ -250,13 +259,25 @@ function act(el) {
   }
   if (state.view === 'project-overview' && state.overviewTab === 'plans') planAction(a, k);
 }
+function refreshPortfolioSearch() {
+  const results = document.querySelector('.wf-portfolio .portfolio-results');
+  if (!results) return;
+  state.portfolioFilters = {
+    ...state.portfolioFilters,
+    values: [...document.querySelectorAll('.wf-portfolio .toolbar input,.wf-portfolio .toolbar select')].map(x => x.value),
+  };
+  results.innerHTML = renderPortfolioResults();
+  applyColumns(results, { addControl: false });
+}
 export function initPlatform() {
   bindTeamPickers();
   document.addEventListener('input', (e) => {
+    if (state.view === 'portfolio' && e.target.matches('.wf-portfolio .search-input')) refreshPortfolioSearch();
     if (isAdmin() && e.target.matches('[data-admin-search]')) filterAdmin(e.target.value);
     if (e.target.closest('#appView .wf-basic') && e.target.id !== 'team-person') state.basicDirty = true;
   });
   document.addEventListener('change', ({ target: t }) => {
+    if (state.view === 'portfolio' && t.matches('.wf-portfolio .search-input')) return refreshPortfolioSearch();
     if (t.hasAttribute('data-tag')) { const picker = t.closest('details'); if (picker) picker.querySelector('summary span').textContent = [...picker.querySelectorAll('[data-tag]:checked')].map(e => e.dataset.tag).join('、') || '请选择标签'; return; }
     if (t.hasAttribute('data-doc-tag')) { preference('doc-tag:' + t.dataset.docTag, '', t.value); return App.render(); }
     if (t.id === 'task-month' && t.value !== '') {
@@ -287,6 +308,7 @@ export function initPlatform() {
     else if (t.dataset.personal) (state.personalFilters ??= {})[t.dataset.personal] = t.value;
     else if (state.view === 'portfolio' && t.closest('.toolbar'))
       state.portfolioFilters = {
+        ...state.portfolioFilters,
         values: [
           ...document.querySelectorAll('#appView .toolbar input,#appView .toolbar select'),
         ].map((x) => x.value),

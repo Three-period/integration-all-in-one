@@ -152,7 +152,7 @@ export function renderResources() {
       (!f.load || status(loadOf(p)) === { 超负载: 'over', 可调配: 'free', 正常: 'normal' }[f.load]),
   );
   return `<div class="resource-board">
-    <div class="resource-filters">
+    <div class="card resource-filters">
     ${filter('部门', 'department', ['全部部门', ...unique(people.map((p) => p.department))], f.department)}
     ${filter('岗位', 'post', ['全部岗位', ...unique(people.map((p) => p.post))], f.post)}
     ${filter('负载', 'load', ['全部状态', '超负载', '正常', '可调配'], f.load)}

@@ -35,7 +35,7 @@ function columns(key) {
   const defaults = all.filter((f) => f.initial);
   return { all, picked: picked.length ? picked : defaults.length ? defaults : all.slice(0, 1) };
 }
-export function applyColumns(root) {
+export function applyColumns(root, { addControl = true } = {}) {
   for (const table of root.querySelectorAll('table[data-list]')) {
     const key = table.dataset.list;
     if (!Object.hasOwn(schema, key)) continue;
@@ -48,7 +48,7 @@ export function applyColumns(root) {
     const reset = panel?.querySelector('[data-wf="reset-filter"],[data-wf="clear-projects"],[data-design-page-action="clear-filters"],[data-req-page-action="clear-filters"]');
     const toolbar = reset?.parentElement || panel?.querySelector('.req-create-row,.toolbar');
     const control = btn('columns', '表头自定义设置', key, 'btn req-column-settings');
-    if (toolbar) {
+    if (toolbar && addControl) {
       if (reset) reset.insertAdjacentHTML('afterend', control);
       else toolbar.insertAdjacentHTML('beforeend', control);
     }

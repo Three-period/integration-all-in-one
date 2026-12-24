@@ -348,7 +348,6 @@
 /* 页签行在窄屏上横向滚动，不换行 */
 .workbench-tabs,
 .tabs,
-.ops2-tabs,
 .req-lifecycle-tabs {
   overflow-x: auto;
   scrollbar-width: none;

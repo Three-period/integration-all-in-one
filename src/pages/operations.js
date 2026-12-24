@@ -2,17 +2,12 @@ import { visible } from '../features/scope.js';
 /** 运营看板：项目、资源与 AI 检视运营。 */
 import { can } from '../domain/permissions.js';
 import { App } from '../core/app.js';
-import { operationBoards } from '../data/operations.js';
 import { bindResourceEvents, renderResources } from './resources.js';
 import { showToast } from '../components/toast.js';
 import { projects } from '../data/projects.js';
 import { setView } from '../core/navigation.js';
 import { renderReviewOperations } from './review/reviewer-tasks.js';
 import { state } from '../store/state.js';
-
-function ops2Tabs() {
-  return `<div class="ops2-tabs">${operationBoards.map(([tab, title]) => `<button class="ops2-tab ${state.view === 'ops-' + tab ? 'active' : ''}" data-nav="ops-${tab}">${title}</button>`).join('')}</div>`;
-}
 
 export function ops2Metric(label, value, foot, kind) {
   return (
@@ -68,7 +63,7 @@ function renderOps2() {
       : state.view === 'ops-resources'
         ? renderResources()
         : ops3ProjectAnalytics() + ops2ProjectBoard();
-  return '<section class="page"><div class="ops2-page">' + ops2Tabs() + body + '</div></section>';
+  return '<section class="page"><div class="ops2-page">' + body + '</div></section>';
 }
 App.renderOps2 = renderOps2;
 

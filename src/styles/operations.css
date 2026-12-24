@@ -51,31 +51,6 @@
 .ops2-page {
   min-width: 0;
 }
-.ops2-tabs {
-  display: flex;
-  gap: 0;
-  overflow: auto;
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  margin-bottom: 12px;
-}
-.ops2-tab {
-  height: 38px;
-  padding: 0 17px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: var(--white);
-  color: var(--muted);
-  font-size: var(--type-body);
-  white-space: nowrap;
-}
-.ops2-tab.active {
-  color: var(--blue);
-  font-weight: var(--weight-strong);
-  border-bottom-color: var(--blue);
-  background: var(--surface-hover);
-}
 .ops2-grid {
   display: grid;
   gap: 12px;

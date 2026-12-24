@@ -314,6 +314,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent);
 }
 .lc-legend .is-skipped::before {
+  border-color: var(--chart-muted);
   border-style: dashed;
   background: transparent;
 }
@@ -428,7 +429,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
 .lc-node.kind-approval.is-current .lc-node-dot {
   border-color: var(--danger);
   color: var(--danger);
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 12%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--danger) 12%, transparent);
 }
 .lc-node.kind-approval.is-current small {
   color: var(--danger);
@@ -531,8 +532,8 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   font-family: inherit;
 }
 .fd-section {
-  fill: var(--muted);
-  stroke: var(--muted);
+  fill: var(--white);
+  stroke: var(--line);
   stroke-width: 1.2;
 }
 .fd-section-title {
@@ -605,8 +606,8 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   outline: none;
 }
 .fd-circle {
-  fill: var(--muted);
-  stroke: var(--chart-muted);
+  fill: var(--surface-neutral);
+  stroke: var(--line);
   stroke-width: 2;
   transition: stroke-width var(--motion-hover) ease;
 }
@@ -650,8 +651,8 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   fill: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .fd-node.is-done .fd-circle {
-  fill: var(--success);
-  stroke: var(--success);
+  fill: var(--blue);
+  stroke: var(--blue);
 }
 .fd-node.is-current .fd-circle {
   fill: var(--white);
@@ -671,26 +672,26 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   fill: var(--brand-secondary);
 }
 .fd-node.kind-approval .fd-circle {
-  stroke: var(--chart-muted);
+  stroke: var(--danger);
   fill: var(--surface-neutral);
 }
 .fd-node.kind-approval.is-done .fd-circle {
-  fill: var(--success);
-  stroke: var(--success);
+  fill: var(--danger);
+  stroke: var(--danger);
 }
 .fd-node.kind-approval.is-current .fd-circle {
   fill: var(--white);
-  stroke: var(--blue);
+  stroke: var(--danger);
 }
 .fd-node.kind-approval.is-current .fd-halo {
-  fill: color-mix(in srgb, var(--blue) 12%, transparent);
+  fill: color-mix(in srgb, var(--danger) 12%, transparent);
 }
-.fd-node.kind-approval.is-current .fd-mark-sm {
-  fill: var(--blue);
+.fd-node.kind-approval .fd-mark-sm {
+  fill: var(--danger);
 }
 .fd-node.kind-approval.is-pending .fd-circle {
-  fill: var(--muted);
-  stroke: var(--chart-muted);
+  fill: var(--surface-neutral);
+  stroke: var(--line);
 }
 .fd-node.kind-approval.is-skipped .fd-circle {
   fill: none;
@@ -701,7 +702,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   stroke: var(--brand-secondary);
 }
 .fd-node.kind-end.is-done .fd-circle {
-  fill: var(--success);
+  fill: var(--blue);
 }
 .fd-tip {
   opacity: 0;
@@ -736,7 +737,7 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   height: 0;
   border-radius: 0;
   border: 0;
-  border-top: 2px dashed var(--brand-accent);
+  border-top: 2px dashed var(--warning);
   background: none;
 }
 .lc-legend .is-special::before {
