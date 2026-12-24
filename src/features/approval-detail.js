@@ -1,5 +1,6 @@
 /** Read-only view of the exact material submitted with an approval. */
 import { esc, tag } from '../core/dom.js';
+import { TEST_KIND_NAMES } from '../domain/testing.js';
 
 const fields = (rows) =>
   '<dl>' +
@@ -142,6 +143,7 @@ export function renderApprovalDetail(req, material, projectName, selectedReport)
     fields([
       ['项目', projectName],
       ['交付物', req.deliverable.title],
+      ['送审来源', TEST_KIND_NAMES[req.deliverable.source?.kind]],
       ['提交人', req.submitter],
       ['提交时间', req.submittedAt],
       ['审核人', decision?.user],

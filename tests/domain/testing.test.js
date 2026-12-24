@@ -26,3 +26,28 @@ describe('reportReadiness', () => {
     });
   });
 });
+
+import { finalFrontTestKind, testReviewSource, testDecisionReportIds } from '../../src/domain/testing.js';
+describe('测试审核来源与退回路径', () => {
+  const rows = ['smoke', 'single', 'long', 'system'].map(kind => ({kind, row:{id:kind+'-1'}}));
+  for (const [single,long,expected] of [
+    [false,false,'smoke'],[true,false,'single'],[false,true,'long'],[true,true,'long'],
+  ]) {
+    it(`单板=${single} 长运=${long} 时仅退回 ${expected}`, () => {
+      const enabled = kind => kind === 'smoke' || (kind === 'single' && single) || (kind === 'long' && long);
+      const items = rows.map(item => ({...item, skipped:!enabled(item.kind)}));
+      const source = testReviewSource(items,'testing');
+      const reportIds = items.filter(i=>!i.skipped).map(i=>i.row.id);
+      expect(finalFrontTestKind(enabled)).toBe(expected);
+      expect(source).toEqual({kind:expected,reportId:expected+'-1'});
+      expect(testDecisionReportIds({reportIds,source},false)).toEqual([expected+'-1']);
+      expect(testDecisionReportIds({reportIds,source},true)).toEqual(reportIds);
+    });
+  }
+  it('历史审核可用原送审ID定位，找不到时不能批量退回；整机独立',()=>{
+    expect(testReviewSource(rows.filter(i=>i.kind!=='long'),'testing')).toEqual({kind:'single',reportId:'single-1'});
+    expect(testReviewSource(rows,'systemTesting')).toEqual({kind:'system',reportId:'system-1'});
+    expect(testDecisionReportIds({reportIds:['smoke-1']},false)).toEqual([]);
+    expect(testDecisionReportIds({reportIds:['smoke-1'],source:{kind:'single',reportId:'single-1'}},false)).toEqual([]);
+  });
+});

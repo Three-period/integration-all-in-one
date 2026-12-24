@@ -4,7 +4,8 @@ import { App } from '../core/app.js';
 import { closeDrawer, openDocumentDrawer } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { $, esc } from '../core/dom.js';
-import { isTestKindEnabled, reportReadiness as reportReadinessRule } from '../domain/testing.js';
+import { isTestKindEnabled, reportReadiness as reportReadinessRule, testReviewSource } from '../domain/testing.js';
+import { getVersionAnchor } from '../store/lifecycle.js';
 import { getHandoffCommit, getReleaseGate } from './version-anchor.js';
 import { canExecuteTest, testKindInScope } from './test-stage-access.js';
 import { project, state } from '../store/state.js';
@@ -80,7 +81,13 @@ export function initDocumentApproval() {
   }
   function reportReadiness(kind, commit) {
     var enabled = isReportKindEnabled(kind);
-    return reportReadinessRule(enabled, enabled ? reportRows(kind) : [], commit);
+    const rows = enabled ? reportRows(kind) : [];
+    // A rejected report must be revised and re-submitted; an older ready report
+    // of the same kind and Commit cannot silently replace it.
+    const review = getVersionAnchor()[kind === 'system' ? 'systemTestReview' : 'testReview'];
+    const source = review?.commit === commit && ['已退回', '待审核'].includes(review.status) ? review.source : null;
+    const candidates = source?.kind === kind ? rows.filter(row => row.id === source.reportId) : rows;
+    return reportReadinessRule(enabled, candidates, commit);
   }
   /** 测试审核前检查：各类测试报告是否已提交并绑定当前提测 Commit。 */
   function reportRequirements(stage, commit = getHandoffCommit()) {
@@ -114,6 +121,11 @@ export function initDocumentApproval() {
     REPORT_KINDS.flatMap((kind) =>
       reportRows(kind).filter((row) => row.commit === commit && ids.includes(row.id)),
     );
+
+  App.getTestReviewSource = (commit, ids, stage) =>
+    testReviewSource(REPORT_KINDS.map(kind => ({
+      kind, row: reportRows(kind).find(row => row.commit === commit && ids.includes(row.id)),
+    })), stage);
 
   App.setTestReportReview = (commit, ids, approved) => {
     for (const row of App.getSubmittedTestReports(commit, ids)) {

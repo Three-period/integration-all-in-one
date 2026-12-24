@@ -567,6 +567,19 @@ body[data-stage-readonly] #drawer :is(input, textarea, select, [contenteditable=
   stroke-dasharray: 6 5;
   marker-end: url(#fd-arrow-back);
 }
+.fd-back.is-skipped {
+  stroke: var(--chart-muted);
+  marker-end: url(#fd-arrow-grey);
+}
+.fd-back.is-returned {
+  stroke-width: 2.5;
+}
+.fd-back-label.is-skipped {
+  fill: var(--muted);
+}
+.fd-back-label.is-returned {
+  font-weight: var(--weight-strong);
+}
 .fd-arrow-grey {
   fill: var(--chart-muted);
 }

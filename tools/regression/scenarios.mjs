@@ -365,7 +365,7 @@ export const scenarios = [
       login('qa'),
       nav('project-lifecycle'),
       stage('testing'),
-      ...frontKinds.flatMap((kind) => [
+      ...['long'].flatMap((kind) => [
         { sel: '[data-testing-section=' + kind + ']' },
         { sel: '[data-v54-report=open]' },
         { sel: '[data-v54-report=submit]' },

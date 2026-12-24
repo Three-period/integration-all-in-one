@@ -1,6 +1,7 @@
 import { project } from '../../store/state.js';
 import { nameOf, reviewer, designated } from '../../features/scope.js';
 import { timing } from '../../domain/schedule.js';
+import { finalFrontTestKind } from '../../domain/testing.js';
 function nodeInfo(n) {
   const p = project();
   const key = n.docType
@@ -248,6 +249,7 @@ export function flowDiagramNodes(h) {
       key: 'single',
       label: '单板测试',
       stage: 'testing',
+      target: 'single-report',
       kind: 'content',
       report: 'single',
       testKind: 'single',
@@ -258,6 +260,7 @@ export function flowDiagramNodes(h) {
       key: 'long',
       label: '长运测试',
       stage: 'testing',
+      target: 'long-report',
       kind: 'content',
       report: 'long',
       testKind: 'long',
@@ -270,7 +273,7 @@ export function flowDiagramNodes(h) {
       label: '测试审核',
       stage: 'testing',
       kind: 'approval',
-      target: 'smoke-report',
+      target: (h.testReviewSource?.kind || finalFrontTestKind(h.isTestEnabled)) + '-report',
       stateOf: () => h.testReviewState('testing'),
       x: c3(5),
       y: MAIN_Y,
@@ -454,7 +457,7 @@ function forwardEdges(isTestEnabled) {
         ]
       : []),
     {
-      from: isTestEnabled('long') ? 'long' : isTestEnabled('single') ? 'single' : 'smoke',
+      from: finalFrontTestKind(isTestEnabled),
       to: 'testReview',
       via: isTestEnabled('long')
         ? [
@@ -499,7 +502,9 @@ const BACK_EDGES = [
   { from: 'summaryReviewII', to: 'summaryII' },
   { from: 'detailReviewII', to: 'detailII' },
   { from: 'detailReviewIII', to: 'detailIII' },
-  { from: 'testReview', to: 'smoke', label: '退回测试' },
+  { from: 'testReview', to: 'smoke', label: '退回冒烟测试' },
+  { from: 'testReview', to: 'single', label: '退回单板测试', lower: -1 },
+  { from: 'testReview', to: 'long', label: '退回长运测试', lower: 1 },
   { from: 'systemReview', to: 'system', label: '退回整机测试' },
 ];
 
@@ -748,23 +753,36 @@ export function renderFlowDiagram(h) {
   const back = BACK_EDGES.map((e) => {
     const a = byKey[e.from];
     const b = byKey[e.to];
-    const ly = a.y - (e.high ? 49 : 35);
-    const pts = [
+    const reviewReturn = e.from === 'testReview';
+    const inactive = reviewReturn && !h.isTestEnabled(e.to);
+    const returned = reviewReturn && h.testReviewSource?.kind === e.to && h.testReviewRejected;
+    const ly = e.lower ? b.y - 40 : a.y - (e.high ? 49 : 35);
+    // Separate branches from the review node to each report; route below the
+    // main line for single/long, above for smoke. Do not overlap the forward path.
+    const side = a.x + (e.lower || 0) * 30;
+    const pts = e.lower ? [
+      [a.x + e.lower * 13, a.y + 11],
+      [side, a.y + 27],
+      [side, ly],
+      [b.x, ly],
+      [b.x, b.y - radius(b) - 4],
+    ] : [
       [a.x, a.y - radius(a) - 1],
       [a.x, ly],
       [b.x, ly],
       [b.x, b.y - radius(b) - 4],
     ];
+    const cls = (inactive ? ' is-skipped' : '') + (returned ? ' is-returned' : '');
     const label = e.label
-      ? '<text class="fd-back-label" x="' +
-        (a.x + b.x) / 2 +
+      ? '<text class="fd-back-label' + cls + '" x="' +
+        ((e.lower ? side : a.x) + b.x) / 2 +
         '" y="' +
         (ly - 5) +
-        '">' +
-        e.label +
-        '</text>'
+        '">' + e.label + '</text>'
       : '';
-    return '<path class="fd-back" d="' + path(pts) + '"/>' + label;
+    return '<path class="fd-back' + cls + '"' +
+      (reviewReturn ? ' data-flow-return-to="' + e.to + '"' : '') +
+      ' d="' + path(pts) + '"/>' + label;
   }).join('');
 
   const laneNames = [
