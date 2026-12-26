@@ -65,7 +65,7 @@ function renderStageTabs() {
 export function isCurrentStageEditable() {
   const stage = state.lifecycleStage;
   return (
-    stage === 'planning' ||
+    stage === 'planning' || (stage==='closing'&&isStageDone('planning')) ||
     (!(stage === 'requirements' && isCut(project().flowCuts, 'requirements-delivery')) &&
       isStageEditable(stage, isStageDone))
   );

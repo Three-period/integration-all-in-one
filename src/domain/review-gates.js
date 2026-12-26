@@ -80,7 +80,7 @@ export function formalSubmitCheck(dev, model, readiness) {
     };
   if (run.result !== '完成' && !human.some((x) => x.status === '待人工处置'))
     return { ok: false, reason: 'AI 执行异常，请先重试或登记人工处置异常' };
-  if (!process) return { ok: true, type: '首次正式检视', issues: human };
+  if (!process || !process.firstFormalTaskId&&model.tasks?.some(t=>t.early)) return { ok: true, type: '首次正式检视', issues: human };
   const unsettled = human.filter((i) => !i.humanTaskId);
   if (!unsettled.length)
     return { ok: false, reason: '没有新增待人工介入问题，保留原检视过程，直接查看准出门禁' };
@@ -129,7 +129,7 @@ export function reviewApprovalState(dev, model, role) {
         (model.verdicts || []).some((v) => v.issueId === i.id && v.result === '无问题'),
     )
   );
-  const hasTask = !!(process && process.firstFormalTaskId);
+  const hasTask = !!(process && process.firstFormalTaskId && (!process.currentCommit||process.currentCommit===dev.commit)&&!dev.v47NeedsNewCommit);
   const gate1 = blockers.length === 0 && (aiValid || manualResolution);
   const gate2 = missing.length === 0;
   return {

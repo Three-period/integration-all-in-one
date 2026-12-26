@@ -14,18 +14,6 @@ import { project, state } from '../store/state.js';
 export function initReportStageGate() {
   /* V49.1: scoped read-only stage gate and rich documents for testing reports / retrospective. */
 
-  const css = document.createElement('style');
-  css.id = 'v491-styles';
-  css.textContent = `
-  .v491-doc{border:1px solid #e1e7f0;border-radius:10px;background:#fff;margin:10px 0;overflow:hidden}
-  .v491-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid #e6eaf0;background:#fafbfe;align-items:center}
-  .v491-toolbar button{background:#fff;border:1px solid #d9e0eb;border-radius:5px;padding:6px 9px;font-size:12px;cursor:pointer;color:#344054}
-  .v491-editor{min-height:210px;padding:20px;line-height:1.8;outline:0;white-space:normal;overflow-wrap:anywhere}
-  .v491-editor:focus{box-shadow:inset 0 0 0 2px #9fc1ef}
-  .v49-locked-stage input:disabled,.v49-locked-stage select:disabled,.v49-locked-stage textarea:disabled,.v49-locked-stage button:disabled{cursor:not-allowed!important;opacity:.62}
-  .v49-locked-stage [contenteditable="false"]{opacity:.65;cursor:default}
-  `;
-  document.head.appendChild(css);
   function e(s) {
     return esc(String(s == null ? '' : s));
   }
@@ -81,7 +69,7 @@ export function initReportStageGate() {
       documentType +
       '" data-v491-doc="' +
       e(kind) +
-      '"><div class="v491-toolbar"><span style="font-weight:600;font-size:12px;margin-right:8px">富文本正文</span>' +
+      '"><div class="v491-toolbar"><span class="v491-toolbar-label">富文本正文</span>' +
       [
         ['p', '正文'],
         ['h1', 'H1 一级'],
@@ -132,7 +120,7 @@ export function initReportStageGate() {
     reportDetail(
       '自测报告',
       status,
-      rich('self', true, { html: html || reportTemplate('冒烟测试报告', text), actions }),
+      rich('self', true, { html: html || reportTemplate('自测报告', text), actions }),
     );
 
   function saveRich(root) {

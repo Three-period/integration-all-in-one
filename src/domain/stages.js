@@ -51,6 +51,18 @@ export function designDocTypes(designType) {
   );
 }
 
+// 与流程视图共享的完整审核清单；版本提测是交付动作，不是审批。
+export const PROJECT_REVIEWER_KEYS = ['planning','requirements','软件规格书','软件架构设计','概要设计','详细设计','testing','systemTesting'];
+
+export function requiredReviewerKeys(type, cuts = {}) {
+  const docs = designDocTypes(type);
+  return PROJECT_REVIEWER_KEYS.filter(key => {
+    if (['planning','requirements','testing'].includes(key)) return true;
+    if (key === 'systemTesting') return !cuts.systemTesting && !cuts['test:system'];
+    return docs.includes(key) && !cuts['design:' + key] && !cuts['design-delivery:' + key];
+  });
+}
+
 /** 开发阶段准出：检视已通过、已提测，且提测 Commit 与检视通过的 Commit 一致。 */
 export function isHandoffReady(dev) {
   return !!(dev.approval && dev.handoff && dev.commit && dev.approval.commit === dev.commit);

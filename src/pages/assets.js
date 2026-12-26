@@ -1,5 +1,5 @@
 /** 业务资产管理页（V42）。 */
-import { openDrawer } from '../components/overlays.js';
+import { openDocumentDrawer } from '../components/overlays.js';
 import { commonHead } from '../components/shell.js';
 import { esc } from '../core/dom.js';
 import { assetGalleryData } from '../data/asset-gallery.js';
@@ -62,7 +62,7 @@ function openAssetDetail(groupId, itemId) {
       return x.id === itemId;
     });
   if (!item) return;
-  openDrawer(
+  openDocumentDrawer(
     item.name,
     '<div class="notice"><i>◈</i><span>当前为业务资产示例数据。未接入真实规则管理、知识库或 AI 检视服务。</span></div><div class="kv-grid"><div class="kv"><label>资产编号</label><div>' +
       esc(item.id) +

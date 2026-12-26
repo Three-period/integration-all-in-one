@@ -1,3 +1,67 @@
+import { project } from '../../store/state.js';
+import { nameOf, reviewer, designated } from '../../features/scope.js';
+import { timing } from '../../domain/schedule.js';
+import { finalFrontTestKind } from '../../domain/testing.js';
+function nodeInfo(n) {
+  const p = project();
+  const key = n.docType
+    ? 'design:' + n.docType
+    : n.key === 'testPlan'
+      ? 'plan'
+      : n.key === 'versionHandoff'
+        ? 'review'
+        : n.stage === 'development'
+          ? 'coding'
+          : n.key === 'system' || n.key === 'systemReview'
+            ? 'system'
+            : n.stage;
+  const row = p.plan?.rows.find((x) => x.key === key);
+  const role =
+    {
+      coding: 'developer',
+      review: 'reviewer',
+      plan: 'tester',
+      requirements: 'product',
+      testing: 'tester',
+      system: 'systemTester',
+      release: 'project',
+      closing: 'project',
+      planning: 'project',
+    }[key] || 'developer';
+  const owner =
+    n.kind === 'approval' && key !== 'review'
+      ? reviewer(p, n.docType || (key === 'system' ? 'systemTesting' : n.stage))
+      : row?.owner || designated(p, role);
+  const status = {
+    done: '已完成',
+    pending: '待开始',
+    current: n.kind === 'approval' ? '审核中' : '执行中',
+    cut: '已裁剪',
+    special: '特殊流程',
+    skipped: '不涉及',
+  }[n.state];
+  if (['cut', 'skipped'].includes(n.state))
+    return [
+      status,
+      '',
+      n.state === 'cut'
+        ? p.flowCuts?.[n.cutKey || 'design:' + n.docType]?.reason || '按项目配置'
+        : '',
+    ];
+  const time = row?.done || row?.end;
+  return [
+    status,
+    nameOf(owner),
+    time && time !== '既有记录'
+      ? timing(row).startsWith('逾期')
+        ? '逾期'
+        : timing(row) === '即将逾期'
+          ? '临期'
+          : time.slice(5, 10)
+      : '—',
+    row ? [row.start, row.end, row.done, row.wait].filter(Boolean).join(' / ') : '',
+  ];
+}
 /**
  * 流程视图 · 流程图（桌面 / 平板）。
  *
@@ -14,11 +78,11 @@ const R_SMALL = 14; // 紧凑节点占位半径
 /* ---------- 布局 ---------- */
 
 const SECTION_GAP = 16;
-const SECTION_HEIGHT = 566;
+const SECTION_HEIGHT = 835;
 const DESIGN_LABEL_SPACE = 128;
 const MAIN_Y = 96;
-const TESTING_Y = [196, 296];
-const LANES = [196, 296, 396, 496]; // I / II / III / IV 类
+const TESTING_Y = [238, 386];
+const LANES = [240, 400, 560, 720]; // I / II / III / IV 类
 const TEST_PLAN_Y = 326;
 
 const sections = [
@@ -167,7 +231,7 @@ export function flowDiagramNodes(h) {
     },
     {
       ...h.versionHandoff,
-      lines: ['版本提测', '审核'],
+      lines: ['版本提测'],
       x: c3(1),
       y: MAIN_Y,
     },
@@ -185,6 +249,7 @@ export function flowDiagramNodes(h) {
       key: 'single',
       label: '单板测试',
       stage: 'testing',
+      target: 'single-report',
       kind: 'content',
       report: 'single',
       testKind: 'single',
@@ -195,6 +260,7 @@ export function flowDiagramNodes(h) {
       key: 'long',
       label: '长运测试',
       stage: 'testing',
+      target: 'long-report',
       kind: 'content',
       report: 'long',
       testKind: 'long',
@@ -207,7 +273,7 @@ export function flowDiagramNodes(h) {
       label: '测试审核',
       stage: 'testing',
       kind: 'approval',
-      target: 'smoke-report',
+      target: (h.testReviewSource?.kind || finalFrontTestKind(h.isTestEnabled)) + '-report',
       stateOf: () => h.testReviewState('testing'),
       x: c3(5),
       y: MAIN_Y,
@@ -308,7 +374,10 @@ function forwardEdges(isTestEnabled) {
   const toCoding = (from, y) => ({
     from,
     to: 'coding',
-    via: [[CONV_X, y], [CONV_X, MAIN_Y]],
+    via: [
+      [CONV_X, y],
+      [CONV_X, MAIN_Y],
+    ],
   });
   const branch = (to, y) => ({
     from: 'specReview',
@@ -349,6 +418,9 @@ function forwardEdges(isTestEnabled) {
     toCoding('detailReviewII', LANES[1]),
     toCoding('detailReviewIII', LANES[2]),
     toCoding('noDesign', LANES[3]),
+    // 测试总体方案的两个依赖共用分类设计区底部走线，再分别向上接入目标节点。
+    { from: 'testPlan', to: 'coding', via: [[c2(0) + 50, TEST_PLAN_Y], [c2(0) + 50, SECTION_HEIGHT - 10], [c3(0) - 40, SECTION_HEIGHT - 10], [c3(0) - 40, MAIN_Y + 12]] },
+    { from: 'testPlan', to: 'smoke', via: [[c2(0) + 50, TEST_PLAN_Y], [c2(0) + 50, SECTION_HEIGHT - 10], [c3(2) - 36.5, SECTION_HEIGHT - 10], [c3(2) - 36.5, MAIN_Y + 12]] },
     { from: 'coding', to: 'versionHandoff' },
     { from: 'versionHandoff', to: 'smoke' },
     ...(isTestEnabled('single')
@@ -385,7 +457,7 @@ function forwardEdges(isTestEnabled) {
         ]
       : []),
     {
-      from: isTestEnabled('long') ? 'long' : isTestEnabled('single') ? 'single' : 'smoke',
+      from: finalFrontTestKind(isTestEnabled),
       to: 'testReview',
       via: isTestEnabled('long')
         ? [
@@ -430,7 +502,9 @@ const BACK_EDGES = [
   { from: 'summaryReviewII', to: 'summaryII' },
   { from: 'detailReviewII', to: 'detailII' },
   { from: 'detailReviewIII', to: 'detailIII' },
-  { from: 'testReview', to: 'smoke', label: '退回测试' },
+  { from: 'testReview', to: 'smoke', label: '退回冒烟测试' },
+  { from: 'testReview', to: 'single', label: '退回单板测试', lower: -1 },
+  { from: 'testReview', to: 'long', label: '退回长运测试', lower: 1 },
   { from: 'systemReview', to: 'system', label: '退回整机测试' },
 ];
 
@@ -494,6 +568,7 @@ function renderNode(n, specTip, control) {
             : n.state === 'current' && !n.small
               ? '<circle class="fd-dot" r="5"/>'
               : '';
+  const info = nodeInfo(n);
   const lines = labelLines(n);
   const labels = lines
     .map(
@@ -508,7 +583,7 @@ function renderNode(n, specTip, control) {
     )
     .join('');
   const target = n.target || n.stage;
-  const tip = n.tip && specTip ? renderTip(n, specTip) : '';
+  const tip = '';
   return (
     '<g class="fd-node kind-' +
     n.kind +
@@ -520,11 +595,15 @@ function renderNode(n, specTip, control) {
     target +
     '" role="button" tabindex="0" aria-label="' +
     esc(n.label + ' · ' + STATE_LABELS[n.state] + '，点击进入对应阶段') +
-    '"><title>' +
-    esc(n.label + ' · ' + STATE_LABELS[n.state]) +
-    '</title>' +
+    '">' +
     (n.state === 'current'
-      ? '<circle class="fd-halo" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 6 * NODE_SCALE) + '"/>'
+      ? '<circle class="fd-halo" cx="' +
+        n.x +
+        '" cy="' +
+        n.y +
+        '" r="' +
+        (r + 6 * NODE_SCALE) +
+        '"/>'
       : '') +
     '<circle class="fd-circle" cx="' +
     n.x +
@@ -533,8 +612,17 @@ function renderNode(n, specTip, control) {
     '" r="' +
     r +
     '"/>' +
-    (mark ? `<g transform="translate(${n.x} ${n.y}) scale(${NODE_SCALE})" pointer-events="none">${mark}</g>` : '') +
+    (mark
+      ? `<g transform="translate(${n.x} ${n.y}) scale(${NODE_SCALE})" pointer-events="none">${mark}</g>`
+      : '') +
     labels +
+    info
+      .slice(0, 3)
+      .map(
+        (v, i) =>
+          `<text x="${n.x}" y="${n.y + spacingRadius + 16 + lines.length * 18 + i * 15}" text-anchor="middle" fill="${n.state === 'current' ? 'var(--brand-secondary)' : 'var(--muted)'}" class="fd-node-meta">${esc(v?.length > 6 ? v.slice(0, 5) + '…' : v)}</text>`,
+      )
+      .join('') +
     tip +
     '</g>' +
     (control
@@ -665,23 +753,36 @@ export function renderFlowDiagram(h) {
   const back = BACK_EDGES.map((e) => {
     const a = byKey[e.from];
     const b = byKey[e.to];
-    const ly = a.y - (e.high ? 49 : 35);
-    const pts = [
+    const reviewReturn = e.from === 'testReview';
+    const inactive = reviewReturn && !h.isTestEnabled(e.to);
+    const returned = reviewReturn && h.testReviewSource?.kind === e.to && h.testReviewRejected;
+    const ly = e.lower ? b.y - 40 : a.y - (e.high ? 49 : 35);
+    // Separate branches from the review node to each report; route below the
+    // main line for single/long, above for smoke. Do not overlap the forward path.
+    const side = a.x + (e.lower || 0) * 30;
+    const pts = e.lower ? [
+      [a.x + e.lower * 13, a.y + 11],
+      [side, a.y + 27],
+      [side, ly],
+      [b.x, ly],
+      [b.x, b.y - radius(b) - 4],
+    ] : [
       [a.x, a.y - radius(a) - 1],
       [a.x, ly],
       [b.x, ly],
       [b.x, b.y - radius(b) - 4],
     ];
+    const cls = (inactive ? ' is-skipped' : '') + (returned ? ' is-returned' : '');
     const label = e.label
-      ? '<text class="fd-back-label" x="' +
-        (a.x + b.x) / 2 +
+      ? '<text class="fd-back-label' + cls + '" x="' +
+        ((e.lower ? side : a.x) + b.x) / 2 +
         '" y="' +
         (ly - 5) +
-        '">' +
-        e.label +
-        '</text>'
+        '">' + e.label + '</text>'
       : '';
-    return '<path class="fd-back" d="' + path(pts) + '"/>' + label;
+    return '<path class="fd-back' + cls + '"' +
+      (reviewReturn ? ' data-flow-return-to="' + e.to + '"' : '') +
+      ' d="' + path(pts) + '"/>' + label;
   }).join('');
 
   const laneNames = [

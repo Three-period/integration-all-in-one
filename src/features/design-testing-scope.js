@@ -4,7 +4,7 @@ import { App } from '../core/app.js';
 import { showToast } from '../components/toast.js';
 import { isTestKindEnabled as isTestKindEnabledRule } from '../domain/testing.js';
 import {
-  isDesignLocked,
+  isDesignDrawerLocked,
   isDesignTypeApplicable,
   isPriorDesignApproved,
 } from '../pages/project/design.js';
@@ -19,13 +19,10 @@ export function initDesignTestingScope() {
   var baseDetail = App.designDetailPanel;
   App.designDetailPanel = function (record) {
     var html = baseDetail(record);
-    if (state.designDrawerMode === 'create' || isDesignLocked(record))
+    if (state.designDrawerMode === 'create' || isDesignDrawerLocked(record))
       html = html.replace(/<select(?=[^>]*data-design-input="docType")/g, '<select disabled');
     if (
-      !can(state.role, 'design.author') ||
-      state.designCategory === '全部' ||
-      !isDesignTypeApplicable(record.docType) ||
-      !isPriorDesignApproved(record.docType)
+      isDesignDrawerLocked(record)
     )
       html = html
         .replace(/<input\b/g, '<input disabled')
@@ -69,13 +66,11 @@ export function initDesignTestingScope() {
       var btn = e.target.closest('[data-design-drawer-action]');
       if (
         btn &&
-        ['save', 'submit', 'comment', 'request-change'].indexOf(btn.dataset.designDrawerAction) >= 0
+        ['save', 'submit', 'comment', 'request-change','pre-review'].indexOf(btn.dataset.designDrawerAction) >= 0
       ) {
         var r = App.designCurrentRecord();
         if (
-          state.designCategory === '全部' ||
-          !isDesignTypeApplicable(r.docType) ||
-          !isPriorDesignApproved(r.docType)
+          isDesignDrawerLocked(r)
         ) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -195,13 +190,4 @@ export function initDesignTestingScope() {
     },
     true,
   );
-  var style = document.createElement('style');
-  style.textContent =
-    '.req-category-nav .v53-doc-inactive{color:#a1a8b5!important;background:#f6f7f9!important}' +
-    '.req-category-nav .v53-doc-inactive .req-category-count{color:#a1a8b5!important}' +
-    '.testing-subnav [data-v53-inactive]{color:#a1a8b5!important;background:#f7f8fa!important}' +
-    '.v53-readonly-hint{padding:11px 14px;border-bottom:1px solid #e6eaf0;font-size:12px;color:#667085;background:#f8fafc}' +
-    '.v53-select-label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;font-weight:500}' +
-    '.v53-select-label input{accent-color:#165dff}';
-  document.head.appendChild(style);
 }

@@ -1,8 +1,10 @@
+import { fullscreenButton } from '../../components/document-view.js';
+import { manager, roles, workOwner } from '../../features/scope.js';
 /** 发布阶段：正常 ECN、临时下发、归档发布与历史查询。 */
 import { syncReleaseTask } from '../../features/testing-tasks.js';
 import { App } from '../../core/app.js';
 import { esc, tag } from '../../core/dom.js';
-import { closeDrawer, openDrawer } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { isCut } from '../../domain/flow-cuts.js';
 import {
@@ -44,7 +46,7 @@ function action(label, name, data = '', style = '') {
 }
 
 function canManage(gate) {
-  return gate.testPass && !gate.published && can(state.role, 'release.manage');
+  return gate.testPass && !gate.published && (manager() || roles().includes('rdManager'));
 }
 
 function field(label, name, value, readonly = false) {
@@ -66,17 +68,17 @@ function fields(definitions, values, readonly = false) {
     .join('');
 }
 
-function panel(title, detail, body, actions = '') {
+function panel(title, detail, body, actions = '', documentView = false) {
   return (
-    '<section class="closing-panel"><div class="closing-panel-head"><div><h3>' +
+    '<section class="closing-panel"' + (documentView ? ' data-document-page' : '') + '><div class="closing-panel-head"><div><h3>' +
     title +
     '</h3>' +
     (detail ? '<p>' + esc(detail) + '</p>' : '') +
     '</div><div class="closing-panel-actions">' +
-    actions +
+    (documentView ? '' : actions) +
     '</div></div><div class="closing-form">' +
     body +
-    '</div></section>'
+    '</div>' + (documentView ? '<div class="closing-panel-actions document-actions">' + fullscreenButton() + actions + '</div>' : '') + '</section>'
   );
 }
 
@@ -283,13 +285,28 @@ function renderEcn(gate) {
     panel(
       'ECN 工程变更通知',
       ecn?.submittedAt ? 'ECN 已提交' : '',
-      meta +
+      (canArchive
+        ? '<div class="wf-wrap"><label>模拟执行结果 <select class="input" id="receipt"><option>成功</option>' +
+          (record?.archive ? '' : '<option>归档失败</option>') +
+          '<option>发布失败</option></select></label>' +
+          esc(record?.failure ? record.failure + '失败，请重试' : '') +
+          '</div>'
+        : '') +
+        meta +
         '<div class="req-form-grid">' +
         fields(ecnFields, ecn, !editable) +
         '</div>' +
         (editable ? renderReuseOptions(record?.reusedDeliveryKeys || []) : ''),
       (editable ? action('保存草稿', 'save-form', commitData(gate.commit)) : '') +
-        (canArchive ? action('提交归档', 'submit-form', commitData(gate.commit), 'primary') : ''),
+        (canArchive
+          ? action(
+              record?.failure ? '重试' + record.failure : '提交 ECN 并归档发布',
+              'submit-form',
+              commitData(gate.commit),
+              'primary',
+            )
+          : ''),
+      true,
     ) +
     '</div>'
   );
@@ -334,6 +351,7 @@ function renderPcn() {
           fields(ecnFields, pcn, true) +
           '</div>'
       : '<div class="empty-note">当前项目暂无 PCN 记录</div>',
+    '', Boolean(pcn),
   );
 }
 
@@ -352,6 +370,7 @@ function renderEmergency(gate) {
         '</div>',
       action('保存草稿', 'save-emergency', commitData(gate.commit)) +
         action('确认临时下发', 'dispatch-emergency', commitData(gate.commit), 'warning'),
+      true,
     ) +
     '</div>'
   );
@@ -436,7 +455,7 @@ function archiveMaterials(gate, selected) {
 }
 
 function publish(record, gate, ecn, snapshot, at, by) {
-  const archive = structuredClone({ ...snapshot, ecn, at, by });
+  const archive = record.archive || structuredClone({ ...snapshot, ecn, at, by });
   Object.assign(record, {
     changeId: snapshot.source.changeId,
     repo: snapshot.source.repo,
@@ -448,10 +467,9 @@ function publish(record, gate, ecn, snapshot, at, by) {
   getFlow().steps.release = true;
   const p = project();
   p.version = gate.version;
-  const skipClosing = isCut(snapshot.cuts, 'closing');
-  p.status = skipClosing ? '已结项' : '已发布';
-  p.flowStatus = skipClosing ? '已结项' : '结项阶段';
-  p.progress = Math.max(Number(p.progress) || 0, skipClosing ? 100 : 95);
+  p.status = '已发布';
+  p.flowStatus = '结项阶段';
+  p.progress = Math.max(Number(p.progress) || 0, 95);
   state.closingSection = 'versions';
   logFlowNote('文档已归档，正式发布并冻结 ' + gate.commit);
   showToast('归档完成，版本已正式发布');
@@ -483,7 +501,7 @@ function openRecord(record, gate) {
         ? action('查看 ECN', 'open-ecn-detail', commitData(record.commit))
         : '<span>暂无 ECN</span>') +
     '</div></div>';
-  openDrawer(
+  openDocumentDrawer(
     '发布记录 · ' + record.version,
     '<div class="project-detail-content release-record-detail"><div class="release-record-summary">' +
       values([
@@ -516,7 +534,7 @@ function openRecord(record, gate) {
 function openEcnDetail(record) {
   const ecn = record.archive?.ecn || record.ecn;
   if (!ecn) return;
-  openDrawer(
+  openDocumentDrawer(
     'ECN 工程变更通知',
     '<div class="release-edit-form">' +
       values([
@@ -535,7 +553,7 @@ function openEcnDetail(record) {
 }
 
 function openCodeDetail(record) {
-  openDrawer(
+  openDocumentDrawer(
     'GitLab 版本 · ' + record.commit,
     renderReleaseCommitDetails(getDevReview(), record),
     action('返回发布详情', 'open-record', commitData(record.commit)),
@@ -661,7 +679,20 @@ export function bindReleaseEvents() {
         const { missing, snapshot } = archiveMaterials(gate, selected);
         if (missing.length) return showToast('归档材料缺少：' + missing.join('、'), 'warn');
         ecn.submittedAt ||= now;
-        publish(record, gate, ecn, snapshot, now, by);
+        const outcome = document.querySelector('#receipt')?.value;
+        record.primary = workOwner(project(), 'release', 'project');
+        record.ecn = ecn;
+        record.reusedDeliveryKeys = selected;
+        if (outcome !== '归档失败')
+          record.archive ??= structuredClone({ ...snapshot, ecn, at: now, by });
+        if (outcome?.endsWith('失败')) {
+          record.failure = outcome.slice(0, 2);
+          logFlowNote(outcome + ' · ' + commit);
+          showToast(outcome + '，可重试', 'warn');
+        } else {
+          delete record.failure;
+          publish(record, gate, ecn, record.archive, now, by);
+        }
       } else {
         record.ecn = ecn;
         record.reusedDeliveryKeys = selected;

@@ -67,7 +67,7 @@ function serve(dir) {
     };
     const server = http.createServer((req, res) => {
       const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-      const file = path.join(dir, rel === '/' ? 'index.html' : rel);
+      const file = path.join(dir, rel === '/' && fs.existsSync(path.join(dir,'app.html')) ? 'app.html' : rel === '/' ? 'index.html' : rel);
       if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
         res.writeHead(404).end();
         return;

@@ -1,8 +1,10 @@
+import { preReviewCard, startPreReview, checkPreReview, finishPreReview, canEditRequirement, reviewOf, saveOfflineDraft } from '../../features/requirement-pre-review.js';
+import {assigned} from '../../features/scope.js'
 /** 需求阶段：需求列表、筛选、详情与抽屉。 */
 import { documentId, getFlow } from '../../store/lifecycle.js';
 import { openDeliverableApproval, submitStageApproval } from '../../features/stage-approval.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, modalForm, openDrawer, openModal } from '../../components/overlays.js';
+import { closeDrawer, modalForm, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { isCut } from '../../domain/flow-cuts.js';
@@ -111,7 +113,9 @@ export function reqInit() {
 
 /** 提交需求：发起需求审核，推送给项目配置的审核角色。成功返回 true。 */
 function submitRequirement(record) {
-  return submitStageApproval('requirements', { recordId: record.id, title: record.title }, record);
+  if (!canEditRequirement(record)||!checkPreReview(record)) return false;
+  const ok=submitStageApproval('requirements', { recordId: record.id, title: record.title }, record);
+  if(ok)finishPreReview(record.id);return ok;
 }
 
 export function reqRecord(id) {
@@ -343,6 +347,7 @@ function reqDrawerBody(r) {
       .join('') +
     '</div>' +
     App.reqDetailTabBody(r) +
+    (state.reqDetailTab==='detail'||!state.reqDetailTab ? preReviewCard(r.id,{editable:canEditRequirement(r)}) : '') +
     '</div><aside class="req-meta-pane"><h4>基础信息</h4>' +
     reqMetaRow('状态', reqSelect('status', ['未开始', '进行中', '已完成'], r.status)) +
     reqMetaRow(
@@ -378,15 +383,6 @@ function collectRequirement() {
   });
 }
 
-function openRequirementColumns() {
-  openModal(
-    'req-columns',
-    '表头自定义设置',
-    '<div class="notice"><i>▦</i><span>最后一列表头用于配置需求列表展示字段，勾选后将保留在当前工作台。</span></div><div class="req-modal-columns"><label><input type="checkbox" checked>需求ID</label><label><input type="checkbox" checked>需求名称</label><label><input type="checkbox" checked>状态</label><label><input type="checkbox" checked>优先级</label><label><input type="checkbox" checked>创建人</label><label><input type="checkbox" checked>分类</label><label><input type="checkbox">处理人</label><label><input type="checkbox">预计开始</label><label><input type="checkbox">预计结束</label><label><input type="checkbox">版本</label></div>',
-    '<button class="btn" data-req-action="columns-cancel">取消</button><button class="btn primary" data-req-action="columns-save">保存设置</button>',
-  );
-}
-
 function collectInlineRequirement() {
   var root = document.querySelector('.req-inline-detail-panel');
   if (!root) return;
@@ -401,8 +397,8 @@ function collectInlineRequirement() {
   });
 }
 
-function reqDrawerFoot() {
-  return '<button class="btn" data-req-action="cancel">取消</button><button class="btn" data-req-action="save">保存草稿</button><button class="btn primary" data-req-action="submit">提交评审</button>';
+function reqDrawerFoot() {if(!canEditRequirement(reqRecord(state.reqSelected)))return '<button class="btn" data-action="close-drawer">关闭</button>'
+  return '<button class="btn" data-req-action="cancel">取消</button><button class="btn" data-req-action="save">保存草稿</button><button class="btn" data-req-action="pre-review">预评审</button><button class="btn primary" data-req-action="submit">提交审核</button>';
 }
 
 function renderRequirements() {
@@ -430,50 +426,23 @@ function renderRequirements() {
           return item.category === category;
         }).length;
   };
-  var option = function (values, current) {
-    return values
-      .map(function (value) {
-        return (
-          '<option value="' +
-          esc(value) +
-          '" ' +
-          (value === current ? 'selected' : '') +
-          '>' +
-          esc(value) +
-          '</option>'
-        );
-      })
-      .join('');
-  };
-  var tableRows = rows
-    .map(function (item) {
-      return (
-        '<tr class="' +
-        (state.reqSelected === item.id ? 'selected' : '') +
-        '" data-req-drawer-action="open" data-req-id="' +
-        esc(item.id) +
-        '"><td class="req-link">' +
-        esc(item.id) +
-        '</td><td class="req-link">' +
-        esc(item.title) +
-        '</td><td><select class="req-inline-select" data-req-inline-field="status" data-req-id="' +
-        esc(item.id) +
-        '">' +
-        option(['待开始', '进行中', '已完成', '待评审'], item.status) +
-        '</select></td><td><select class="req-inline-select" data-req-inline-field="priority" data-req-id="' +
-        esc(item.id) +
-        '">' +
-        option(['高', '中', '低'], item.priority) +
-        '</select></td><td>' +
-        esc(item.creator) +
-        '</td><td><select class="req-inline-select" data-req-inline-field="category" data-req-id="' +
-        esc(item.id) +
-        '">' +
-        option(['业务需求', '技术需求', '安全需求', '客户反馈', '其他'], item.category) +
-        '</select></td><td><button class="req-column-settings" data-req-page-action="columns">自定义设置</button></td></tr>'
-      );
-    })
+  // 原列表把无匹配选项的占位值显示为首项。保持原展示，不改动需求记录。
+  const display = (value, values) => esc(values.includes(value) ? value : values[0]);
+  const tableRows = rows
+    .map(
+      (item) =>
+        `<tr class="${state.reqSelected === item.id ? 'selected' : ''}" data-req-drawer-action="open" data-req-id="${esc(item.id)}">
+      <td class="req-link">${esc(item.id)}</td><td class="req-link">${esc(item.title)}</td>
+      <td>${display(item.status, ['待开始', '进行中', '已完成', '待评审'])}</td>
+      <td>${display(item.priority, ['高', '中', '低'])}</td><td>${esc(item.creator)}</td>
+      <td>${display(item.category, ['业务需求', '技术需求', '安全需求', '客户反馈', '其他'])}</td>
+      <td><button class="op">详情</button></td>
+    </tr>`,
+    )
     .join('');
+  const create = assigned('requirements', 'product')
+    ? '<button class="btn primary" data-req-drawer-action="create">＋ 新建需求</button>'
+    : '';
   return (
     '<div class="requirements-reference req-reference-page"><div class="req-page-grid req-page-grid-table-only"><aside class="req-category-nav"><div class="req-category-head">需求分类</div>' +
     categories
@@ -491,7 +460,9 @@ function renderRequirements() {
         );
       })
       .join('') +
-    '</aside><section class="req-list-panel"><div class="req-create-row"><button class="btn primary" data-req-drawer-action="create">＋ 新建需求</button><button class="btn req-search-icon" data-req-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-req-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-req-search placeholder="搜索需求名称 / ID / 创建人" value="' +
+    '</aside><section class="req-list-panel"><div class="req-create-row">' +
+    create +
+    '<button class="btn req-search-icon" data-req-page-action="focus-search" title="搜索">⌕</button><button class="btn" data-req-page-action="toggle-filters">筛选</button></div><div class="req-searchline"><input class="input" data-req-search placeholder="搜索需求名称 / ID / 创建人" value="' +
     esc(state.reqQuery) +
     '"></div>' +
     (state.reqFiltersOpen
@@ -505,7 +476,7 @@ function renderRequirements() {
         (state.reqStatusFilter === '待评审' ? 'selected' : '') +
         '>待评审</option></select><label>处理人</label><select class="input"><option>全部处理人</option><option>何盈</option><option>王凯</option><option>孙宁</option></select><button class="btn" data-req-page-action="clear-filters">重置</button></div>'
       : '') +
-    '<div class="req-list-table-wrap"><table class="req-table"><thead><tr><th>需求ID</th><th>需求名称</th><th>状态</th><th>优先级</th><th>创建人</th><th>分类</th><th><button class="req-column-settings" data-req-page-action="columns">表头自定义设置</button></th></tr></thead><tbody>' +
+    '<div class="req-list-table-wrap"><table class="req-table" data-list="req"><thead><tr><th>需求ID</th><th>需求名称</th><th>状态</th><th>优先级</th><th>创建人</th><th>分类</th><th></th></tr></thead><tbody>' +
     (tableRows ||
       '<tr><td colspan="7"><div class="req-empty-state">没有匹配的需求，请调整分类或筛选条件。</div></td></tr>') +
     '</tbody></table></div></section></div></div>'
@@ -514,22 +485,25 @@ function renderRequirements() {
 App.renderRequirements = renderRequirements;
 
 function openRequirementDrawer(id, mode) {
-  if (mode !== 'create' && openDeliverableApproval('requirements', id)) return;
   reqInit();
+  const target=state.reqRecords.find(r=>r.id===id);
+  const ownReview=canEditRequirement(target)&&['预评审中','待线下评审'].includes(reviewOf(id)?.status);
+  if (mode !== 'create' && !ownReview && openDeliverableApproval('requirements', id)) return;
   if (mode === 'create' && id === '1000xxx') {
-    state.reqDraftRecord = { ...reqTemplate(), id: documentId('REQ') };
+    state.reqDraftRecord = { ...reqTemplate(),creator:state.user.name, id: documentId('REQ') };
     id = state.reqDraftRecord.id;
   }
   state.reqSelected = id || '1000xxx';
   state.reqDrawerMode = mode || 'edit';
   var r = reqRecord(state.reqSelected);
-  openDrawer(
-    (state.reqDrawerMode === 'create' ? '创建需求 · ' : '需求填写 · ') + r.title,
+  openDocumentDrawer(
+    '需求规格书',
     reqDrawerBody(r),
     reqDrawerFoot(),
   );
   $('#drawer').classList.add('req-drawer-large');
 }
+App.openRequirementDrawer = (id) => {state.reqDetailTab='detail';openRequirementDrawer(id,'edit');};
 
 /** 需求抽屉事件 */
 export function bindRequirementDrawerEvents() {
@@ -569,19 +543,6 @@ export function bindRequirementDrawerEvents() {
       App.render();
       return;
     }
-    if (action === 'columns') {
-      openRequirementColumns();
-      return;
-    }
-    if (action === 'columns-cancel') {
-      document.querySelector('#modalRoot').classList.remove('show');
-      return;
-    }
-    if (action === 'columns-save') {
-      document.querySelector('#modalRoot').classList.remove('show');
-      showToast('需求表头设置已保存');
-      return;
-    }
     if (action === 'detail-tab') {
       state.reqDetailTab = el.dataset.tab || 'detail';
       openRequirementDrawer(state.reqSelected, state.reqDrawerMode);
@@ -591,11 +552,17 @@ export function bindRequirementDrawerEvents() {
       closeDrawer();
       return;
     }
+    if(action==='pre-review'){
+      collectRequirement();const record=reqRecord(state.reqSelected);if(!startPreReview(record))return;
+      if(record===state.reqDraftRecord){state.reqRecords.unshift(record);state.reqDraftRecord=null;}closeDrawer();App.render();showToast('预评审已发起');return;
+    }
     if (action === 'save' || action === 'submit') {
       collectRequirement();
       var isSubmit = action === 'submit';
       const record = reqRecord(state.reqSelected);
+      if (!canEditRequirement(record)) return;
       if (isSubmit && !submitRequirement(record)) return;
+      if (!isSubmit && !saveOfflineDraft(record))return;
       if (record === state.reqDraftRecord) {
         state.reqRecords.unshift(record);
         state.reqDraftRecord = null;
@@ -700,10 +667,6 @@ export function bindRequirementPageEvents() {
       App.render();
       return;
     }
-    if (action === 'columns') {
-      openRequirementColumns();
-      return;
-    }
     if (action === 'open') {
       if (e.target.closest('select')) return;
       state.reqSelected = el.dataset.reqId || state.reqSelected;
@@ -746,15 +709,6 @@ export function bindRequirementPageEvents() {
     }
   });
   document.addEventListener('change', function (e) {
-    var el = e.target.closest('[data-req-inline-field]');
-    if (el) {
-      var record = reqRecord(el.dataset.reqId);
-      record[el.dataset.reqInlineField] = el.value;
-      state.reqSelected = record.id;
-      App.render();
-      showToast('字段已更新');
-      return;
-    }
     var meta = e.target.closest('[data-req-inline-input]');
     if (meta) {
       var selected = reqRecord(state.reqSelected);

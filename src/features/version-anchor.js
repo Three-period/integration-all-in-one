@@ -51,17 +51,8 @@ export function getReleaseGate() {
   const anchor = getVersionAnchor();
   const commit = getHandoffCommit();
   const cuts = project()?.flowCuts;
-  if (!commit || !cuts) return computeReleaseGate(anchor, commit);
-  const bypass = {};
-  if (isCut(cuts, 'testing')) {
-    const reports = App.testReportRequirements?.('testing', commit);
-    bypass.front =
-      !!reports &&
-      !reports.missing.length &&
-      !projectFeedback().some(
-        (row) => row.testFeedback.kind !== 'system' && row.status !== '已关闭',
-      );
-  }
+  if(!commit)return computeReleaseGate(anchor,commit)
+  const bypass={}
   if (isCut(cuts, 'systemTesting')) {
     const report = App.testReportRequirements?.('systemTesting', commit)?.items[0];
     bypass.system =
@@ -72,5 +63,7 @@ export function getReleaseGate() {
           (row) => row.testFeedback.kind === 'system' && row.status !== '已关闭',
         ));
   }
-  return computeReleaseGate(anchor, commit, bypass);
+  const gate=computeReleaseGate(anchor,commit,bypass)
+ if(!gate.published&&(projectFeedback().some(row=>row.status!=='已关闭')||isCut(cuts,'test:system')&&!isCut(cuts,'systemTesting')))gate.testPass=false
+ return gate
 }

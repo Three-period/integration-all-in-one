@@ -16,7 +16,7 @@ export const state = {
   customizerOpen: false,
   editingLayout: false,
   selectedRisk: 0,
-  projectListMode: 'card',
+  projectListMode: 'list',
 };
 
 // Business records follow the active project, including when an approver opens a

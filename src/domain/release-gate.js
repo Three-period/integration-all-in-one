@@ -10,7 +10,7 @@ export function computeReleaseGate(anchor, commit, bypass = {}) {
       ? anchor.published
       : null;
   const published = record?.published || legacy || null;
-  const preTestPass = passed(testReview) || !!bypass.front || !!published;
+  const preTestPass = passed(testReview) || !!published;
   const testPass = (preTestPass && (passed(systemTestReview) || !!bypass.system)) || !!published;
   const closing = published ? anchor.closures?.find((item) => item.commit === commit) : null;
   return {
@@ -23,10 +23,7 @@ export function computeReleaseGate(anchor, commit, bypass = {}) {
     record,
     published,
     closing,
-    closingComplete: !!(
-      record?.archive?.cuts?.closing ||
-      (closing?.application?.submittedAt && closing?.retro?.submittedAt)
-    ),
+    closingComplete: !!closing?.application?.submittedAt,
   };
 }
 
@@ -46,4 +43,17 @@ export function releaseHistory(anchor) {
   if (legacy?.status !== '已发布' || records.some((item) => item.commit === legacy.commit))
     return records;
   return [...records, { ...legacy, published: { ...legacy }, legacy: true }];
+}
+
+export function nextVersion(version, anchor) {
+  const parts = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/i.exec(version);
+  const major = Number(parts?.[1] || 1);
+  const used = new Set(
+    [...releaseHistory(anchor), ...(anchor.frozenMaterials || [])].map((record) =>
+      String(record.version).toUpperCase(),
+    ),
+  );
+  let candidate = major + 1;
+  while (used.has('V' + candidate + '.0.0')) candidate++;
+  return 'V' + candidate + '.0.0';
 }

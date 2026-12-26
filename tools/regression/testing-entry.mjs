@@ -4,26 +4,38 @@ import { loginAs, openPage } from './browser.mjs';
 import { runStep } from './scenarios.mjs';
 
 const url = process.argv[2] || 'http://localhost:5173';
-const { browser, page: qa, fresh, errors } = await openPage(url);
+const { browser, page: qa, fresh, errors, settle } = await openPage(url);
 async function clickDrawer(page, selector) {
   const target = '#drawer.show ' + selector;
-  await page.waitForFunction(
+  await page.waitForSelector(target, { visible: true });
+  // Wait for the drawer's slide transition before computing pointer coordinates.
+  await page.$eval('#drawer.show', async (drawer) => {
+    await Promise.allSettled(drawer.getAnimations().map((animation) => animation.finished));
+  });
+  await page.$eval(target, (el) => el.scrollIntoView({ block: 'center' }));
+  // A wrapping link has a bounding box that includes the gaps between lines.
+  // Hit-test the actual painted line before dispatching a real pointer click.
+  const point = await page.waitForFunction(
     (query) => {
       const button = document.querySelector(query);
       if (!button) return false;
-      const box = button.getBoundingClientRect();
-      return button.contains(
-        document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
-      );
+      for (const box of button.getClientRects()) {
+        const x = box.x + box.width / 2,
+          y = box.y + box.height / 2;
+        if (button.contains(document.elementFromPoint(x, y))) return { x, y };
+      }
+      return false;
     },
     { timeout: 5000 },
     target,
   );
-  await page.click(target);
+  const { x, y } = await point.jsonValue();
+  await point.dispose();
+  await page.mouse.click(x, y);
 }
 
 // Prepare the existing correction fixture without adding a demo entry to anyone's inbox.
-async function openTestingFixture(page) {
+async function openTestingFixture(page, retry = false) {
   await page.evaluate(() => {
     const fixture = document.createElement('button');
     fixture.dataset.action = 'open-testing-sample';
@@ -31,8 +43,28 @@ async function openTestingFixture(page) {
     fixture.click();
     // Workflow sync replays the click under its storage lock, so leave the fixture connected.
   });
+  await settle();
+  // The legacy correction fixture predates project-scoped memberships. Give only
+  // this isolated test project the same team as the standard thermal fixture.
+  const seeded = await page.evaluate(() => {
+    const key = 'rd-platform:workflow:v1:' + new URL('.', document.baseURI).pathname;
+    const data = JSON.parse(localStorage.getItem(key));
+    const sample = data.projects['demo-testing-handoff'];
+    if (sample.team) return false;
+    const { team, manager, reviewers } = data.projects.thermal;
+    Object.assign(sample, { team, manager, reviewers });
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  });
+  if (seeded) {
+    assert.equal(retry, false, 'Fixture membership did not persist');
+    await page.reload();
+    return openTestingFixture(page, true);
+  }
   await page.waitForSelector('[data-stage=testing].active');
-  await page.evaluate(() => document.querySelector('body > [data-action=open-testing-sample]')?.remove());
+  await page.evaluate(() =>
+    document.querySelector('body > [data-action=open-testing-sample]')?.remove(),
+  );
 }
 
 try {
@@ -122,7 +154,9 @@ try {
   const dev = tab;
   await dev.bringToFront();
   assert.equal(await dev.evaluate(loginAs, 'dev'), 'ok');
-  await dev.waitForSelector('[data-project-notices] [data-action=open-dev-project]');
+  const shortcut =
+    '[data-widget=projects] [data-action=open-project][data-project=demo-testing-handoff]';
+  await dev.waitForSelector(shortcut);
   assert.ok(
     await dev.evaluate(() => {
       const summary = document.querySelector('[data-widget=summary]').getBoundingClientRect();
@@ -130,7 +164,9 @@ try {
       return Math.abs(summary.top - notices.top) < 1 && summary.right < notices.left;
     }),
   );
-  await dev.click('[data-project-notices] [data-action=open-dev-project]');
+  await dev.click(shortcut);
+  assert.equal(await dev.evaluate(runStep, { nav: 'project-lifecycle' }), 'ok');
+  await dev.click('[data-action=lifecycle-stage][data-stage=development]');
   await dev.waitForSelector('[data-workspace=view-developer].active');
   await dev.click('[data-feedback=view-defect]');
   assert.match(await dev.$eval('#drawerBody', (el) => el.textContent), /模拟重连失败/);
@@ -140,7 +176,7 @@ try {
       const body = getComputedStyle(el.querySelector('p'));
       return [title.fontSize, title.fontWeight, body.fontSize];
     }),
-    ['13px', '700', '12px'],
+    ['14px', '700', '12px'],
   );
   await clickDrawer(dev, '.drawer-head [data-action=close-drawer]');
   await dev.waitForSelector('#drawer.show', { hidden: true });
@@ -185,8 +221,9 @@ try {
   assert.equal(await qa.$('.testing-feedback'), null);
   await qa.click('[data-testing-section=defects]');
   assert.equal(
-    await qa.$$eval('.testing-defect-table tbody tr', (rows) =>
-      rows.filter((row) => row.textContent.includes('模拟重连失败')).length,
+    await qa.$$eval(
+      '.testing-defect-table tbody tr',
+      (rows) => rows.filter((row) => row.textContent.includes('模拟重连失败')).length,
     ),
     1,
   );

@@ -1,13 +1,17 @@
+import {adminSearch,adminMessages} from '../pages/admin.js'
+import {isAdmin,visibleEntries} from '../features/scope.js'
+import {personalWidgets} from '../pages/workbench/personal.js'
+import {esc as encode} from '../core/dom.js'
 /** 全局事件：data-nav / data-action 点击分发与页面级事件绑定。 */
 import { acknowledgeWorkflowNotice, myTestingTasks } from '../features/testing-tasks.js';
 import { App } from '../core/app.js';
-import { closeDrawer, modalForm, openDrawer, openModal } from '../components/overlays.js';
+import { closeDrawer, closeModal, modalForm, openDocumentDrawer, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
-import { $, $$, person, tag } from '../core/dom.js';
+import { $, $$, tag } from '../core/dom.js';
 import { projectView, setView } from '../core/navigation.js';
 import { confirmProjectDeletion, requestProjectDeletion } from '../pages/portfolio.js';
 import { selectTestingSample } from '../data/testing-sample.js';
-import { projects, removeDeletedProjectSamples } from '../data/projects.js';
+import { projects } from '../data/projects.js';
 import { defaultLayouts } from '../data/roles.js';
 import { openCalendarDay } from '../pages/workbench/workbench.js';
 import { closeCustomizer, openCustomizer } from '../pages/workbench/customizer.js';
@@ -19,7 +23,9 @@ export function bindPageEvents() {
     (el) =>
       (el.onkeydown = (e) => {
         if (e.key === 'Enter') {
-          showToast(`已搜索：${el.value || '全部内容'}`);
+          if(isAdmin())return adminSearch(el.value.trim())
+          const q=el.value.trim()
+          openDrawer('搜索项目',visibleEntries().filter(([,p])=>(p.name+' '+p.code).includes(q)).map(([id,p])=>`<p><button class="op" data-action="open-project" data-project="${id}">${encode(p.name)} · ${encode(p.code)}</button></p>`).join('')||'无匹配项目')
         }
       }),
   );
@@ -63,27 +69,10 @@ export function bindGlobal() {
     const action = el.dataset.action;
     const nav = el.dataset.nav;
     if (nav) {
-      const map = {
-        dashboard: 'dashboard',
-        tasks: 'tasks',
-        flows: 'flows',
-        calendar: 'calendar',
-        contacts: 'contacts',
-        docs: 'docs',
-        portfolio: 'portfolio',
-        'project-basic': 'project-basic',
-        'project-overview': 'project-overview',
-        'project-lifecycle': 'project-lifecycle',
-        'project-adjustment': 'project-adjustment',
-        'ops-projects': 'ops-projects',
-        'ops-people': 'ops-people',
-        'ops-resources': 'ops-resources',
-        'ops-review': 'ops-review',
-      };
       if (nav.startsWith('project-')) {
         state.projectSection = nav.replace('project-', '');
         projectView(nav);
-      } else setView(map[nav] || nav);
+      } else setView(nav);
       return;
     }
     if (!action) return;
@@ -164,7 +153,8 @@ export function bindGlobal() {
         state.projectSection = 'lifecycle';
         setView('project-lifecycle');
         break;
-      case 'open-project':
+      case 'open-project': $('#drawer').classList.remove('show');$('#drawerMask').classList.remove('show');
+        state.editBasic=false;state.basicTab='basic';
         if (!projects[el.dataset.project]) return;
         state.projectId = el.dataset.project;
         state.projectSection = 'basic';
@@ -212,35 +202,9 @@ export function bindGlobal() {
         state.adjustmentTab = el.dataset.tab;
         setView('project-adjustment');
         break;
-      case 'ops-tab':
-        setView('ops-' + el.dataset.tab);
-        break;
       case 'open-notifications':
-        openDrawer(
-          '通知中心',
-          `<div class="notice warn"><i>!</i><span>你有 2 条待审批流程、1 条严重缺陷验证提醒。</span></div><div class="mini-list-row" data-sample-projects="algorithm"><i class="mini-avatar">流</i><div class="grow"><strong>液冷控制算法预研 · 项目立项申请</strong><small>待你审批 · 10 分钟前</small></div><button class="op" data-action="approve-flow">处理</button></div><div class="mini-list-row" data-sample-projects="thermal"><i class="mini-avatar">缺</i><div class="grow"><strong>DFT-0198 已完成修复，请验证</strong><small>智能温控平台 · 1 小时前</small></div><button class="op" data-action="verify-defect">处理</button></div>`,
-        );
-        removeDeletedProjectSamples($('#drawerBody'));
-        break;
-      case 'new-project':
-        openModal(
-          'project',
-          '新建项目',
-          modalForm('project', [
-            { label: '项目名称', required: true, placeholder: '输入项目名称' },
-            { label: '项目类型', required: true, select: true },
-            { label: '负责人', required: true, placeholder: '选择负责人' },
-            { label: '计划起止时间', required: true, placeholder: '选择日期范围' },
-            { label: '所属部门', select: true },
-            {
-              label: '项目描述',
-              area: true,
-              wide: true,
-              placeholder: '描述项目目标、范围和交付物',
-            },
-          ]),
-        );
-        break;
+        if(isAdmin())adminMessages();else openDrawer('通知中心',personalWidgets().notices)
+        break
       case 'edit-project':
         openDrawer(
           '编辑项目',
@@ -316,7 +280,7 @@ export function bindGlobal() {
         );
         break;
       case 'self-test':
-        openDrawer(
+        openDocumentDrawer(
           '自测记录 · 高并发消息队列优化',
           `<div class="notice"><i>✓</i><span>全部自测项通过后，任务才允许流转为“待测试”。</span></div><div class="card table-wrap"><table class="table"><thead><tr><th>测试项</th><th>测试步骤</th><th>预期结果</th><th>实际结果</th><th>结果</th></tr></thead><tbody><tr><td>高并发消息上报</td><td>模拟 1000 台设备</td><td>无丢包</td><td>无丢包</td><td>${tag('通过', 'green')}</td></tr><tr><td>异常重试</td><td>断开网络 30 秒</td><td>自动恢复</td><td>自动恢复</td><td>${tag('通过', 'green')}</td></tr></tbody></table></div>`,
         );
@@ -492,21 +456,9 @@ export function bindGlobal() {
         state.selectedRisk = +el.dataset.risk;
         setView('project-adjustment');
         break;
-      case 'share':
-        openDrawer(
-          '共享设置',
-          `<div class="tabs"><button class="tab active">邀请成员</button><button class="tab">公开链接</button></div><div class="field"><label>邀请成员</label><input class="input" style="width:100%" placeholder="搜索姓名或部门"></div><div class="config-row"><span>王凯 · 项目经理</span>${tag('可编辑', 'blue')}</div><div class="config-row"><span>公开链接有效期</span><select class="input"><option>7 天（默认）</option><option>1 天</option><option>30 天</option><option>永久</option></select></div>`,
-          '<button class="btn" data-action="close-drawer">取消</button><button class="btn primary" data-action="save-share">保存共享设置</button>',
-        );
-        break;
-      case 'open-audit':
-        openDrawer(
-          '操作记录',
-          `<div class="timeline"><div class="timeline-item"><b>项目状态由“开发中”变更为“测试中”</b><small>王凯 · 2026-08-08 16:42</small></div><div class="timeline-item"><b>关联版本更新为 V2.6</b><small>何盈 · 2026-08-05 11:20</small></div><div class="timeline-item"><b>最终需求文档评审通过并锁定</b><small>系统 · 2026-07-08 17:05</small></div><div class="timeline-item"><b>项目创建</b><small>系统 · 2026-04-18 09:30</small></div></div>`,
-        );
-        break;
+      case 'open-audit': state.basicTab='log';setView('project-basic');break;
       case 'close-modal':
-        $('#modalRoot').classList.remove('show');
+        closeModal();
         break;
       case 'modal-save':
         $('#modalRoot').classList.remove('show');
@@ -515,8 +467,14 @@ export function bindGlobal() {
       case 'close-drawer':
         closeDrawer();
         break;
+      case 'download-favorite': {
+        const title=el.dataset.docTitle,version=el.dataset.docVersion;
+        const contents= title==='软件规格书'?'1. 文档目标\n智能温控平台 V2.6 的核心软件能力、设备接入协议与能耗分析要求。\n2. 功能范围\n设备注册、状态上报、断线自动重连、能耗数据聚合与权限筛选。\n3. 评审状态：评审通过 · V1.3':'测试用例设计规范\n1. 明确测试目标与前置条件\n2. 设置输入、步骤和预期结果\n3. 记录执行结果及缺陷。';
+        const url=URL.createObjectURL(new Blob([title+' '+version+'\n\n'+contents],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=title+'_'+version+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break;
+      }
       case 'open-doc':
-        openDrawer(
+        if(el.dataset.docTitle==='测试用例设计规范') {openDocumentDrawer('测试用例设计规范 V2.0','<div class="doc-preview"><h3>测试用例设计规范</h3><p>1. 明确测试目标与前置条件</p><p>2. 设置输入、步骤和预期结果</p><p>3. 记录执行结果及缺陷。</p></div>');break;}
+        openDocumentDrawer(
           '文档预览 · 软件规格书 V1.3',
           `<div class="doc-preview"><h3>软件规格书</h3><p><b>1. 文档目标</b></p><p>本规格书定义智能温控平台 V2.6 的核心软件能力、设备接入协议与能耗分析要求。</p><p><b>2. 功能范围</b></p><p>支持设备注册、状态上报、<mark>断线自动重连</mark>、能耗数据聚合与按区域筛选。</p><p><b>3. 评审状态</b></p><p>评审通过 · 当前版本 V1.3 · 上一版本 V1.2 可回溯</p></div><div class="detail-section"><h4>版本历史</h4><div class="config-row"><span>V1.3 · 08-08 · 何盈</span><span>${tag('当前', 'green')}</span></div><div class="config-row"><span>V1.2 · 08-06 · 何盈</span><button class="op" data-action="open-version">查看</button></div><div class="config-row"><span>V1.0 · 07-01 · 王凯</span><button class="op" data-action="open-version">查看</button></div></div>`,
         );
@@ -598,9 +556,6 @@ export function bindGlobal() {
           `<div class="flow-line"><div class="flow-node done"><strong>发起</strong><small>已完成</small></div><span class="flow-arrow"></span><div class="flow-node done"><strong>技术主管</strong><small>已通过</small></div><span class="flow-arrow"></span><div class="flow-node active"><strong>研发总监</strong><small>当前节点</small></div><span class="flow-arrow"></span><div class="flow-node"><strong>完成</strong><small>待处理</small></div></div><div class="detail-section"><h4>审批记录</h4><div class="timeline"><div class="timeline-item">技术主管已通过<small>李明 · 今天 10:22</small></div><div class="timeline-item">流程已发起<small>赵敏 · 今天 09:12</small></div></div></div>`,
         );
         break;
-      case 'refresh':
-        showToast('数据已刷新');
-        break;
       default:
         if (
           [
@@ -628,7 +583,6 @@ export function bindGlobal() {
             'add-label',
             'save-risk',
             'save-task',
-            'save-share',
             'open-version',
             'new-milestone',
             'view-milestone',
@@ -661,11 +615,6 @@ export function bindActionEvents() {
           'ops-drill-risk',
           'ops-notify',
           'ops-open-defect',
-          'ops-open-person',
-          'ops-resource-detail',
-          'ops-resource-request',
-          'ops-approve-resource',
-          'ops-resource-filter',
         ].includes(a)
       )
         return;
@@ -712,43 +661,6 @@ export function bindActionEvents() {
           `<div class="notice warn"><i>!</i><span>将向 ${el.dataset.person || '负责人'} 发送缺陷超期提醒，并在通知记录中留痕。</span></div><div class="field"><label>提醒内容</label><textarea>请尽快处理超过 3 天未闭环的严重缺陷。</textarea></div>`,
           '<button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="modal-save">发送提醒</button>',
         );
-        return;
-      }
-      if (a === 'ops-open-person') {
-        const n = el.dataset.person || '赵敏';
-        openDrawer(
-          `${n} · 人员运营明细`,
-          `<div class="status-line">${person(n, n[0])} <span class="tag orange">当前负载 112%</span></div><div class="kv-grid"><div class="kv"><label>部门 / 岗位</label><div>质量部 / 测试工程师</div></div><div class="kv"><label>负责 / 参与项目</label><div>1 / 2 个</div></div><div class="kv"><label>已耗用工时</label><div>86h</div></div><div class="kv"><label>未来可分配</label><div class="down">18h</div></div></div><div class="detail-section"><h4>个人项目明细</h4><div class="config-row"><span>智能温控平台 V2.6<small class="mini-note">测试工程师 · 进度 72% · 剩余 24h</small></span>${tag('设备待交付', 'red')}</div><div class="config-row"><span>设备云平台 3.0<small class="mini-note">测试工程师 · 进度 61% · 剩余 31h</small></span>${tag('正常', 'green')}</div></div><div class="notice danger" style="margin-top:14px"><i>!</i><span>卡点：设备待交付导致测试任务延期。建议主管调整排期或发起资源调配。</span></div>`,
-        );
-        return;
-      }
-      if (a === 'ops-resource-detail') {
-        openDrawer(
-          '项目资源占用与冲突明细',
-          `<div class="notice warn"><i>!</i><span>检测到 2 名成员存在跨项目超负载占用。</span></div><table class="table"><thead><tr><th>成员</th><th>项目 A</th><th>项目 B</th><th>总负载</th><th>处理</th></tr></thead><tbody><tr><td>王凯</td><td>设备云 68%</td><td>网关 36%</td><td class="down">104%</td><td><button class="op" data-action="ops-resource-request">发起调配</button></td></tr><tr><td>李明</td><td>设备云 74%</td><td>温控 34%</td><td class="down">108%</td><td><button class="op" data-action="ops-resource-request">发起调配</button></td></tr></tbody></table>`,
-        );
-        return;
-      }
-      if (a === 'ops-resource-request' || a === 'ops-approve-resource') {
-        openModal(
-          'resource',
-          '跨部门资源调配申请',
-          `<div class="notice"><i>i</i><span>${a === 'ops-approve-resource' ? '当前申请：陈璐借调至智能温控平台，审批后写入调配记录。' : '填写借调/释放人员、来源部门、目标项目和生效周期。'}</span></div>${modalForm(
-            'resource',
-            [
-              { label: '调配对象', required: true, value: '陈璐 · 测试工程师' },
-              { label: '来源部门', required: true, value: '软件二科' },
-              { label: '目标项目', required: true, value: '智能温控平台 V2.6' },
-              { label: '生效周期', required: true, value: '2026-08-15 — 2026-09-12' },
-              { label: '调配原因', required: true, area: true, wide: true },
-            ],
-          )}`,
-          '<button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="modal-save">提交审批</button>',
-        );
-        return;
-      }
-      if (a === 'ops-resource-filter') {
-        showToast('已打开技能标签与忙闲状态筛选');
         return;
       }
     },

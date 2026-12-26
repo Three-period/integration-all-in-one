@@ -1,3 +1,5 @@
+import { REQUIRED_NODES } from '../domain/flow-cuts.js';
+import { manager } from './scope.js';
 /** Project-scoped trimming applies to eligible steps before execution starts. */
 import { syncReleaseTask, syncSystemTestingTask } from './testing-tasks.js';
 import { App } from '../core/app.js';
@@ -27,8 +29,9 @@ export function isFlowCut(node) {
 }
 
 function canChange(key) {
-  if (!can(state.role, 'flow.trim')) return false;
+  if (!manager() || REQUIRED_NODES.includes(key) || key === 'requirements-delivery' || !can(state.role, 'flow.trim')) return false;
   const p = project();
+  if (p.flowCuts?.[key]?.autoFrom && p.flowCuts[p.flowCuts[key].autoFrom]) return false;
   const flow = getFlow();
   const dev = getDevReview();
   const developmentStarted = !!(dev.commit || dev.prep?.smoke || dev.prep?.self);
@@ -120,8 +123,20 @@ export function toggleFlowCut(key, label) {
   if (state.view !== 'project-lifecycle' || state.lifecycleStage !== 'planning' || !canChange(key))
     return;
   const cuts = (project().flowCuts ??= {});
-  if (cuts[key]) delete cuts[key];
-  else cuts[key] = { at: new Date().toISOString(), by: state.user.name };
+  const paired = key.startsWith('design-delivery:') ? key.replace('design-delivery:', 'design:') : key === 'test:system' ? 'systemTesting' : '';
+  if (paired && !cuts[key] && !cuts[paired] && !canChange(paired))
+    return showToast('关联审核已开始，无法裁剪交付物', 'warn');
+  if (key.startsWith('design:') && cuts['design-delivery:' + key.split(':')[1]] || key === 'systemTesting' && cuts['test:system'])
+    return showToast('请先恢复对应交付物', 'warn');
+  const reason = cuts[key] ? '' : prompt('请填写裁剪原因')?.trim();
+  if (!cuts[key] && !reason) return;
+  if (cuts[key]) {
+    delete cuts[key];
+    if (paired && cuts[paired]?.autoFrom === key) delete cuts[paired];
+  } else {
+    cuts[key] = { at: new Date().toISOString(), by: state.user.name, reason };
+    if (paired && !cuts[paired]) cuts[paired] = { ...cuts[key], autoFrom: key };
+  }
   if (key === 'testing' || key === 'test:system') syncSystemTestingTask();
   if (['testing', 'systemTesting', 'test:system'].includes(key)) syncReleaseTask();
   logFlowNote(label);

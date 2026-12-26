@@ -43,10 +43,10 @@ describe('computeReleaseGate', () => {
     expect(computeReleaseGate(anchor({ releases: [record] }), 'c1').published).toEqual(published);
   });
 
-  it('requires both completion records for the published Commit', () => {
+  it('keeps closure independent of retrospectives for the published Commit', () => {
     const closure = { commit: 'c1', application: { submittedAt: '2026-11-30' }, retro: {} };
     const stored = anchor({ published, closures: [closure] });
-    expect(computeReleaseGate(stored, 'c1').closingComplete).toBe(false);
+    expect(computeReleaseGate(stored, 'c1').closingComplete).toBe(true);
     closure.retro.submittedAt = '2026-11-30';
     expect(computeReleaseGate(stored, 'c1').closingComplete).toBe(true);
     expect(computeReleaseGate(stored, 'c2').closingComplete).toBe(false);

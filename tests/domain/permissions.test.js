@@ -3,7 +3,7 @@ import { ROLE_LABELS, can } from '../../src/domain/permissions.js';
 
 describe('permissions', () => {
   it('defines the system testing roles', () => {
-    expect(Object.keys(ROLE_LABELS)).toHaveLength(11);
+    expect(Object.keys(ROLE_LABELS).filter(r=>!['admin','observer'].includes(r))).toHaveLength(11);
     expect(ROLE_LABELS.qualityManager).toBe('质量主管');
     expect(ROLE_LABELS.systemTester).toBe('整机测试工程师');
     expect(ROLE_LABELS.systemTestManager).toBe('整机测试主管');
@@ -18,7 +18,7 @@ describe('permissions', () => {
       expect(can(role, 'operations.view')).toBe(true);
       expect(can(role, 'approval.decide')).toBe(true);
     }
-    for (const role of Object.keys(ROLE_LABELS)) expect(can(role, 'dev.workspace')).toBe(true);
+    for (const role of Object.keys(ROLE_LABELS)) expect(can(role, 'dev.workspace')).toBe(role!=='admin');
     expect(can('project', 'operations.view')).toBe(false);
     expect(can('reviewer', 'dev.workspace')).toBe(true);
     expect(can('reviewer', 'dev.submit')).toBe(false);
@@ -32,9 +32,9 @@ describe('permissions', () => {
     expect(() => can('developer', 'nope')).toThrow('未定义的权限');
   });
 
-  it('only product and project managers configure approvers', () => {
+  it('only project managers configure approvers', () => {
     expect(can('project', 'project.configure')).toBe(true);
-    expect(can('product', 'project.configure')).toBe(true);
+    expect(can('product', 'project.configure')).toBe(false);
     expect(can('rdDirector', 'project.configure')).toBe(false);
   });
 });

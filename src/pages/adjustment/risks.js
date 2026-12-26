@@ -1,6 +1,6 @@
 /** 项目调整 — 风险管理（V1.5）。 */
 import { App } from '../../core/app.js';
-import { closeDrawer, openDrawer, openModal } from '../../components/overlays.js';
+import { closeDrawer, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { $, esc, tag } from '../../core/dom.js';
 import { setView } from '../../core/navigation.js';
@@ -507,7 +507,7 @@ function openRiskDrawer(id, mode) {
   state.riskTab = 'detail';
   if (state.riskMode === 'create') state.riskDraft = riskBlank();
   var r = riskCurrent();
-  openDrawer(
+  openDocumentDrawer(
     state.riskMode === 'create' ? '新建风险' : '风险详情 · ' + r.id,
     riskDrawerBody(r),
     riskDrawerFoot(r),

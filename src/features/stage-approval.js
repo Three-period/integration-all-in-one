@@ -1,3 +1,20 @@
+import { preReviewKey, reviewOf, canWorkRequirement } from './requirement-pre-review.js';
+import { send, notifyApprovalRequest } from './schedule.js';
+import { returnControl } from './test-feedback.js';
+import {
+  uid,
+  approvalRole,
+  mine,
+  reviewer,
+  reviewerRoles,
+  roles,
+  manager,
+  missingReviewer,
+  canAuthor,
+  assigned,
+  visible,
+  effectiveType,
+} from './scope.js';
 /**
  * 阶段审核：在交付物所在页面提交审核，推送给项目配置的审核角色；
  * 审核人在阶段页面或个人工作台通过 / 退回，审核通过后推进阶段。
@@ -8,15 +25,14 @@ import {
   APPROVAL_STAGES,
   APPROVAL_STATUS,
   APPROVER_ROLES,
-  canDecide,
   createApprovalRequest,
   decideApproval,
   latestApproval,
-  pendingApprovalsFor,
   stageApprovers,
 } from '../domain/approvals.js';
 import { can } from '../domain/permissions.js';
-import { TEST_APPROVAL_STAGES, testKindInScope } from './test-stage-access.js';
+import { TEST_APPROVAL_STAGES, testKindInScope, canExecuteTest } from './test-stage-access.js';
+import { testReviewSource, testDecisionReportIds, TEST_KIND_NAMES } from '../domain/testing.js';
 import { isCut } from '../domain/flow-cuts.js';
 import { deliveryRun, recordDeliveryDocument } from './delivery-run.js';
 import { missingDesignReviews } from '../domain/design.js';
@@ -24,7 +40,7 @@ import { projectFeedback } from './test-feedback.js';
 import { approvalRequests, getFlow, getVersionAnchor, stageDocs } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
-import { closeDrawer, closeModal, openDrawer, openModal } from '../components/overlays.js';
+import { closeDrawer, closeModal, openDocumentDrawer, openModal } from '../components/overlays.js';
 import { renderApprovalDetail } from './approval-detail.js';
 import { showToast } from '../components/toast.js';
 import { projects } from '../data/projects.js';
@@ -36,7 +52,13 @@ import {
 } from './lifecycle-flow.js';
 import { nowStamp } from './dev-review.js';
 import { getReleaseGate } from './version-anchor.js';
-import { notifyPlanningApproved, notifyPlanFollowup, notifyTestPlan, syncReleaseTask, syncSystemTestingTask } from './testing-tasks.js';
+import {
+  notifyPlanningApproved,
+  notifyPlanFollowup,
+  notifyTestPlan,
+  syncReleaseTask,
+  syncSystemTestingTask,
+} from './testing-tasks.js';
 import { project, state } from '../store/state.js';
 
 export const APPROVAL_TITLES = {
@@ -79,13 +101,15 @@ export function stageApprovalStatus(stage, projectId = state.projectId) {
 
 /** 当前账号待处理的审核。 */
 export function myPendingApprovals() {
-  return pendingApprovalsFor(state.role, approvalRequests);
+  return approvalRequests.filter(mine);
 }
 
 /** 当前账号提交的审核。 */
 export function mySubmittedApprovals() {
   const name = state.user && state.user.name;
-  return approvalRequests.filter((r) => r.submitter === name);
+  return approvalRequests.filter(
+    (r) => visible(projects[r.projectId]) && (r.author ? r.author === uid() : r.submitter === name),
+  );
 }
 
 function findRequirement(id) {
@@ -141,7 +165,13 @@ function testApprovalBlocker(stage, gate, reportIds) {
 
 /** 提交前检查：返回不能提交的原因，可以提交时返回空字符串。 */
 function submitBlocker(stage, deliverable) {
-  if (stage === 'design' && !can(state.role, 'design.author')) return '当前角色仅可查看设计文档';
+  if (stage === 'planning') {
+    if (!manager()) return '仅本项目经理可提交立项';
+    const missing = missingReviewer(project(), effectiveType());
+    if (missing) return '请先补配审核人';
+  }
+  if (stage === 'requirements' && !canWorkRequirement(deliverable.recordId)) return '仅需求主责可提交';
+  if (stage === 'design' && !canAuthor(deliverable.docType)) return '当前角色仅可查看设计文档';
   const testStage = TEST_APPROVAL_STAGES.includes(stage);
   const cuts = project().flowCuts;
   if (
@@ -164,6 +194,14 @@ function submitBlocker(stage, deliverable) {
     return '';
   }
   if (pending.length) return '已提交审核，请等待审核结果';
+  if (
+    testStage &&
+    !assigned(
+      stage === 'testing' ? 'testing' : 'system',
+      stage === 'testing' ? 'tester' : 'systemTester',
+    )
+  )
+    return '仅当前主责可送审';
   if (testStage) return testApprovalBlocker(stage, getReleaseGate());
   return '';
 }
@@ -178,6 +216,7 @@ function describeDeliverable(stage) {
       title: (stage === 'systemTesting' ? '整机测试报告' : '测试报告') + ' · ' + z.commit,
       commit: z.commit,
       reportIds: check.items.filter((i) => i.row).map((i) => i.row.id),
+      source: testReviewSource(check.items, stage),
     };
   }
   return { title: '' };
@@ -195,6 +234,12 @@ export function submitStageApproval(stage, deliverable, record) {
     showToast(blocker, 'warn');
     return false;
   }
+  const key = stage === 'design' ? item.docType : stage;
+  const recipient = reviewer(project(), key);
+  if (!recipient && !isCut(project().flowCuts, 'design:' + key)) {
+    showToast('请项目经理补配审核人', 'warn');
+    return false;
+  }
   const request = createApprovalRequest({
     id: 'APV-' + String(approvalRequests.length + 1).padStart(4, '0'),
     project: project(),
@@ -204,20 +249,19 @@ export function submitStageApproval(stage, deliverable, record) {
     submitter: state.user ? state.user.name : '',
     at: nowStamp(),
   });
+  request.recipient = recipient;
+  request.author = uid();
+  request.approvers = reviewerRoles(key)
+    .filter((r) => roles(project(), recipient).includes(r))
+    .slice(0, 1);
   if (stage === 'requirements' || stage === 'design') request.runId = deliveryRun().id;
   request.material = structuredClone(approvalMaterial(request, record));
   const cutKey =
     stage === 'requirements' ? stage : stage === 'design' ? 'design:' + item.docType : '';
   if (cutKey && isCut(project().flowCuts, cutKey)) {
-    request.status = APPROVAL_STATUS.APPROVED;
+    request.status = '已裁剪';
     request.automatic = true;
-    request.decisions.push({
-      user: '系统',
-      decision: 'approve',
-      comment: '按项目流程裁剪配置自动通过',
-      at: request.submittedAt,
-    });
-    approvalRequests.push(request);
+    request.recipient = null;
     EFFECTS[stage](
       request,
       true,
@@ -226,12 +270,27 @@ export function submitStageApproval(stage, deliverable, record) {
       { user: '系统', at: request.submittedAt },
       record,
     );
-    logFlowNote(APPROVAL_TITLES[stage] + '按项目流程裁剪配置自动通过：' + item.title);
-    showToast(APPROVAL_TITLES[stage] + '已自动通过');
+    logFlowNote(APPROVAL_TITLES[stage] + '按配置免审：' + item.title);
+    showToast(APPROVAL_TITLES[stage] + '已裁剪');
     return true;
   }
-  if (record) record.status = '待评审';
+  if (record) {
+    record.status = '待评审';
+    const doc =
+      stageDocs[
+        state.projectId +
+          ':' +
+          (stage === 'requirements' ? 'requirement' : 'design') +
+          ':' +
+          record.id
+      ];
+    if (doc) {
+      doc.sent = true;
+      request.material.document.notes = structuredClone(doc.notes || []);
+    }
+  }
   approvalRequests.push(request);
+  notifyApprovalRequest(project(), request);
   logFlowNote(
     APPROVAL_TITLES[stage] +
       '已提交：' +
@@ -243,6 +302,8 @@ export function submitStageApproval(stage, deliverable, record) {
     getVersionAnchor()[testReviewKey(stage)] = {
       status: '待审核',
       commit: item.commit,
+      requestId: request.id,
+      source: item.source,
       reviewer: approverNames(request.approvers),
       at: request.submittedAt,
     };
@@ -270,11 +331,16 @@ const EFFECTS = {
   requirements(req, approved, p, f, _by, record) {
     const rec = record || findRequirement(req.deliverable.recordId);
     if (rec) rec.status = approved ? '已完成' : '进行中';
-    if (!approved) return;
+    if (!approved) {
+      const pre = p.preReviews?.[req.deliverable.recordId];
+      if (pre) pre.status = '待线下评审';
+      return;
+    }
     if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
       req.runId = deliveryRun().id;
     recordDeliveryDocument(req, rec);
     notifyTestPlan(deliveryRun().id);
+    notifyPlanFollowup(req);
     if (f.steps.requirements) return;
     f.steps.requirements = true;
     p.flowStatus = isStageDone('design') ? '开发阶段' : '设计阶段';
@@ -285,15 +351,17 @@ const EFFECTS = {
     if (rec) {
       rec.status = approved ? '评审通过' : '已拒绝';
       const last = req.decisions[req.decisions.length - 1];
-      rec.review = (approved ? '评审通过' : '评审退回') + (last.comment ? '：' + last.comment : '');
+      rec.review = req.automatic
+        ? '按项目配置免审'
+        : (approved ? '评审通过' : '评审退回') + (last.comment ? '：' + last.comment : '');
     }
+    if(!approved){const pre=reviewOf(preReviewKey(req.deliverable.recordId,'design'),p);if(pre)pre.status='待线下评审';}
     if (approved) {
       if (!req.runId && !getVersionAnchor().releases?.some((row) => row.published))
         req.runId = deliveryRun().id;
       recordDeliveryDocument(req, rec);
       if (req.deliverable.docType === '软件规格书') {
         notifyTestPlan(deliveryRun().id);
-        notifyPlanFollowup(req);
       }
     }
     if (!approved || f.steps.design || missingDesigns(record).length) return;
@@ -305,21 +373,41 @@ const EFFECTS = {
   systemTesting: applyTestDecision,
 };
 
+function testRequestSource(req) {
+  return req.deliverable.source || App.getTestReviewSource(req.deliverable.commit, req.deliverable.reportIds || [], req.stage);
+}
+
 function applyTestDecision(req, approved, p, f, by) {
   const { commit, reportIds } = req.deliverable;
-  App.setTestReportReview(commit, reportIds, approved);
+  const source = testRequestSource(req);
+  App.setTestReportReview(commit, testDecisionReportIds(req.deliverable, approved, source), approved);
   getVersionAnchor()[testReviewKey(req.stage)] = {
     status: approved ? '审核通过' : '已退回',
     commit,
     reviewer: by.user,
     at: by.at,
     reportIds,
+    requestId: req.id,
+    source,
     ...(approved
       ? { reports: structuredClone(App.getSubmittedTestReports(commit, reportIds)) }
       : {}),
   };
   if (req.stage === 'systemTesting') f.steps.testing = approved;
-  if (!approved) return;
+  if (!approved) {
+    // Gate remains closed, but prior submitted reports and the handoff Commit remain intact.
+    p.flowStatus = TEST_KIND_NAMES[source?.kind] || (req.stage === 'systemTesting' ? '整机测试' : '测试阶段');
+    const task = p.plan?.rows.find(x => x.key === (req.stage === 'systemTesting' ? 'system' : 'testing') && !x.invalid);
+    if (task) {
+      task.done = task.result = task.started = null;
+      task.active = true;
+      task.round = (task.round || 1) + 1;
+      send(p, 'test-return:' + req.id, task.owner, p.flowStatus + ' · 审核退回', task, '退回');
+      for (const id of task.collab || []) if (id !== task.owner) send(p, 'test-return:' + req.id, id, p.flowStatus + ' · 审核退回', task, '协作任务');
+    }
+    if (req.stage === 'systemTesting') syncSystemTestingTask();
+    return;
+  }
   const final = req.stage === 'systemTesting';
   p.progress = Math.max(Number(p.progress) || 0, final ? 82 : 70);
   p.flowStatus = final || getReleaseGate().testPass ? '发布阶段' : '整机测试';
@@ -341,8 +429,9 @@ function decide(id, decision, comment) {
   if (index < 0) return;
   const req = approvalRequests[index];
   const at = nowStamp();
+  if (!mine(req)) return showToast('当前审批已转交或失效', 'warn');
   const result = decideApproval(req, {
-    role: state.role,
+    role: approvalRole(req),
     user: state.user ? state.user.name : '',
     decision,
     comment,
@@ -354,13 +443,32 @@ function decide(id, decision, comment) {
   }
   const previousProject = state.projectId;
   state.projectId = req.projectId;
-  const blocker = decision === 'approve' ? decisionBlocker(req) : '';
+  const testReview = TEST_APPROVAL_STAGES.includes(req.stage);
+  const currentTestReview = testReview && req.deliverable.commit === getReleaseGate().commit;
+  const source = testReview && currentTestReview ? testRequestSource(req) : null;
+  const blocker = decision === 'approve'
+    ? decisionBlocker(req)
+    : currentTestReview && !testDecisionReportIds(req.deliverable, false, source).length
+      ? '无法定位本轮送审的测试报告，暂不能退回'
+      : '';
   if (blocker) {
     state.projectId = previousProject;
     showToast(blocker, 'warn');
     return;
   }
+  if (source) result.request.deliverable = { ...result.request.deliverable, source };
   approvalRequests[index] = result.request;
+  if (decision === 'reject' && req.deliverable.recordId) {
+    const doc =
+      stageDocs[
+        req.projectId +
+          ':' +
+          (req.stage === 'requirements' ? 'requirement' : 'design') +
+          ':' +
+          req.deliverable.recordId
+      ];
+    if (doc) doc.sent = false;
+  }
   const approved = decision === 'approve';
   if (
     !TEST_APPROVAL_STAGES.includes(req.stage) ||
@@ -385,13 +493,17 @@ function decide(id, decision, comment) {
 
 function openDecision(id, decision) {
   const req = approvalRequests.find((r) => r.id === id);
-  if (!req || !canDecide(req, state.role)) return;
+  if (!req || !mine(req)) return;
   const approve = decision === 'approve';
   const projectName = projects[req.projectId] ? projects[req.projectId].name : req.projectId;
+  const source = TEST_APPROVAL_STAGES.includes(req.stage) ? req.deliverable.source || (req.projectId === state.projectId ? testRequestSource(req) : null) : null;
   openModal(
     'approval-decision',
     (approve ? '审核通过 · ' : '审核驳回 · ') + APPROVAL_TITLES[req.stage],
-    '<div class="approval-decision"><dl><dt>项目</dt><dd>' +
+    (!approve && TEST_APPROVAL_STAGES.includes(req.stage)
+      ? '<p>仅退回' + esc(TEST_KIND_NAMES[source?.kind] || '本轮送审') + '报告修订；其他报告保持原状态，不产生缺陷，不冻结版本。</p>'
+      : '') +
+      '<div class="approval-decision"><dl><dt>项目</dt><dd>' +
       esc(projectName) +
       '</dd><dt>交付物</dt><dd>' +
       esc(req.deliverable.title) +
@@ -424,7 +536,10 @@ function statusTag(stage) {
   if (approvalDone(stage)) return '<span class="tag green">已通过</span>';
   const status = stageApprovalStatus(stage);
   if (status === APPROVAL_STATUS.PENDING) return '<span class="tag orange">待审核</span>';
-  if (status === APPROVAL_STATUS.REJECTED) return '<span class="tag red">已退回</span>';
+  if (status === APPROVAL_STATUS.REJECTED) {
+    const source = TEST_APPROVAL_STAGES.includes(stage) ? getVersionAnchor()[testReviewKey(stage)]?.source : null;
+    return '<span class="tag red">已退回' + (source ? ' · ' + esc(TEST_KIND_NAMES[source.kind]) : '') + '</span>';
+  }
   if (status === APPROVAL_STATUS.APPROVED) return '<span class="tag blue">部分通过</span>';
   return '<span class="tag gray">未提交</span>';
 }
@@ -434,9 +549,16 @@ function decisionButtons(req) {
   return (
     '<button class="btn" data-approval-action="decide" data-decision="reject" data-id="' +
     id +
-    '">驳回</button><button class="btn primary" data-approval-action="decide" data-decision="approve" data-id="' +
+    '">' +
+    (TEST_APPROVAL_STAGES.includes(req.stage) ? '审核退回' : '驳回') +
+    '</button><button class="btn" data-approval-action="decide" data-decision="approve" data-id="' +
     id +
-    '">通过</button>'
+    '">通过</button>' +
+    (req.stage === 'testing' &&
+    state.view === 'project-lifecycle' &&
+    req.projectId === state.projectId
+      ? returnControl('')
+      : '')
   );
 }
 
@@ -454,7 +576,9 @@ function stageChecklist(stage) {
   if (stage === 'design') {
     App.designInit();
     return (
-      '<div class="approval-checks"><span>设计类别 · Ⅱ 类</span>' +
+      '<div class="approval-checks"><span>设计类别 · ' +
+      effectiveType() +
+      ' 类</span>' +
       requiredDesignDocs()
         .map((t) => {
           const good = !missingDesignReviews([t], state.designRecords).length;
@@ -497,6 +621,7 @@ function stageChecklist(stage) {
 }
 
 function submitButton(stage) {
+  if (stage === 'planning' && !manager()) return '';
   if (SUBMIT_IN_DRAWER.has(stage)) return '';
   if (approvalDone(stage) || pendingOf(state.projectId, stage).length) return '';
   const blocker = submitBlocker(stage, {});
@@ -520,7 +645,7 @@ export function renderApprovalBar(stage, actionsBeforeSubmit = '') {
   const pending =
     cut || stage === 'design' || TEST_APPROVAL_STAGES.includes(stage)
       ? []
-      : pendingOf(state.projectId, stage).filter((req) => canDecide(req, state.role));
+      : pendingOf(state.projectId, stage).filter((req) => mine(req));
   const status = cut
     ? '<span class="tag gray">已裁剪</span>'
     : stage === 'design'
@@ -536,7 +661,7 @@ export function renderApprovalBar(stage, actionsBeforeSubmit = '') {
     (cut ? '' : stageChecklist(stage)) +
     '</div><div class="approval-bar-actions">' +
     actionsBeforeSubmit +
-    (cut ? '' : submitButton(stage)) +
+    (cut ? '' : returnTaskButton(stage) + submitButton(stage)) +
     '</div></div></section>' +
     (pending.length
       ? '<ul class="approval-list approval-stage-pending">' +
@@ -597,7 +722,8 @@ export function renderApprovalWidget() {
                 : 'orange') +
             '">' +
             esc(req.status) +
-            '</span></li>',
+            '</span>' +
+            '</li>',
         )
         .join('') +
       '</ul>'
@@ -608,7 +734,7 @@ export function renderApprovalWidget() {
 /** 基本信息页：各阶段审核角色配置。 */
 export function renderApproverConfig() {
   const p = project();
-  const editable = ['product', 'project'].includes(state.role);
+  const editable = manager();
   const roles = Object.keys(APPROVER_ROLES);
   return (
     '<section class="card card-pad approver-config"><h3 class="section-title">审核人配置</h3><div class="table-scroll"><table class="approver-table"><thead><tr><th>阶段</th>' +
@@ -681,15 +807,16 @@ function approvalMaterial(req, record) {
   const doc = record || (design ? findDesign : findRequirement)(req.deliverable.recordId);
   if (!doc) return null;
   const key = (design ? 'design' : 'requirement') + ':' + doc.id;
-  return { document: { ...doc, html: stageDocs[req.projectId + ':' + key]?.html } };
+  const pre=reviewOf(preReviewKey(doc.id,req.stage));
+  return { document: { ...doc, html: stageDocs[req.projectId + ':' + key]?.html, preReview: pre ? {...structuredClone(pre),status:'已提交审核'} : undefined } };
 }
 
 function showApprovalDetail(req, selectedReport) {
   const material = approvalMaterial(req);
-  openDrawer(
+  openDocumentDrawer(
     APPROVAL_TITLES[req.stage] + ' · ' + req.deliverable.title,
     renderApprovalDetail(req, material, project().name, selectedReport),
-    material && canDecide(req, state.role) ? decisionButtons(req) : '<div></div>',
+    material && mine(req) ? decisionButtons(req) : '<div></div>',
     req.projectId,
   );
   document.querySelector('#drawer').classList.add('req-drawer-large');
@@ -700,7 +827,7 @@ export function openDeliverableApproval(stage, id) {
   const req = approvalRequests.findLast(
     (candidate) =>
       candidate.projectId === state.projectId &&
-      candidate.approvers.includes(state.role) &&
+      approvalRole(candidate) &&
       (stage === 'report'
         ? TEST_APPROVAL_STAGES.includes(candidate.stage) &&
           candidate.deliverable.reportIds?.includes(id)
@@ -711,30 +838,63 @@ export function openDeliverableApproval(stage, id) {
   return true;
 }
 
+function returnTaskAvailable(req) {
+  if (!TEST_APPROVAL_STAGES.includes(req.stage) || req.status !== APPROVAL_STATUS.REJECTED ||
+      req.author !== uid() || !visible(projects[req.projectId])) return false;
+  const anchor = getVersionAnchor(req.projectId);
+  const review = anchor[testReviewKey(req.stage)];
+  return review?.requestId === req.id && review.status === '已退回' &&
+    review.commit === anchor.handoffCommit && Boolean(review.source?.kind);
+}
+
+function returnTaskButton(stage) {
+  if (!TEST_APPROVAL_STAGES.includes(stage)) return '';
+  const review = getVersionAnchor()[testReviewKey(stage)];
+  const req = approvalRequests.find(r => r.id === review?.requestId);
+  return req && returnTaskAvailable(req) && canExecuteTest(review.source.kind)
+    ? '<button class="btn" data-approval-action="return-to" data-id="' + esc(req.id) + '">处理退回</button>'
+    : '';
+}
+
+function gotoReturnedTest(req) {
+  if (!returnTaskAvailable(req)) return;
+  const previousProject = state.projectId;
+  state.projectId = req.projectId;
+  const source = getVersionAnchor()[testReviewKey(req.stage)].source;
+  if (!canExecuteTest(source.kind)) { state.projectId = previousProject; return; }
+  state.projectSection = 'lifecycle';
+  state.lifecycleStage = 'testing';
+  state.testingSection = source.kind;
+  state.v54ReportQuery = '';
+  state.v54ReportFilter = '全部';
+  state.view = 'project-lifecycle';
+  App.render();
+}
+
 function gotoRequest(req) {
-  if (!canDecide(req, state.role) || !projects[req.projectId]) return;
+  if (!mine(req) || !projects[req.projectId]) return;
   state.projectId = req.projectId;
   state.projectSection = req.stage === 'planning' ? 'basic' : 'lifecycle';
   state.lifecycleStage = req.stage === 'systemTesting' ? 'testing' : req.stage;
   if (TEST_APPROVAL_STAGES.includes(req.stage)) {
     App.testingInit();
-    state.testingSection = req.stage === 'systemTesting' ? 'system' : 'smoke';
+    state.testingSection = testRequestSource(req)?.kind || (req.stage === 'systemTesting' ? 'system' : 'smoke');
   }
   state.view = 'project-' + state.projectSection;
   App.render();
-  showApprovalDetail(req);
+  showApprovalDetail(req, TEST_APPROVAL_STAGES.includes(req.stage) ? testRequestSource(req)?.reportId : undefined);
 }
 
 export function refreshApprovalDetail() {
   const panel = document.querySelector('#drawer.show [data-approval-detail-id]');
   if (!panel) return;
   const req = approvalRequests.find((item) => item.id === panel.dataset.approvalDetailId);
-  if (!req || req.projectId !== state.projectId || !req.approvers.includes(state.role)) {
+  if (!req || !visible(project()) || req.projectId !== state.projectId || !approvalRole(req)) {
     closeDrawer();
     return;
   }
   const approvalButtons = document.querySelector('#drawerFoot [data-approval-action="decide"]');
-  if (!!approvalButtons !== canDecide(req, state.role))
+  if (!!approvalButtons !== mine(req))
     showApprovalDetail(
       req,
       panel.querySelector('[data-approval-report][open]')?.dataset.approvalReport,
@@ -756,32 +916,14 @@ export function initStageApproval() {
       const area = document.querySelector('[data-approval-comment]');
       return decide(el.dataset.id, el.dataset.decision, area ? area.value : '');
     }
+    if (action === 'return-to') {
+      const req = approvalRequests.find((r) => r.id === el.dataset.id);
+      if (req) gotoReturnedTest(req);
+      return;
+    }
     if (action === 'goto') {
       const req = approvalRequests.find((r) => r.id === el.dataset.id);
       if (req) gotoRequest(req);
     }
-  });
-  document.addEventListener('change', function (e) {
-    const box = e.target.closest('[data-approver-stage]');
-    if (!box) return;
-    const p = project();
-    const stage = box.dataset.approverStage;
-    if (
-      !['product', 'project'].includes(state.role) ||
-      !APPROVAL_STAGES.includes(stage) ||
-      TEST_APPROVAL_STAGES.includes(stage) ||
-      box.dataset.approverRole === 'systemTestManager'
-    )
-      return;
-    const selected = stageApprovers(p, stage).filter((r) => r !== box.dataset.approverRole);
-    if (box.checked) selected.push(box.dataset.approverRole);
-    if (!selected.length) {
-      box.checked = true;
-      showToast('每个阶段至少保留一个审核角色', 'warn');
-      return;
-    }
-    if (!p.approvers) p.approvers = {};
-    p.approvers[stage] = Object.keys(APPROVER_ROLES).filter((r) => selected.includes(r));
-    showToast(APPROVAL_TITLES[stage] + '审核角色已更新');
   });
 }

@@ -3,7 +3,7 @@ import { feedbackList } from '../../features/test-feedback.js';
 import { can } from '../../domain/permissions.js';
 import { getDevReview } from '../../store/lifecycle.js';
 import { App } from '../../core/app.js';
-import { closeDrawer, modalForm, openDrawer } from '../../components/overlays.js';
+import { closeDrawer, modalForm, openDocumentDrawer, openDrawer } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
 import { esc, tag } from '../../core/dom.js';
 import { latestAiRun, getDevReadiness } from '../../features/dev-review.js';
@@ -162,7 +162,7 @@ function openDevelopmentReport(id, mode) {
   state.devSelected = id || state.devReports[0].id;
   if (state.devReportMode === 'create') state.devDraft = null;
   var report = developmentCurrentReport();
-  openDrawer(
+  openDocumentDrawer(
     (state.devReportMode === 'create' ? '新建自测报告' : '自测报告详情 · ') + report.title,
     developmentReportBody(report),
     developmentReportFoot(),
@@ -216,11 +216,15 @@ function renderDevelopment() {
       )
       .join('') +
     '</nav>';
+  const review=state.developmentView==='reviewer'
+  const pending=d.issues.some(i=>['待整改','待复检'].includes(i.status))
+  const phase=d.handoff?'完成准出':review&&d.reviewV5?.process?'专业检视中':pending?(d.issues.some(i=>i.status==='待复检')?'AI 复检':'待整改'):d.formalRequest?'专业检视中':r?'待提交人工检视':ready.commit?'AI 检视中':ready.stageSelf?'待提交':''
+  if (phase) root+='<div class="wf-wrap"><span class="tag blue">'+phase+'</span></div>'
   if (state.developmentView === 'reviewer') return root + App.renderReviewerWorkspace(d) + '</div>';
   return (
     root +
     feedbackList('测试退回整改') +
-    '<div class="v35-dev-layout"><section class="v35-ide"><div class="v35-ide-top"><strong>开发工作区 · 在线 IDE / AI 编程工具</strong></div><div class="v35-ide-area"><div class="v35-ide-empty"><div style="font-size:30px;color:#688bc3">⌘</div><h3>在线 IDE / AI 编程工作区</h3><p>原型预留开发主空间。真实编程服务待后续接入；当前以右侧四张卡片完成代码检视业务演示。</p></div></div></section><aside class="v35-side">' +
+    '<div class="v35-dev-layout"><section class="v35-ide"><div class="v35-ide-top"><strong>开发工作区</strong></div><div class="v35-ide-area"><div class="v35-ide-empty"><div class="v35-ide-symbol" aria-hidden="true">⌘</div><h3>在线 IDE / AI 编程工作区</h3></div></div></section><aside class="v35-side">' +
     App.renderDevSummaryCard(
       '冒烟测试',
       ready.stageSmoke

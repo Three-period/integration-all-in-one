@@ -1,5 +1,7 @@
+import { preReviewCard } from './requirement-pre-review.js';
 /** Read-only view of the exact material submitted with an approval. */
 import { esc, tag } from '../core/dom.js';
+import { TEST_KIND_NAMES } from '../domain/testing.js';
 
 const fields = (rows) =>
   '<dl>' +
@@ -89,8 +91,8 @@ function documentBody(doc) {
       ['关联依据', doc.link],
     ]) +
     '<div class="v491-doc"><div class="v491-editor">' +
-    readOnlyBody(doc.html, doc.summary) +
-    '</div></div>'
+    readOnlyBody(doc.html, doc.summary) + (doc.notes||[]).map(n=>'<p>预评审 · '+esc(n.by+' '+n.at+' '+n.text+' → '+n.handler+' '+n.handled+' '+n.result)+'</p>').join('')+
+    '</div></div>' + (doc.preReview?preReviewCard(doc.id,{stage:doc.docType?'design':'requirements',docType:doc.docType,editable:false,snapshot:doc.preReview}):'')
   );
 }
 
@@ -142,6 +144,7 @@ export function renderApprovalDetail(req, material, projectName, selectedReport)
     fields([
       ['项目', projectName],
       ['交付物', req.deliverable.title],
+      ['送审来源', TEST_KIND_NAMES[req.deliverable.source?.kind]],
       ['提交人', req.submitter],
       ['提交时间', req.submittedAt],
       ['审核人', decision?.user],

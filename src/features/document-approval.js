@@ -1,10 +1,11 @@
 /** 文档驱动的阶段审批与报告列表（V54）。 */
 import { openDeliverableApproval } from './stage-approval.js';
 import { App } from '../core/app.js';
-import { closeDrawer, openDrawer } from '../components/overlays.js';
+import { closeDrawer, openDocumentDrawer } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { $, esc } from '../core/dom.js';
-import { isTestKindEnabled, reportReadiness as reportReadinessRule } from '../domain/testing.js';
+import { isTestKindEnabled, reportReadiness as reportReadinessRule, testReviewSource } from '../domain/testing.js';
+import { getVersionAnchor } from '../store/lifecycle.js';
 import { getHandoffCommit, getReleaseGate } from './version-anchor.js';
 import { canExecuteTest, testKindInScope } from './test-stage-access.js';
 import { project, state } from '../store/state.js';
@@ -80,7 +81,13 @@ export function initDocumentApproval() {
   }
   function reportReadiness(kind, commit) {
     var enabled = isReportKindEnabled(kind);
-    return reportReadinessRule(enabled, enabled ? reportRows(kind) : [], commit);
+    const rows = enabled ? reportRows(kind) : [];
+    // A rejected report must be revised and re-submitted; an older ready report
+    // of the same kind and Commit cannot silently replace it.
+    const review = getVersionAnchor()[kind === 'system' ? 'systemTestReview' : 'testReview'];
+    const source = review?.commit === commit && ['已退回', '待审核'].includes(review.status) ? review.source : null;
+    const candidates = source?.kind === kind ? rows.filter(row => row.id === source.reportId) : rows;
+    return reportReadinessRule(enabled, candidates, commit);
   }
   /** 测试审核前检查：各类测试报告是否已提交并绑定当前提测 Commit。 */
   function reportRequirements(stage, commit = getHandoffCommit()) {
@@ -114,6 +121,11 @@ export function initDocumentApproval() {
     REPORT_KINDS.flatMap((kind) =>
       reportRows(kind).filter((row) => row.commit === commit && ids.includes(row.id)),
     );
+
+  App.getTestReviewSource = (commit, ids, stage) =>
+    testReviewSource(REPORT_KINDS.map(kind => ({
+      kind, row: reportRows(kind).find(row => row.commit === commit && ids.includes(row.id)),
+    })), stage);
 
   App.setTestReportReview = (commit, ids, approved) => {
     for (const row of App.getSubmittedTestReports(commit, ids)) {
@@ -282,7 +294,7 @@ export function initDocumentApproval() {
       foot +=
         '<button class="btn" data-v54-report="save">保存草稿</button>' +
         '<button class="btn primary" data-v54-report="submit">提交报告</button>';
-    openDrawer(
+    openDocumentDrawer(
       (mode === 'new' ? '新建' : '') + REPORT_NAMES[kind] + ' · ' + (readOnly ? '查看' : '编辑'),
       detail,
       foot,
@@ -476,12 +488,4 @@ export function initDocumentApproval() {
     },
     true,
   );
-  var css = document.createElement('style');
-  css.textContent =
-    '.v54-report-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid #e6eaf0}' +
-    '.v54-report-tools .search{max-width:290px;flex:1}.v54-report-tools select{max-width:135px}' +
-    '.v54-report-drawer .v54-drawer-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;background:#f8fafc;border:1px solid #e6eaf0;border-radius:8px;margin-bottom:15px}' +
-    '.v54-report-drawer .v54-drawer-meta label{font-size:12px;font-weight:600;color:#475467;display:flex;flex-direction:column;gap:6px}' +
-    '@media(max-width:700px){.v54-report-drawer .v54-drawer-meta{grid-template-columns:1fr}}';
-  document.head.appendChild(css);
 }

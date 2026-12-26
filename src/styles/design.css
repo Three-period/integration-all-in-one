@@ -1,0 +1,185 @@
+.design-reference-page {
+  min-width: 0;
+}
+.design-table-wrap {
+  overflow: auto;
+}
+.design-table {
+  width: 100%;
+  min-width: 1480px;
+  border-collapse: collapse;
+  font-size: var(--type-compact);
+}
+.design-table th {
+  height: 36px;
+  padding: 0 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: var(--weight-strong);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  text-align: left;
+}
+.design-table td {
+  height: 42px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  white-space: nowrap;
+}
+.design-table tbody tr {
+  cursor: pointer;
+}
+.design-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+.design-table tbody tr.selected {
+  background: var(--blue-soft);
+}
+.design-document-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--blue);
+  font-size: var(--type-compact);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+.design-document-link:hover {
+  text-decoration: underline;
+}
+.design-inline-select {
+  height: 26px;
+  min-width: 92px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--type-note);
+}
+.design-inline-select:hover,
+.design-inline-select:focus {
+  border-color: var(--blue);
+  background: var(--white);
+  outline: none;
+}
+.design-inline-select:disabled {
+  color: var(--muted);
+  opacity: 1;
+}
+.design-field-note {
+  padding: 12px 14px;
+  font-size: var(--type-note);
+  line-height: 1.7;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.design-source-box {
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-hover);
+  color: var(--text);
+  font-size: var(--type-note);
+  line-height: 1.6;
+}
+.design-source-box strong {
+  display: block;
+  color: var(--blue);
+  margin-bottom: 5px;
+}
+.design-context-preview {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  color: var(--text);
+  font-size: var(--type-note);
+  line-height: 1.65;
+}
+.design-context-preview strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--type-note);
+  margin-bottom: 5px;
+}
+.design-link-button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--blue);
+  font-size: var(--type-compact);
+  cursor: pointer;
+}
+.design-link-button:hover {
+  text-decoration: underline;
+}
+.design-lock-note {
+  margin-top: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: var(--type-note);
+  line-height: 1.6;
+}
+.design-tab-panel {
+  min-height: 300px;
+}
+.design-version-current {
+  background: var(--surface-hover);
+}
+.design-change-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-hover);
+  color: var(--text);
+  font-size: var(--type-note);
+  line-height: 1.65;
+}
+.design-change-card strong {
+  display: block;
+  color: var(--blue);
+  margin-bottom: 5px;
+}
+.design-change-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.design-table .tag {
+  font-size: var(--type-badge);
+}
+.req-category-nav .v53-doc-inactive {
+  color: var(--muted) !important;
+  background: var(--surface-hover) !important;
+}
+.req-category-nav .v53-doc-inactive .req-category-count {
+  color: var(--muted) !important;
+}
+.testing-subnav [data-v53-inactive] {
+  color: var(--muted) !important;
+  background: var(--surface-nav) !important;
+}
+.v53-readonly-hint {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--type-compact);
+  color: var(--muted);
+  background: var(--bg);
+}
+.v53-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-weight: var(--weight-medium);
+}
+.v53-select-label input {
+  accent-color: var(--blue);
+}

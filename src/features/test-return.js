@@ -2,7 +2,7 @@
 import { App } from '../core/app.js';
 import { isCut } from '../domain/flow-cuts.js';
 import { currentDesignRecord } from '../domain/design.js';
-import { releaseHistory } from '../domain/release-gate.js';
+import { nextVersion } from '../domain/release-gate.js';
 import {
   approvalRequests,
   documentId,
@@ -31,19 +31,6 @@ function invalidateApprovals(predicate, label) {
       request.invalidReason = '退回整改 · ' + label;
     }
   }
-}
-
-function nextVersion(version, anchor) {
-  const parts = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/i.exec(version);
-  const [major, minor, patch] = parts ? parts.slice(1).map((part) => Number(part || 0)) : [1, 0, 0];
-  const used = new Set(
-    [...releaseHistory(anchor), ...(anchor.frozenMaterials || [])].map((record) =>
-      String(record.version).toUpperCase(),
-    ),
-  );
-  let candidate = patch + 1;
-  while (used.has('V' + [major, minor, candidate].join('.'))) candidate++;
-  return 'V' + [major, minor, candidate].join('.');
 }
 
 function documentSnapshot(rows, delivered, kind) {
@@ -157,8 +144,7 @@ export function freezeAndRestart(target, gate, dev, at, by) {
     ),
     testPlan: resetPlan ? null : snapshot.testPlan,
   };
-  if (target.key === 'testPlan')
-    notifyTestPlan(flow.deliveryRun.id);
+  if (target.key === 'testPlan') notifyTestPlan(flow.deliveryRun.id);
   p.flowStatus = { planning: '立项阶段', requirements: '需求阶段', design: '设计阶段' }[
     target.stage
   ];

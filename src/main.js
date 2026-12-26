@@ -1,3 +1,7 @@
+import { initDocumentView } from './components/document-view.js';
+import { initTeamManagement } from './features/team-management.js';
+import { initPlatform } from './features/platform.js';
+
 /**
  * Application entry.
  *
@@ -5,20 +9,43 @@
  * order because later steps wrap functions and register event listeners that
  * depend on earlier ones.
  */
-import './styles/base.css';
-import './styles/approval-dashboard.css';
-import './styles/operations-analytics.css';
-import './styles/reviewer-tasks.css';
-import './styles/asset-gallery.css';
-import './styles/review-evidence.css';
-import './styles/report-stage-gate.css';
-import './styles/lifecycle-flow.css';
-import './styles/design-testing-scope.css';
-import './styles/document-approval.css';
-import './styles/review-process.css';
-import './styles/lifecycle.css';
+
+// 全局变量、元素默认值和通用组件
+import './styles/tokens.css';
+import './styles/foundation.css';
+import './styles/shell.css';
+import './styles/controls.css';
+import './styles/forms.css';
+import './styles/overlays.css';
+
+// 按页面和业务模块维护，改动样式时在所属模块内修改
 import './styles/login.css';
-import './styles/document-tools.css';
+import './styles/workbench.css';
+import './styles/portfolio.css';
+import './styles/project.css';
+import './styles/basic.css';
+import './styles/plans.css';
+import './styles/task-dialog.css';
+import './styles/management.css';
+import './styles/lifecycle.css';
+import './styles/requirements.css';
+import './styles/design.css';
+import './styles/documents.css';
+import './styles/development.css';
+import './styles/reviewer-tasks.css';
+import './styles/review-evidence.css';
+import './styles/review-process.css';
+import './styles/testing.css';
+import './styles/document-approval.css';
+import './styles/release.css';
+import './styles/closing.css';
+import './styles/adjustment.css';
+import './styles/defects.css';
+import './styles/operations.css';
+import './styles/resources.css';
+import './styles/asset-gallery.css';
+
+// 跨页面的响应式布局
 import './styles/responsive.css';
 
 import { initTestingAccess } from './features/testing-access.js';
@@ -112,7 +139,7 @@ const bootSequence = [
   initReadonlyReportDrawers, // V54.1 报告抽屉只读
   initDocumentTools,
   initReviewProcess, // V56 检视流程 V5
-  () => App.render(), // 所有模块注册完成后首次渲染
+  initDocumentView,initPlatform,initTeamManagement,() => App.render(), // 所有模块注册完成后首次渲染
 ];
 
 setBoot(() => bootSequence.forEach((step) => step()));

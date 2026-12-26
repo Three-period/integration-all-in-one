@@ -1,3 +1,4 @@
+import { loadLayouts } from '../store/layout.js';
 /**
  * 登录会话：登录后按账号设置角色、进入的界面和右上角个人信息；退出后回到登录页。
  *
@@ -26,6 +27,34 @@ function applySession(user) {
   if (defaultProject === null) defaultProject = state.projectId;
   state.projectId = lastProject[user.username] || defaultProject;
   state.user = user;
+  Object.assign(state, {
+    configTab: 0,
+    adminDept: '',
+    demoIndex: 0,
+    adminQuery: '',
+    fieldList: 'portfolio',
+    navGroups: user.role === 'admin' ? { settings: true } : {},
+    calendarShift: null,
+    scopeId: null,
+    reqDraftRecord: null,
+    designDraft: null,
+    v54Draft: null,
+    closingEditor: null,
+    reqSelected: null,
+    basicDirty: false,
+    showLive: false,
+    lastRole: null,
+    projectListMode: 'list',
+    portfolioFilters: {},
+    taskFilters: {},
+    roleChoice: null,
+    layout: {},
+    guideOpen: false,
+    personalFilters: {},
+    resourceFilters: {},
+    resourceRequests: [],
+  });
+  loadLayouts();
   state.role = user.role;
   state.developmentView = user.role === 'reviewer' ? 'reviewer' : 'developer';
   state.customizerOpen = false;
@@ -62,7 +91,14 @@ export function showLogin() {
 export function leaveApp() {
   if (state.user) lastProject[state.user.username] = state.projectId;
   logout();
+  document.querySelector('#toastRoot').replaceChildren();
+  document.querySelector('#globalSearch').value = '';
   closeDrawer();
   closeModal();
+  for (const el of document.querySelectorAll(
+    '#drawerBody,#drawerFoot,#drawerTitle,#modalRoot,#appView',
+  ))
+    el.replaceChildren();
+  state.user = null;
   showLogin();
 }

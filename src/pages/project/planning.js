@@ -10,7 +10,7 @@ import { esc } from '../../core/dom.js';
 import { setView } from '../../core/navigation.js';
 import { FINAL_DESIGN_STATUSES, currentDesignRecord } from '../../domain/design.js';
 import { flowNodeState, stageState } from '../../domain/stages.js';
-import { isTestKindEnabled } from '../../domain/testing.js';
+import { isTestKindEnabled, finalFrontTestKind } from '../../domain/testing.js';
 import { approvalRequests, getDevReview } from '../../store/lifecycle.js';
 import { flowDiagramNodes, renderFlowDiagram } from './flow-diagram.js';
 import { isStageDone, projectDesignType } from '../../features/lifecycle-flow.js';
@@ -39,10 +39,10 @@ const TEST_PLAN_NODE = {
 
 const VERSION_HANDOFF_NODE = {
   key: 'versionHandoff',
-  label: '版本提测审核',
+  label: '版本提测',
   stage: 'development',
   target: 'version-handoff',
-  kind: 'approval',
+  kind: 'content',
   stateOf() {
     return getHandoffCommit() ? 'done' : 'pending';
   },
@@ -66,6 +66,12 @@ function testReportState(kind) {
   const report = items.find((item) => item.kind === kind);
   if (report?.ready && (kind !== 'system' || report.row?.result === '通过')) return 'done';
   return items.slice(0, items.indexOf(report)).every((item) => item.ready) ? 'current' : 'pending';
+}
+
+function frontReviewTarget() {
+  const gate = getReleaseGate();
+  const source = gate.testReview?.commit === gate.commit ? gate.testReview.source : null;
+  return source?.kind || finalFrontTestKind(kind => isTestKindEnabled(project(), kind));
 }
 
 function testReviewState(stage) {
@@ -151,6 +157,7 @@ const FLOW_ROWS = [
       {
         label: '单板测试',
         stage: 'testing',
+        target: 'single-report',
         kind: 'content',
         testKind: 'single',
         stateOf: () => testReportState('single'),
@@ -158,6 +165,7 @@ const FLOW_ROWS = [
       {
         label: '长运测试',
         stage: 'testing',
+        target: 'long-report',
         kind: 'content',
         testKind: 'long',
         stateOf: () => testReportState('long'),
@@ -166,7 +174,7 @@ const FLOW_ROWS = [
         label: '测试审核',
         cutKey: 'testing',
         stage: 'testing',
-        target: 'smoke-report',
+        target: 'front-review',
         kind: 'approval',
         stateOf: () => testReviewState('testing'),
       },
@@ -239,7 +247,7 @@ function renderNode(node, value, index, prevDone) {
         : node.kind === 'approval'
           ? '审'
           : String(index + 1);
-  const target = node.target || node.stage;
+  const target = node.target === 'front-review' ? frontReviewTarget() + '-report' : node.target || node.stage;
   return (
     '<li class="lc-node is-' +
     value +
@@ -311,6 +319,8 @@ function diagramContext(ctx) {
     stateOf: diagramStateOf(ctx),
     designType: ctx.designType,
     testReviewState,
+    testReviewSource: { kind: frontReviewTarget() },
+    testReviewRejected: stageApprovalStatus('testing') === '已退回',
     isTestEnabled: ctx.isTestEnabled,
     cutControl: (node) =>
       node.designTypes && !node.designTypes.includes(ctx.designType) ? null : flowCutControl(node),
@@ -332,7 +342,7 @@ export function testReturnTargets(origin) {
   return nodes.filter((node) => {
     if (node.kind !== 'content' || node.key === 'noDesign') return false;
     if (node.key === 'coding') return true;
-    if (!multiStage || !['planning', 'requirements', 'design', 'testing'].includes(node.stage))
+    if (!multiStage || !['requirements','design'].includes(node.stage)||node.key==='testPlan'||node.stage==='design'&&!node.docType)
       return false;
     if (!['done', 'current'].includes(ctx.stateOf(node))) return false;
     return !node.report || (source && node.x < source.x);
@@ -429,8 +439,8 @@ export function bindFlowViewEvents() {
       stage = 'development';
       state.developmentView = 'reviewer';
     }
-    if (stage === 'smoke-report' || stage === 'system-report') {
-      const kind = stage === 'system-report' ? 'system' : 'smoke';
+    if (['smoke-report', 'single-report', 'long-report', 'system-report'].includes(stage)) {
+      const kind = stage.replace('-report', '');
       stage = 'testing';
       App.testingInit();
       state.testingSection = kind;

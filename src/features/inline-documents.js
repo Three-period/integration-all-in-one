@@ -1,3 +1,4 @@
+import { canEditRequirement } from './requirement-pre-review.js';
 import {
   documentToolsPanel,
   documentToolsToolbar,
@@ -7,15 +8,13 @@ import {
 } from '../components/document-tools.js';
 /** 需求 / 设计抽屉内联文档（V47）。 */
 import { getFlow, stageDocs } from '../store/lifecycle.js';
-import { can } from '../domain/permissions.js';
+import {assigned,canAuthor} from './scope.js'
 import { App } from '../core/app.js';
 import { esc } from '../core/dom.js';
 import { logFlowNote } from './lifecycle-flow.js';
 import { state } from '../store/state.js';
 import {
-  isDesignLocked,
-  isDesignTypeApplicable,
-  isPriorDesignApproved,
+  isDesignDrawerLocked,
 } from '../pages/project/design.js';
 
 let baseReqDetailTabBody;
@@ -42,16 +41,12 @@ function renderInlineDoc(kind) {
   const key = inlineDocKind(kind);
   const d = getInlineDoc(state.projectId + ':' + key);
   const design = kind === 'design' && App.designCurrentRecord();
-  const readonly =
-    design &&
-    (!can(state.role, 'design.author') || state.designCategory === '全部' ||
-      !isDesignTypeApplicable(design.docType) ||
-      !isPriorDesignApproved(design.docType) ||
-      (state.designDrawerMode !== 'create' && isDesignLocked(design)));
+  const readonly = !design?!canEditRequirement(state.reqDraftRecord?.id===state.reqSelected?state.reqDraftRecord:state.reqRecords?.find(x=>x.id===state.reqSelected)):
+    isDesignDrawerLocked(design);
   return (
     '<section class="v47-doc" data-document-tools="inline" data-v47-rich="' +
     esc(key) +
-    '"><div class="v47-doc-bar"><b style="margin-right:auto">在线富文本正文</b>' +
+    '" data-document="' + esc(key) + '"><div class="v47-doc-bar"><b style="margin-right:auto">在线富文本正文</b>' +
     [
       ['P', '正文'],
       ['H1', '一级标题'],
@@ -91,7 +86,7 @@ function saveInlineDoc() {
   if (!el?.isContentEditable) return;
   var key = el.dataset.v47InlineEditor,
     d = getInlineDoc(state.projectId + ':' + key);
-  if (key.startsWith('design:') && !can(state.role, 'design.author')) return;
+  if (key.startsWith('design:') && isDesignDrawerLocked(App.designCurrentRecord())) return;
   if (d) {
     d.html = el.innerHTML;
     getFlow().docs[key] = d.html;
@@ -121,7 +116,7 @@ export function initInlineDocuments() {
     'click',
     function (e) {
       var n = e.target.closest(
-        '[data-v47^="inline-"], [data-req-action="save"], [data-req-action="submit"], [data-design-drawer-action="save"], [data-design-drawer-action="submit"]',
+        '[data-v47^="inline-"], [data-req-action="save"], [data-req-action="pre-review"], [data-req-action="submit"], [data-design-drawer-action="save"], [data-design-drawer-action="pre-review"], [data-design-drawer-action="submit"]',
       );
       if (!n) return;
       if (!n.dataset.v47) {

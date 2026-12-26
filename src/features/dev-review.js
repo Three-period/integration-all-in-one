@@ -1,8 +1,9 @@
+
 import { normalizeMockDocument, registerDocumentTools } from '../components/document-tools.js';
 /** 开发阶段与 AI 代码检视（V35/V44-V46）：冒烟、自测、Commit、AI 检视与裁定。 */
 import { getDevPrep, getDevReview, getFlow, getVersionAnchor } from '../store/lifecycle.js';
 import { App } from '../core/app.js';
-import { closeDrawer, openDrawer, openModal } from '../components/overlays.js';
+import { closeDrawer, openDocumentDrawer, openDrawer, openModal } from '../components/overlays.js';
 import { showToast } from '../components/toast.js';
 import { esc } from '../core/dom.js';
 import {
@@ -125,7 +126,7 @@ function renderDevSummaryCard(title, status, note, type, badge) {
     title +
     '</strong>' +
     devBadge(badge === 'ok' ? '已就绪' : '待处理', badge) +
-    '</div><div style="font-size:11px;font-weight:650">' +
+    '</div><div class="v35-card-status">' +
     escText(status) +
     '</div><div class="v35-card-note">' +
     escText(note) +
@@ -149,7 +150,7 @@ export function devPanel(title, body, actions) {
 }
 
 function openDevDrawer(title, body, foot) {
-  openDrawer(
+  openDocumentDrawer(
     title,
     '<div class="v35-root">' + body + '</div>',
     '<div class="v35-drawer-foot">' + (foot || devButton('关闭', 'close')) + '</div>',
@@ -319,7 +320,7 @@ function openSmokeDrawer() {
     '冒烟测试 · 执行记录',
     devPanel(
       '冒烟测试方案',
-      renderSmokePlan() +
+      renderSmokePlan(true,record?.cases||[]) +
         '<div class="v35-field"><label>执行结果</label><select id="v35SmokeResult"><option ' +
         ((record ? record.result : d.smokeResult) === '通过' ? 'selected' : '') +
         '>通过</option><option ' +
@@ -464,9 +465,10 @@ function openAiReviewDrawer() {
         ? '<div class="v35-row" style="margin:10px 0"><label><input type="checkbox" data-v45-all ' +
           (allSelection ? 'checked' : '') +
           '> 全选可处理问题</label><span class="v35-mini">勾选需统一处理的问题</span>' +
+          '<div class="v35-batch-actions">' +
           devButton('批量认可整改', 'batch-fix') +
           devButton('批量提交异议', 'batch-dispute', '', 'primary') +
-          '</div>'
+          '</div></div>'
         : '') +
       '<div class="v35-list">' +
       (pending.length
@@ -784,7 +786,7 @@ export function initDevReview() {
       const records = Array.from(smoke ? d.smokes : d.selfTests).reverse();
       const prep = smoke ? d.prep?.smoke : d.prep?.self;
       if (prep) records.unshift({ ...prep, commit: '待提交 Commit', owner: d.developer });
-      openDrawer(
+      openDocumentDrawer(
         smoke ? '冒烟测试记录' : '自测报告',
         (smoke ? devPanel('冒烟测试方案', renderSmokePlan()) : '') +
           (records
@@ -932,11 +934,13 @@ export function initDevReview() {
       showToast('自测报告已提交，下一步请提交 Commit');
       return;
     }
-    if (act === 'submit-smoke') {
+    if (act === 'submit-smoke') { if(project().requiresPlan&&!getFlow().docs.testPlan?.smoke)return showToast('请测试主责先完成冒烟方案','warn')
       let p = getDevPrep(),
         res = document.querySelector('#v35SmokeResult').value,
         txt = document.querySelector('#v35SmokeText').value.trim();
-      p.smoke = { result: res, text: txt, at: nowStamp() };
+      const cases=[...document.querySelectorAll('[data-smoke-case]')];
+      if(res==='通过'&&cases.length&&!cases.every(e=>e.checked))return showToast('请完成全部冒烟用例后提交通过','warn');
+      p.smoke = { result: res, text: txt, at: nowStamp(), cases:cases.filter(e=>e.checked).map(e=>e.dataset.smokeCase) };
       p.self = null;
       logDevEvent('提交冒烟测试记录：' + res + '（等待自测）');
       closeDrawer();
