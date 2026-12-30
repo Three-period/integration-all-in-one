@@ -1,4 +1,5 @@
 /** 项目调整 — 风险管理（V1.5）。 */
+import { collectAdjustmentFields } from '../../domain/adjustment-status.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
@@ -217,7 +218,7 @@ function riskSelect(name, options, current, attr) {
 }
 
 function riskField(label, name, value, wide, area, select, options) {
-  var control = area
+  var control = name === 'status' ? riskStatusTag(value) : area
     ? '<textarea data-risk-input="' +
       esc(name) +
       '" placeholder="请输入' +
@@ -244,7 +245,7 @@ function riskLevelTag(value) {
 }
 
 function riskStatusTag(value) {
-  return tag(value, value === '已完成' ? 'green' : value === '进行中' ? 'blue' : 'gray');
+  return tag(esc(value), value === '已完成' ? 'green' : value === '进行中' ? 'blue' : 'gray');
 }
 
 function riskRows() {
@@ -284,12 +285,7 @@ function riskTable() {
           '</td><td>' +
           riskLevelTag(r.level) +
           '</td><td>' +
-          riskSelect(
-            'status',
-            riskStatuses(),
-            r.status,
-            'data-risk-inline="status" data-risk-id="' + esc(r.id) + '"',
-          ) +
+          riskStatusTag(r.status) +
           '</td><td>' +
           esc(r.updated || '—') +
           '</td><td><button class="op" data-risk-page-action="open" data-risk-id="' +
@@ -349,7 +345,7 @@ function riskDetailPanel(r) {
     riskField('风险名称', 'name', r.name, false, false, false) +
     riskField('所属项目', 'project', r.project, false, false, true, projects) +
     riskField('风险等级', 'level', r.level, false, false, true, riskLevels()) +
-    riskField('流程状态', 'status', r.status, false, false, true, riskStatuses()) +
+    riskField('流程状态', 'status', r.status, false, false, false) +
     riskField('风险描述', 'description', r.description, true, true, false) +
     riskField('解决建议', 'action', r.action, true, true, false) +
     riskField('影响与后果', 'consequence', r.consequence, true, true, false) +
@@ -493,9 +489,9 @@ function riskDrawerBody(r) {
 
 function riskDrawerFoot(r) {
   return (
-    '<button class="btn" data-risk-drawer-action="cancel">取消</button><button class="btn" data-risk-drawer-action="save">保存草稿</button><button class="btn" data-risk-drawer-action="continue">保存并继续创建</button><button class="btn primary" data-risk-drawer-action="submit">提交评审</button>' +
+    '<button class="btn" data-risk-drawer-action="cancel">取消</button><button class="btn" data-risk-drawer-action="save">保存草稿</button><button class="btn" data-risk-drawer-action="continue">保存并继续创建</button><button class="btn primary" disabled title="流程暂未开放">提交评审</button>' +
     (r.status !== '已完成'
-      ? '<button class="btn warning" data-risk-drawer-action="close-risk">关闭风险</button>'
+      ? '<button class="btn warning" disabled title="流程暂未开放">关闭风险</button>'
       : '')
   );
 }
@@ -520,10 +516,7 @@ function collectRisk() {
   var r = riskCurrent(),
     body = $('#drawerBody');
   if (!body) return r;
-  body.querySelectorAll('[data-risk-input]').forEach(function (input) {
-    var key = input.dataset.riskInput;
-    if (key !== 'filter-status' && key !== 'filter-level') r[key] = input.value;
-  });
+  collectAdjustmentFields(r, body.querySelectorAll('[data-risk-input]'), 'riskInput');
   if (allProjects[r.projectId]?.name !== r.project)
     r.projectId = adjustmentProjectId({ project: r.project });
   r.updated = '刚刚';
@@ -531,8 +524,8 @@ function collectRisk() {
 }
 
 function saveRisk(mode) {
+  if (!['save', 'continue'].includes(mode)) return;
   var r = collectRisk();
-  if (mode === 'submit') r.status = '待开始';
   if (state.riskMode === 'create') {
     r.id = 'RSK-NEW-' + Date.now();
     r.created = '2026-08-16';
@@ -555,7 +548,7 @@ function saveRisk(mode) {
   }
   closeDrawer();
   App.render();
-  showToast(mode === 'submit' ? '风险已提交评审' : '风险草稿已保存');
+  showToast('风险草稿已保存');
   if (mode === 'continue')
     setTimeout(function () {
       openRiskDrawer(null, 'create');
@@ -685,22 +678,8 @@ export function initRiskManagement() {
       saveRisk('save');
       return;
     }
-    if (action === 'submit') {
-      saveRisk('submit');
-      return;
-    }
     if (action === 'continue') {
       saveRisk('continue');
-      return;
-    }
-    if (action === 'close-risk') {
-      let current = collectRisk();
-      current.status = '已完成';
-      current.dwell = '已关闭';
-      current.updated = '刚刚';
-      closeDrawer();
-      App.render();
-      showToast('风险已关闭');
       return;
     }
     if (action === 'comment') {
@@ -761,16 +740,6 @@ export function initRiskManagement() {
       if (filter.dataset.riskFilter === 'level') state.riskLevelFilter = e.target.value;
       App.render();
       return;
-    }
-    var inline = e.target.closest('[data-risk-inline]');
-    if (inline) {
-      var record = riskRecord(inline.dataset.riskId);
-      if (record?.id !== inline.dataset.riskId) return;
-      record.status = e.target.value;
-      record.updated = '刚刚';
-      state.riskSelected = record.id;
-      App.render();
-      showToast('风险流程状态已更新');
     }
   });
 }

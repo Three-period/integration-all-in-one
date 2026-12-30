@@ -397,7 +397,10 @@ export const scenarios = [
         },
       },
       { sel: '[data-change-drawer-action=save]', toast: '变更草稿已保存' },
-      { select: { '[data-change-inline=status][data-change-id^=CHG-NEW-]': '评审通过' } },
+      { absent: '[data-change-inline=status]' },
+      { contains: ['tr[data-change-id^=CHG-NEW-] td:nth-child(7)', '待开始'] },
+      // Supply a historical approved change as a test fixture; the UI cannot approve drafts.
+      { fixtureApprovedChange: true },
       ...developerSubmitsForReview('pass').slice(0, 12),
       { sel: '[data-v35=save-repo]', toast: '已发布版本被冻结' },
       { selectFirst: '#releaseChange' },
@@ -568,6 +571,17 @@ export const scenarios = [
 export function runStep(s) {
   const visible = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const fire = (e, type) => e.dispatchEvent(new Event(type, { bubbles: true }));
+  if (s.fixtureApprovedChange) {
+    const key = 'rd-platform:workflow:v1:' + new URL('.', document.baseURI).pathname;
+    const data = JSON.parse(localStorage.getItem(key));
+    const draft = data.records.changeRecords.find((row) => row.id.startsWith('CHG-NEW-'));
+    if (!draft || draft.status !== '待开始') return 'EXPECTED FROZEN DRAFT';
+    data.records.changeRecords.push({ ...draft, id: 'CHG-TEST-APPROVED', status: '评审通过' });
+    const value = JSON.stringify(data);
+    localStorage.setItem(key, value);
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: value, storageArea: localStorage }));
+    return 'ok';
+  }
   if (s.absent) return document.querySelector(s.absent) ? 'UNEXPECTED ' + s.absent : 'ok';
   if (s.check) return document.querySelector(s.check) ? 'ok' : 'CHECK FAILED ' + s.check;
   if (s.contains) {

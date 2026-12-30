@@ -1,6 +1,7 @@
 import { bugBlank, ensureBugRecords } from '../../store/bugs.js';
 import { openFeedbackDetail } from '../../features/test-feedback.js';
 /** 项目调整 — 缺陷管理（V1.6）。 */
+import { collectAdjustmentFields } from '../../domain/adjustment-status.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
@@ -78,7 +79,7 @@ function bugSelect(name, options, current, attr) {
 }
 
 function bugField(label, name, value, wide, area, select, options) {
-  var control = area
+  var control = name === 'status' ? bugStatusTag(value) : area
     ? '<textarea data-bug-input="' +
       esc(name) +
       '" placeholder="请输入' +
@@ -112,7 +113,7 @@ function bugSeverityTag(value) {
 }
 
 function bugStatusTag(value) {
-  return tag(value, value === '已完成' ? 'green' : value === '进行中' ? 'blue' : 'gray');
+  return tag(esc(value), ['已完成', '已关闭'].includes(value) ? 'green' : ['进行中', '待检视', '待回归验证'].includes(value) ? 'blue' : value === '待整改' ? 'orange' : 'gray');
 }
 
 function bugRows() {
@@ -153,24 +154,12 @@ function bugTable() {
           '</td><td>' +
           bugSeverityTag(r.severity) +
           '</td><td>' +
-          (r.testFeedback
-            ? esc(r.status)
-            : bugSelect(
-                'status',
-                bugStatuses(),
-                r.status,
-                'data-bug-inline="status" data-bug-id="' + esc(r.id) + '"',
-              )) +
+          bugStatusTag(r.status) +
           '</td><td>' +
           esc(r.updated || '—') +
           '</td><td><button class="op" data-bug-page-action="open" data-bug-id="' +
           esc(r.id) +
           '">查看详情</button>' +
-          (r.testFeedback
-            ? ''
-            : '<button class="op" data-bug-page-action="verify" data-bug-id="' +
-              esc(r.id) +
-              '">提交验证</button>') +
           '</td></tr>'
         );
       })
@@ -227,7 +216,7 @@ function bugDetailPanel(r) {
     bugField('严重等级', 'severity', r.severity, false, false, true, bugSeverities()) +
     bugField('产品线', 'product', r.product, false, false, true, products) +
     bugField('期望解决日期', 'expected', r.expected, false, false, false) +
-    bugField('流程状态', 'status', r.status, false, false, true, bugStatuses()) +
+    bugField('流程状态', 'status', r.status, false, false, false) +
     bugField('问题解决人', 'resolver', r.resolver, false, false, false) +
     bugField('缺陷摘要', 'summary', r.summary, true, true, false) +
     bugField('缺陷描述', 'description', r.description, true, true, false) +
@@ -379,13 +368,8 @@ function bugDrawerBody(r) {
   );
 }
 
-function bugDrawerFoot(r) {
-  return (
-    '<button class="btn" data-bug-drawer-action="cancel">取消</button><button class="btn" data-bug-drawer-action="save">保存草稿</button><button class="btn" data-bug-drawer-action="continue">保存并继续创建</button><button class="btn primary" data-bug-drawer-action="verify">提交验证</button>' +
-    (r.status !== '已完成'
-      ? '<button class="btn warning" data-bug-drawer-action="close-bug">关闭缺陷</button>'
-      : '')
-  );
+function bugDrawerFoot() {
+  return '<button class="btn" data-bug-drawer-action="cancel">取消</button><button class="btn" data-bug-drawer-action="save">保存草稿</button><button class="btn" data-bug-drawer-action="continue">保存并继续创建</button>';
 }
 
 function openBugDrawer(id, mode) {
@@ -399,7 +383,7 @@ function openBugDrawer(id, mode) {
   openDocumentDrawer(
     state.bugMode === 'create' ? '新建缺陷' : '缺陷详情 · ' + r.id,
     bugDrawerBody(r),
-    bugDrawerFoot(r),
+    bugDrawerFoot(),
     adjustmentProjectId(r),
   );
   $('#drawer').classList.add('req-drawer-large');
@@ -409,10 +393,7 @@ function collectBug() {
   var r = bugCurrent(),
     body = $('#drawerBody');
   if (!body) return r;
-  body.querySelectorAll('[data-bug-input]').forEach(function (input) {
-    var key = input.dataset.bugInput;
-    if (key !== 'filter-status' && key !== 'filter-severity') r[key] = input.value;
-  });
+  collectAdjustmentFields(r, body.querySelectorAll('[data-bug-input]'), 'bugInput');
   if (allProjects[r.projectId]?.name !== r.project)
     r.projectId = adjustmentProjectId({ project: r.project });
   r.updated = '刚刚';
@@ -420,8 +401,8 @@ function collectBug() {
 }
 
 function saveBug(mode) {
+  if (!['save', 'continue'].includes(mode)) return;
   var r = collectBug();
-  if (mode === 'verify') r.status = '进行中';
   if (state.bugMode === 'create') {
     r.id = 'DFT-NEW-' + Date.now();
     r.created = '2026-08-16';
@@ -444,7 +425,7 @@ function saveBug(mode) {
   }
   closeDrawer();
   App.render();
-  showToast(mode === 'verify' ? '缺陷已提交验证' : '缺陷草稿已保存');
+  showToast('缺陷草稿已保存');
   if (mode === 'continue')
     setTimeout(function () {
       openBugDrawer(null, 'create');
@@ -518,7 +499,7 @@ export function initBugManagement() {
       let action = pageEl.dataset.bugPageAction,
         id = pageEl.dataset.bugId;
       if (
-        (action === 'open' || action === 'verify') &&
+        action === 'open' &&
         (e.target.closest('select') || e.target.matches('input[type=checkbox]'))
       )
         return;
@@ -530,12 +511,6 @@ export function initBugManagement() {
         state.bugSelected = id || state.bugSelected;
         state.bugTab = 'detail';
         openBugDrawer(state.bugSelected, 'edit');
-        return;
-      }
-      if (action === 'verify') {
-        state.bugSelected = id || state.bugSelected;
-        openBugDrawer(state.bugSelected, 'edit');
-        showToast('请在详情中补充验证结论');
         return;
       }
       if (action === 'filters') {
@@ -581,23 +556,8 @@ export function initBugManagement() {
       saveBug('save');
       return;
     }
-    if (action === 'verify') {
-      saveBug('verify');
-      return;
-    }
     if (action === 'continue') {
       saveBug('continue');
-      return;
-    }
-    if (action === 'close-bug') {
-      let current = collectBug();
-      current.status = '已完成';
-      current.dwell = '已关闭';
-      current.actual = '刚刚';
-      current.updated = '刚刚';
-      closeDrawer();
-      App.render();
-      showToast('缺陷已关闭');
       return;
     }
     if (action === 'comment') {
@@ -658,16 +618,6 @@ export function initBugManagement() {
       if (filter.dataset.bugFilter === 'severity') state.bugSeverityFilter = e.target.value;
       App.render();
       return;
-    }
-    var inline = e.target.closest('[data-bug-inline]');
-    if (inline) {
-      var record = bugRecord(inline.dataset.bugId);
-      if (record?.id !== inline.dataset.bugId || record.testFeedback) return;
-      record.status = e.target.value;
-      record.updated = '刚刚';
-      state.bugSelected = record.id;
-      App.render();
-      showToast('缺陷流程状态已更新');
     }
   });
 }
