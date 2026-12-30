@@ -1,3 +1,4 @@
+import { collectAdjustmentFields } from '../../domain/adjustment-status.js';
 import {testingReference} from '../../features/design-test-plan.js'
 /** 测试阶段：用例、测试报告与缺陷。 */
 import { canExecuteTest } from '../../features/test-stage-access.js';
@@ -180,15 +181,15 @@ function testingSections() {
 App.testingSections = testingSections;
 
 function testingStatusType(status) {
-  return status === '通过' || status === '已解决'
+  return ['通过', '已解决', '已关闭'].includes(status)
     ? 'green'
-    : status === '执行中' || status === '处理中'
+    : ['执行中', '处理中', '待检视', '待回归验证'].includes(status)
       ? 'blue'
       : status === '失败' || status === '严重'
         ? 'red'
         : status === '高'
           ? 'orange'
-          : status === '待处理' || status === '待执行'
+          : ['待处理', '待执行', '待整改'].includes(status)
             ? 'orange'
             : 'gray';
 }
@@ -574,12 +575,14 @@ function testingCurrentDefect() {
 
 function testingDefectField(label, name, value, kind, wide) {
   var control =
-    kind === 'select'
+    name === 'status'
+      ? testingStatusTag(value)
+      : kind === 'select'
       ? '<select data-testing-defect-input="' +
         name +
         '">' +
         testingOption(
-          name === 'severity' ? ['严重', '一般', '提示'] : ['待处理', '处理中', '已解决'],
+          name === 'severity' ? ['严重', '一般', '提示'] : [],
           value,
         ) +
         '</select>'
@@ -604,7 +607,7 @@ function testingDefectDetail(record) {
     testingDefectField('严重等级', 'severity', record.severity, 'select', false) +
     testingDefectField('所属项目', 'project', record.project, 'text', false) +
     testingDefectField('产品线', 'product', record.product, 'text', false) +
-    testingDefectField('流程状态', 'status', record.status, 'select', false) +
+    testingDefectField('流程状态', 'status', record.status, 'text', false) +
     testingDefectField('问题解决人', 'solver', record.solver, 'text', false) +
     testingDefectField('期望解决日期', 'expected', record.expected, 'text', false) +
     testingDefectField('发生问题版本', 'version', record.version, 'text', false) +
@@ -705,7 +708,7 @@ function testingDefectDrawerBody(record) {
 }
 
 function testingDefectDrawerFoot() {
-  return '<button class="btn" data-testing-drawer-action="cancel">取消</button><button class="btn" data-testing-drawer-action="save-defect">保存草稿</button><button class="btn primary" data-testing-drawer-action="submit-defect">提交更新</button>';
+  return '<button class="btn" data-testing-drawer-action="cancel">取消</button><button class="btn" data-testing-drawer-action="save-defect">保存草稿</button>';
 }
 
 function openTestingDefectDrawer(id, mode) {
@@ -738,9 +741,7 @@ function collectTestingDefect() {
   var body = document.querySelector('#drawerBody');
   var record = testingCurrentDefect();
   if (!body) return;
-  body.querySelectorAll('[data-testing-defect-input]').forEach(function (input) {
-    record[input.dataset.testingDefectInput] = input.value;
-  });
+  collectAdjustmentFields(record, body.querySelectorAll('[data-testing-defect-input]'), 'testingDefectInput');
 }
 
 export function renderTestingDefects() {
@@ -951,11 +952,10 @@ export function bindTestingEvents() {
       saveTestingCase('submit');
       return;
     }
-    if (action === 'save-defect' || action === 'submit-defect') {
+    if (action === 'save-defect') {
       const defect = testingCurrentDefect();
       if (defect.kind === 'system' ? !canExecuteTest('system') : state.role !== 'tester') return;
       collectTestingDefect();
-      if (action === 'submit-defect') defect.status = '处理中';
       if (state.testingDefectMode === 'create') {
         defect.id = 'DFT-NEW-' + Date.now();
         state.testingDefects.unshift(Object.assign({}, defect));
@@ -964,7 +964,7 @@ export function bindTestingEvents() {
       }
       closeDrawer();
       App.render();
-      showToast(action === 'submit-defect' ? '缺陷更新已提交' : '缺陷草稿已保存');
+      showToast('缺陷草稿已保存');
     }
   });
   document.addEventListener('click', function (e) {

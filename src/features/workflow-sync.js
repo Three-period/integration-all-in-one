@@ -98,11 +98,11 @@ const commands = {
   'doc-action': 'post-comment freeze-comment freeze-thread',
   'closing-page-action': 'save-form submit-form save-emergency dispatch-emergency',
   'release-drawer-action': 'save submit review-save review-submit',
-  'testing-drawer-action': 'save submit save-defect submit-defect',
+  'testing-drawer-action': 'save submit save-defect',
   'testing-page-action': 'modal-save execute-case',
-  'change-drawer-action': 'save submit continue comment link',
-  'risk-drawer-action': 'save submit continue close-risk comment link',
-  'bug-drawer-action': 'save continue verify close-bug comment link',
+  'change-drawer-action': 'save continue comment link',
+  'risk-drawer-action': 'save continue comment link',
+  'bug-drawer-action': 'save continue comment link',
 };
 const clickSelector =
   Object.entries(commands)
@@ -115,9 +115,6 @@ const changeSelector = [
   '[data-req-inline-field]',
   '[data-req-inline-input]',
   '[data-design-inline-field]',
-  '[data-change-inline]',
-  '[data-risk-inline]',
-  '[data-bug-inline]',
   '[data-testing-inline]',
 ].join(',');
 

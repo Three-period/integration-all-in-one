@@ -1,4 +1,5 @@
 /** 项目调整 — 变更管理（V1.4）。 */
+import { collectAdjustmentFields } from '../../domain/adjustment-status.js';
 import { App } from '../../core/app.js';
 import { closeDrawer, openDocumentDrawer, openModal } from '../../components/overlays.js';
 import { showToast } from '../../components/toast.js';
@@ -187,7 +188,7 @@ function changeSelect(name, options, current, attr) {
 }
 
 function changeField(label, name, value, wide, area, select, options) {
-  var control = area
+  var control = name === 'status' ? changeStatusTag(value) : area
     ? '<textarea data-change-input="' +
       esc(name) +
       '" placeholder="请输入' +
@@ -218,7 +219,7 @@ function changeStatusTag(value) {
         : value === '待评审'
           ? 'orange'
           : 'blue';
-  return tag(value, cls);
+  return tag(esc(value), cls);
 }
 
 function changeCategoryTag(value) {
@@ -267,12 +268,7 @@ function changeTable() {
           '</td><td>' +
           changeCategoryTag(r.category) +
           '</td><td>' +
-          changeSelect(
-            'status',
-            changeStatuses(),
-            r.status,
-            'data-change-inline="status" data-change-id="' + esc(r.id) + '"',
-          ) +
+          changeStatusTag(r.status) +
           '</td><td>' +
           esc(r.updated || '—') +
           '</td><td><button class="op" data-change-page-action="open" data-change-id="' +
@@ -358,7 +354,7 @@ function changeDetailPanel(r) {
     changeField('所属项目', 'project', r.project, false, false, false) +
     changeField('变更类别', 'category', r.category, false, false, true, changeCategories()) +
     changeField('变更对象', 'target', r.target, false, false, false) +
-    changeField('流程状态', 'status', r.status, false, false, true, changeStatuses()) +
+    changeField('流程状态', 'status', r.status, false, false, false) +
     changeField('审核人', 'reviewer', r.reviewer, false, false, false) +
     changeField('变更原因', 'reason', r.reason, true, true, false) +
     changeField('变更内容', 'content', r.content, true, true, false) +
@@ -538,7 +534,7 @@ function changeDrawerBody(r) {
 }
 
 function changeDrawerFoot() {
-  return '<button class="btn" data-change-drawer-action="cancel">取消</button><button class="btn" data-change-drawer-action="save">保存草稿</button><button class="btn" data-change-drawer-action="continue">保存并继续创建</button><button class="btn primary" data-change-drawer-action="submit">提交评审</button>';
+  return '<button class="btn" data-change-drawer-action="cancel">取消</button><button class="btn" data-change-drawer-action="save">保存草稿</button><button class="btn" data-change-drawer-action="continue">保存并继续创建</button><button class="btn primary" disabled title="流程暂未开放">提交评审</button>';
 }
 
 function openChangeDrawer(id, mode) {
@@ -560,10 +556,7 @@ function collectChange() {
   var r = changeCurrent(),
     body = $('#drawerBody');
   if (!body) return r;
-  body.querySelectorAll('[data-change-input]').forEach(function (input) {
-    var key = input.dataset.changeInput;
-    if (key !== 'filter-status' && key !== 'filter-category') r[key] = input.value;
-  });
+  collectAdjustmentFields(r, body.querySelectorAll('[data-change-input]'), 'changeInput');
   if (allProjects[r.projectId]?.name !== r.project)
     r.projectId = adjustmentProjectId({ project: r.project });
   r.updated = '刚刚';
@@ -571,8 +564,8 @@ function collectChange() {
 }
 
 function saveChange(mode) {
+  if (!['save', 'continue'].includes(mode)) return;
   var r = collectChange();
-  if (mode === 'submit') r.status = '待评审';
   if (state.changeMode === 'create') {
     r.id = 'CHG-NEW-' + Date.now();
     r.created = '2026-08-16';
@@ -595,13 +588,7 @@ function saveChange(mode) {
   }
   closeDrawer();
   App.render();
-  showToast(
-    mode === 'submit'
-      ? '变更申请已提交评审'
-      : mode === 'continue'
-        ? '变更草稿已保存'
-        : '变更草稿已保存',
-  );
+  showToast('变更草稿已保存');
   if (mode === 'continue')
     setTimeout(function () {
       openChangeDrawer(null, 'create');
@@ -694,10 +681,6 @@ export function initChangeManagement() {
       saveChange('save');
       return;
     }
-    if (action === 'submit') {
-      saveChange('submit');
-      return;
-    }
     if (action === 'continue') {
       saveChange('continue');
       return;
@@ -768,16 +751,6 @@ export function initChangeManagement() {
       if (filter.dataset.changeFilter === 'category') state.changeCategoryFilter = e.target.value;
       App.render();
       return;
-    }
-    var inline = e.target.closest('[data-change-inline]');
-    if (inline) {
-      var record = changeRecord(inline.dataset.changeId);
-      if (record?.id !== inline.dataset.changeId) return;
-      record.status = e.target.value;
-      record.updated = '刚刚';
-      state.changeSelected = record.id;
-      App.render();
-      showToast('变更流程状态已更新');
     }
   });
 }
